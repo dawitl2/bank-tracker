@@ -29,10 +29,15 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.sec.android.widgetapp.APPWIDGET_RESIZE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/balance_widget" />
+            <!-- Older One UI launchers read their cell sizes from separate metadata. -->
+            <meta-data
+                android:name="com.sec.android.appwidget.widgetinfo"
+                android:resource="@xml/balance_widget_one_ui" />
         </receiver>
 
         <receiver

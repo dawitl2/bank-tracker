@@ -1,0 +1,5 @@
+<resources>
+    <string-array name="balance_widget_one_ui_sizes" translatable="false">
+        <item>5x2</item>
+    </string-array>
+</resources>

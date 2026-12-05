@@ -22,8 +22,6 @@ import java.util.Map;
 
 public final class BalanceWidget extends AppWidgetProvider {
     private static final String TOGGLE = "com.banktracker.boasms.TOGGLE_WIDGET_BALANCE";
-    private static final float PANEL_HEIGHT_TO_WIDTH = 920f / 1030;
-    private static final float CARD_HEIGHT_TO_PANEL_WIDTH = 562f / 1030;
 
     static boolean requestPin(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
@@ -97,7 +95,7 @@ public final class BalanceWidget extends AppWidgetProvider {
             if (sizes != null) {
                 for (SizeF size : sizes) {
                     if (layouts.size() == 16) break;
-                    if (size.getWidth() <= 8 || size.getHeight() <= 8) continue;
+                    if (size.getWidth() <= 0 || size.getHeight() <= 0) continue;
                     RemoteViews sized = content(context, hidden, amount, toggle);
                     fit(context, sized, size.getWidth(), size.getHeight(), amount);
                     layouts.put(size, sized);
@@ -105,9 +103,9 @@ public final class BalanceWidget extends AppWidgetProvider {
             }
 
             if (layouts.isEmpty()) {
-                float width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 245);
-                float height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 218);
-                if (width > 8 && height > 8) fit(context, views, width, height, amount);
+                float width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+                float height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+                if (width > 0 && height > 0) fit(context, views, width, height, amount);
             } else {
                 views = new RemoteViews(layouts);
             }
@@ -132,30 +130,28 @@ public final class BalanceWidget extends AppWidgetProvider {
     }
 
     private static void fit(Context context, RemoteViews views, float width, float height, String amount) {
-        float panel = Math.min(width - 8, (height - 8) / PANEL_HEIGHT_TO_WIDTH);
-        float padding = panel * 0.055f;
-        float toggleWidth = panel * 0.15f;
+        float scale = Math.min(width, height * 1.5f);
+        float sidePadding = scale * 0.048f;
+        float toggleWidth = scale * 0.15f;
         float density = context.getResources().getDisplayMetrics().density;
-        int paddingPx = Math.round(padding * density);
-        int labelInset = Math.round(panel * 0.011f * density);
+        int sidePx = Math.round(sidePadding * density);
+        int verticalPx = Math.round(scale * 0.032f * density);
+        int labelInset = Math.round(scale * 0.009f * density);
         int dp = TypedValue.COMPLEX_UNIT_DIP;
 
-        views.setViewLayoutWidth(R.id.widget_panel, panel, dp);
-        views.setViewLayoutHeight(R.id.widget_panel, panel * PANEL_HEIGHT_TO_WIDTH, dp);
-        views.setViewPadding(R.id.widget_panel, paddingPx, paddingPx, paddingPx, paddingPx);
-        views.setViewLayoutHeight(R.id.widget_card, panel * CARD_HEIGHT_TO_PANEL_WIDTH, dp);
-        views.setViewLayoutHeight(R.id.widget_divider_space, panel * 0.040f, dp);
-        views.setViewPadding(R.id.widget_label, labelInset, Math.round(panel * 0.020f * density), 0, 0);
-        views.setTextViewTextSize(R.id.widget_label, dp, panel * 0.043f);
-        views.setViewLayoutHeight(R.id.widget_balance_row, panel * 0.110f, dp);
+        views.setViewPadding(R.id.widget_panel, sidePx, verticalPx, sidePx, verticalPx);
+        views.setViewLayoutHeight(R.id.widget_divider_space, scale * 0.026f, dp);
+        views.setViewPadding(R.id.widget_label, labelInset, Math.round(scale * 0.013f * density), 0, 0);
+        views.setTextViewTextSize(R.id.widget_label, dp, scale * 0.040f);
+        views.setViewLayoutHeight(R.id.widget_balance_row, scale * 0.105f, dp);
         views.setViewLayoutWidth(R.id.widget_toggle, toggleWidth, dp);
-        views.setViewLayoutWidth(R.id.widget_eye, panel * 0.114f, dp);
-        views.setViewLayoutHeight(R.id.widget_eye, panel * 0.080f, dp);
+        views.setViewLayoutWidth(R.id.widget_eye, scale * 0.114f, dp);
+        views.setViewLayoutHeight(R.id.widget_eye, scale * 0.080f, dp);
 
         Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
         font.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        font.setTextSize(panel * 0.092f);
-        float available = panel - 2 * padding - toggleWidth - labelInset / density;
+        font.setTextSize(scale * 0.092f);
+        float available = width - 2 * sidePadding - toggleWidth - labelInset / density;
         float balanceSize = font.getTextSize() * Math.min(1, available / font.measureText(amount));
         views.setTextViewTextSize(R.id.widget_amount, dp, balanceSize);
         views.setViewPadding(R.id.widget_amount, labelInset, 0, 0, 0);
