@@ -145,28 +145,19 @@ public class BalanceWidget extends AppWidgetProvider {
         float top = height * 0.045f;
         float bottom = height * 0.038f;
         float dividerGap = height * 0.029f;
-        float labelGap = height * 0.016f;
-        float labelSize = Math.min(width * 0.042f, height * 0.055f);
-        float balanceRow = height * 0.129f;
+        float balanceRow = height * 0.138f;
         float density = context.getResources().getDisplayMetrics().density;
-        Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
-        font.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        font.setTextSize(labelSize);
-        Paint.FontMetrics labelMetrics = font.getFontMetrics();
-        float labelHeight = labelMetrics.descent - labelMetrics.ascent;
         float artworkRatio = account == LocalBalance.APOLLO ? 917f / 562f : 1024f / 640f;
 
-        // Both faces use the reference's side gutters. The artwork crops at those bounds.
-        float cardRoom = height - top - bottom - dividerGap - labelGap - labelHeight - balanceRow;
-        float contentWidth = width * 0.879f;
+        float cardRoom = height - top - bottom - dividerGap - balanceRow;
+        float contentWidth = width * 0.946f;
         float cardHeight = Math.min(cardRoom, contentWidth / artworkRatio);
-        float artworkWidthAtCardHeight = cardHeight * artworkRatio;
         // Bias Telebirr's crop toward the top so its taller logo has breathing room.
         float cardTopPadding = account == LocalBalance.TELEBIRR
             ? (contentWidth / artworkRatio - cardHeight) * 0.5f : 0;
         float glint = Math.min(width * 0.29f, height * 0.39f);
-        float eyeWidth = artworkWidthAtCardHeight * 0.126f;
-        float toggleWidth = eyeWidth + artworkWidthAtCardHeight * 0.03f;
+        float eyeWidth = Math.min(height * 0.138f, contentWidth * 0.126f);
+        float toggleWidth = eyeWidth + contentWidth * 0.025f;
         int textInset = Math.round(contentWidth * 0.013f * density);
         int dp = TypedValue.COMPLEX_UNIT_DIP;
         views.setViewLayoutWidth(R.id.widget_reflection, glint, dp);
@@ -176,16 +167,15 @@ public class BalanceWidget extends AppWidgetProvider {
         views.setViewLayoutHeight(R.id.widget_card, cardHeight, dp);
         views.setViewPadding(R.id.widget_card, 0, Math.round(cardTopPadding * density), 0, 0);
         views.setViewLayoutHeight(R.id.widget_divider_space, dividerGap, dp);
-        views.setViewPadding(R.id.widget_label, textInset, Math.round(labelGap * density), 0, 0);
-        views.setTextViewTextSize(R.id.widget_label, dp, labelSize);
         views.setViewPadding(R.id.widget_amount, textInset, 0, 0, 0);
         views.setViewLayoutHeight(R.id.widget_balance_row, balanceRow, dp);
         views.setViewLayoutWidth(R.id.widget_toggle, toggleWidth, dp);
         views.setViewLayoutWidth(R.id.widget_eye, eyeWidth, dp);
         views.setViewLayoutHeight(R.id.widget_eye, Math.min(eyeWidth * 0.716f, balanceRow), dp);
 
+        Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
         font.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        font.setTextSize(Math.min(artworkWidthAtCardHeight * 0.111f, height * 0.125f));
+        font.setTextSize(Math.min(contentWidth * 0.111f, height * 0.125f));
         float available = contentWidth - textInset / density - toggleWidth;
         float balanceSize = font.getTextSize() * Math.min(1, available / font.measureText(amount));
         views.setTextViewTextSize(R.id.widget_amount, dp, balanceSize);
