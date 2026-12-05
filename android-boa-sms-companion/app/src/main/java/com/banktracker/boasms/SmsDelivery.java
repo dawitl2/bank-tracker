@@ -57,6 +57,11 @@ final class SmsDelivery {
         synchronized (LOCK) { return !pending(context).getAll().isEmpty(); }
     }
 
+    static void retry(Context context) {
+        context.getSystemService(JobScheduler.class).cancel(JOB_ID);
+        schedule(context);
+    }
+
     static synchronized void flush(Context context, java.util.function.BooleanSupplier stopped) throws Exception {
         if (!hasPending(context)) return;
         JSONObject serverState = new JSONObject(ApiClient.fetchAccountState(context));
@@ -118,6 +123,7 @@ final class SmsDelivery {
 
     static void reconcileInbox(Context context) throws Exception {
         if (context.checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return;
+        SmsInbox.readLatest(context);
         long cutoff = System.currentTimeMillis() - WINDOW;
         try (Cursor cursor = context.getContentResolver().query(Telephony.Sms.Inbox.CONTENT_URI,
             new String[] { Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE },

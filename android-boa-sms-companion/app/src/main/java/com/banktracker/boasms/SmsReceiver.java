@@ -21,6 +21,7 @@ public final class SmsReceiver extends BroadcastReceiver {
         if (receivedAt <= 0) receivedAt = System.currentTimeMillis();
         BoaSmsUpdate update = BoaSmsParser.parse(sender, body.toString());
         if (update == null) return;
+        ApolloBalance.record(context, update, receivedAt);
         try {
             // Persist before returning from the broadcast. Network work belongs to JobScheduler.
             SmsDelivery.enqueue(context, update, sender, receivedAt, SmsDelivery.hash(sender, body.toString()), false, false);

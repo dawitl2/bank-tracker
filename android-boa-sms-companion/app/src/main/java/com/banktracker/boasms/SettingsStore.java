@@ -7,8 +7,8 @@ final class SettingsStore {
     private static final String PREFS = "boa_sms_companion";
     private static final String KEY_API_URL = "api_url";
     private static final String KEY_API_TOKEN = "api_token";
-    private static final String KEY_LAST_STATUS = "last_status";
-    private static final String KEY_LAST_EXTRACTED = "last_extracted";
+    static final String KEY_LAST_STATUS = "last_status";
+    static final String KEY_LAST_EXTRACTED = "last_extracted";
 
     private SettingsStore() {
     }
@@ -45,7 +45,7 @@ final class SettingsStore {
         getPrefs(context).edit().putString(KEY_LAST_EXTRACTED, summary).apply();
     }
 
-    private static SharedPreferences getPrefs(Context context) {
+    static SharedPreferences getPrefs(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 

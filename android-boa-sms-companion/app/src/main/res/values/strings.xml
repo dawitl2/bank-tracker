@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">BOA SMS Companion</string>
+    <string name="balance_widget_name">Apollo Balance</string>
+    <string name="balance_widget_description">Your latest Apollo balance from BOA SMS.</string>
+    <string name="balance_label">Available Balance</string>
+    <string name="balance_amount">ETB %1$s</string>
+    <string name="balance_unavailable">ETB —</string>
+    <string name="balance_hidden">ETB ••••••</string>
+    <string name="hide_balance">Hide balance</string>
+    <string name="show_balance">Show balance</string>
+    <string name="abyssinia_card_artwork">Bank of Abyssinia card</string>
 </resources>
