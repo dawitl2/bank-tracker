@@ -33,10 +33,11 @@
                 android:background="@drawable/widget_card_outline"
                 android:clipToOutline="true"
                 android:contentDescription="@string/abyssinia_card_artwork"
+                android:cropToPadding="false"
                 android:elevation="4dp"
                 android:outlineAmbientShadowColor="#80625470"
                 android:outlineSpotShadowColor="#88483956"
-                android:scaleType="fitCenter"
+                android:scaleType="centerCrop"
                 android:src="@drawable/abyssinia_widget_card" />
         </FrameLayout>
 
