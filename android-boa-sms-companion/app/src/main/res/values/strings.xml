@@ -1,7 +1,10 @@
 <resources>
     <string name="app_name">BOA SMS Companion</string>
     <string name="balance_widget_name">Apollo Balance</string>
-    <string name="balance_widget_description">Your latest Apollo balance from BOA SMS.</string>
+    <string name="balance_widget_description">Your latest Apollo and Telebirr balances from SMS.</string>
+    <string name="account_apollo">Apollo</string>
+    <string name="account_telebirr">Telebirr</string>
+    <string name="switch_balance_account">Show %1$s balance</string>
     <string name="balance_label">Available Balance</string>
     <string name="balance_amount">ETB %1$s</string>
     <string name="balance_unavailable">ETB —</string>
@@ -9,4 +12,5 @@
     <string name="hide_balance">Hide balance</string>
     <string name="show_balance">Show balance</string>
     <string name="abyssinia_card_artwork">Bank of Abyssinia card</string>
+    <string name="telebirr_card_artwork">Telebirr card</string>
 </resources>

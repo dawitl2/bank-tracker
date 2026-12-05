@@ -19,12 +19,18 @@ public final class SmsReceiver extends BroadcastReceiver {
             receivedAt = Math.max(receivedAt, message.getTimestampMillis());
         }
         if (receivedAt <= 0) receivedAt = System.currentTimeMillis();
-        BoaSmsUpdate update = BoaSmsParser.parse(sender, body.toString());
+        String text = body.toString();
+        if (TelebirrSmsParser.isSender(sender)) {
+            LocalBalance.TELEBIRR.record(context, TelebirrSmsParser.parse(sender, text), receivedAt);
+            return;
+        }
+
+        BoaSmsUpdate update = BoaSmsParser.parse(sender, text);
         if (update == null) return;
-        ApolloBalance.record(context, update, receivedAt);
+        LocalBalance.APOLLO.record(context, update.currentBalance, receivedAt);
         try {
             // Persist before returning from the broadcast. Network work belongs to JobScheduler.
-            SmsDelivery.enqueue(context, update, sender, receivedAt, SmsDelivery.hash(sender, body.toString()), false, false);
+            SmsDelivery.enqueue(context, update, sender, receivedAt, SmsDelivery.hash(sender, text), false, false);
             SettingsStore.setLastExtracted(context, SmsTools.describeUpdate(update, sender, receivedAt));
             SettingsStore.setLastStatus(context, "BOA SMS saved for delivery.");
             SmsDelivery.schedule(context);

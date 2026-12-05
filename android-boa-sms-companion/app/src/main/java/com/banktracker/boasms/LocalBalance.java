@@ -9,29 +9,41 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-final class ApolloBalance {
+enum LocalBalance {
+    APOLLO("apollo_sms_balance", R.string.account_apollo, R.drawable.abyssinia_widget_card, R.string.abyssinia_card_artwork),
+    TELEBIRR("telebirr_sms_balance", R.string.account_telebirr, R.drawable.telebirr_widget_card, R.string.telebirr_card_artwork);
+
     static final String RECEIVED_AT = "received_at";
     private static final String AMOUNT = "amount";
+    private final String preferenceFile;
+    final int name;
+    final int artwork;
+    final int artworkDescription;
 
-    private ApolloBalance() {}
-
-    static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences("apollo_sms_balance", Context.MODE_PRIVATE);
+    LocalBalance(String preferenceFile, int name, int artwork, int artworkDescription) {
+        this.preferenceFile = preferenceFile;
+        this.name = name;
+        this.artwork = artwork;
+        this.artworkDescription = artworkDescription;
     }
 
-    static synchronized void record(Context context, BoaSmsUpdate update, long receivedAt) {
-        SharedPreferences preferences = preferences(context);
-        if (update.currentBalance == null || receivedAt <= preferences.getLong(RECEIVED_AT, 0)) return;
+    SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences(preferenceFile, Context.MODE_PRIVATE);
+    }
 
-        boolean amountChanged = !update.currentBalance.equals(preferences.getString(AMOUNT, null));
-        preferences.edit().putString(AMOUNT, update.currentBalance).putLong(RECEIVED_AT, receivedAt).apply();
+    synchronized void record(Context context, String amount, long receivedAt) {
+        SharedPreferences preferences = preferences(context);
+        if (amount == null || receivedAt <= preferences.getLong(RECEIVED_AT, 0)) return;
+
+        boolean amountChanged = !amount.equals(preferences.getString(AMOUNT, null));
+        preferences.edit().putString(AMOUNT, amount).putLong(RECEIVED_AT, receivedAt).apply();
         if (amountChanged) {
             Context app = context.getApplicationContext();
             new Handler(Looper.getMainLooper()).post(() -> BalanceWidget.updateAll(app));
         }
     }
 
-    static synchronized Snapshot latest(Context context) {
+    synchronized Snapshot latest(Context context) {
         SharedPreferences preferences = preferences(context);
         return new Snapshot(preferences.getString(AMOUNT, null), preferences.getLong(RECEIVED_AT, 0));
     }

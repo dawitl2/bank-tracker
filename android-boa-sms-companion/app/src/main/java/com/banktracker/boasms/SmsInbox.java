@@ -24,7 +24,7 @@ final class SmsInbox {
 
     static Entry readLatest(Context context) {
         Entry latest = null;
-        long storedBalanceDate = ApolloBalance.latest(context).receivedAt;
+        long storedBalanceDate = LocalBalance.APOLLO.latest(context).receivedAt;
         try (Cursor cursor = context.getContentResolver().query(Telephony.Sms.Inbox.CONTENT_URI,
             COLUMNS, BOA_SENDERS, new String[] { BOA, ABYSSINIA }, Telephony.Sms.DATE + " DESC")) {
             while (cursor != null && cursor.moveToNext()) {
@@ -33,12 +33,27 @@ final class SmsInbox {
                 if (entry == null) continue;
                 if (latest == null) latest = entry;
                 if (entry.update.currentBalance != null) {
-                    ApolloBalance.record(context, entry.update, entry.receivedAt);
+                    LocalBalance.APOLLO.record(context, entry.update.currentBalance, entry.receivedAt);
                     break;
                 }
             }
         }
         return latest;
+    }
+
+    static void readLatestTelebirr(Context context) {
+        long storedAt = LocalBalance.TELEBIRR.latest(context).receivedAt;
+        try (Cursor cursor = context.getContentResolver().query(Telephony.Sms.Inbox.CONTENT_URI,
+            COLUMNS, Telephony.Sms.ADDRESS + " = ? AND " + Telephony.Sms.DATE + " > ?",
+            new String[] { TelebirrSmsParser.SENDER, String.valueOf(storedAt) }, Telephony.Sms.DATE + " DESC")) {
+            while (cursor != null && cursor.moveToNext()) {
+                String amount = TelebirrSmsParser.parse(cursor.getString(0), cursor.getString(1));
+                if (amount != null) {
+                    LocalBalance.TELEBIRR.record(context, amount, cursor.getLong(2));
+                    return;
+                }
+            }
+        }
     }
 
     static List<Entry> recentTransactions(Context context) {

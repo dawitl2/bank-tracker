@@ -9,6 +9,13 @@ public final class SmsSyncJob extends JobService {
         final java.util.concurrent.atomic.AtomicBoolean stopped = new java.util.concurrent.atomic.AtomicBoolean(false);
         cancellations.put(parameters.getJobId(), stopped);
         new Thread(() -> {
+            if (SmsInbox.canRead(this)) {
+                try {
+                    SmsInbox.readLatestTelebirr(this);
+                } catch (RuntimeException error) {
+                    android.util.Log.w("SmsSyncJob", "Could not recover the local Telebirr balance", error);
+                }
+            }
             boolean retry = false;
             try {
                 SmsDelivery.reconcileInbox(this);

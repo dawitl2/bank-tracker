@@ -22,6 +22,7 @@ import java.util.Map;
 
 public final class BalanceWidget extends AppWidgetProvider {
     private static final String TOGGLE = "com.banktracker.boasms.TOGGLE_WIDGET_BALANCE";
+    private static final String NEXT_ACCOUNT = "com.banktracker.boasms.NEXT_WIDGET_ACCOUNT";
 
     static boolean requestPin(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
@@ -31,18 +32,22 @@ public final class BalanceWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) render(context, manager, id);
-        if (ids.length == 0 || ApolloBalance.latest(context).amount != null || !SmsInbox.canRead(context)) return;
+        if (ids.length == 0 || !SmsInbox.canRead(context)) return;
+        boolean loadApollo = LocalBalance.APOLLO.latest(context).amount == null;
+        boolean loadTelebirr = LocalBalance.TELEBIRR.latest(context).amount == null;
+        if (!loadApollo && !loadTelebirr) return;
 
         PendingResult result = goAsync();
         new Thread(() -> {
             try {
-                SmsInbox.readLatest(context);
+                if (loadTelebirr) SmsInbox.readLatestTelebirr(context);
+                if (loadApollo) SmsInbox.readLatest(context);
             } catch (RuntimeException error) {
                 Log.w("BalanceWidget", "Could not read the SMS inbox", error);
             } finally {
                 result.finish();
             }
-        }, "apollo-widget-inbox").start();
+        }, "balance-widget-inbox").start();
     }
 
     @Override
@@ -52,7 +57,8 @@ public final class BalanceWidget extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!TOGGLE.equals(intent.getAction())) {
+        String action = intent.getAction();
+        if (!TOGGLE.equals(action) && !NEXT_ACCOUNT.equals(action)) {
             super.onReceive(context, intent);
             return;
         }
@@ -62,15 +68,16 @@ public final class BalanceWidget extends AppWidgetProvider {
         var info = manager.getAppWidgetInfo(id);
         if (info == null || !component(context).equals(info.provider)) return;
 
-        SharedPreferences preferences = visibility(context);
-        preferences.edit().putBoolean(String.valueOf(id), !preferences.getBoolean(String.valueOf(id), false)).apply();
+        SharedPreferences preferences = widgetPreferences(context);
+        String key = TOGGLE.equals(action) ? String.valueOf(id) : accountKey(id);
+        preferences.edit().putBoolean(key, !preferences.getBoolean(key, false)).apply();
         render(context, manager, id);
     }
 
     @Override
     public void onDeleted(Context context, int[] ids) {
-        SharedPreferences.Editor editor = visibility(context).edit();
-        for (int id : ids) editor.remove(String.valueOf(id));
+        SharedPreferences.Editor editor = widgetPreferences(context).edit();
+        for (int id : ids) editor.remove(String.valueOf(id)).remove(accountKey(id));
         editor.apply();
     }
 
@@ -80,15 +87,15 @@ public final class BalanceWidget extends AppWidgetProvider {
     }
 
     private static void render(Context context, AppWidgetManager manager, int id) {
-        boolean hidden = visibility(context).getBoolean(String.valueOf(id), false);
-        String amount = hidden ? context.getString(R.string.balance_hidden) : ApolloBalance.latest(context).displayAmount(context);
-        Intent intent = new Intent(context, BalanceWidget.class).setAction(TOGGLE)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-        PendingIntent toggle = PendingIntent.getBroadcast(context, id, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        SharedPreferences preferences = widgetPreferences(context);
+        boolean hidden = preferences.getBoolean(String.valueOf(id), false);
+        LocalBalance account = preferences.getBoolean(accountKey(id), false) ? LocalBalance.TELEBIRR : LocalBalance.APOLLO;
+        String amount = hidden ? context.getString(R.string.balance_hidden) : account.latest(context).displayAmount(context);
+        PendingIntent toggle = widgetAction(context, id, TOGGLE);
+        PendingIntent next = widgetAction(context, id, NEXT_ACCOUNT);
 
         Bundle options = manager.getAppWidgetOptions(id);
-        RemoteViews views = content(context, hidden, amount, toggle);
+        RemoteViews views = content(context, account, hidden, amount, toggle, next);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             List<SizeF> sizes = widgetSizes(options);
             Map<SizeF, RemoteViews> layouts = new LinkedHashMap<>();
@@ -96,7 +103,7 @@ public final class BalanceWidget extends AppWidgetProvider {
                 for (SizeF size : sizes) {
                     if (layouts.size() == 16) break;
                     if (size.getWidth() <= 0 || size.getHeight() <= 0) continue;
-                    RemoteViews sized = content(context, hidden, amount, toggle);
+                    RemoteViews sized = content(context, account, hidden, amount, toggle, next);
                     fit(context, sized, size.getWidth(), size.getHeight(), amount);
                     layouts.put(size, sized);
                 }
@@ -120,8 +127,15 @@ public final class BalanceWidget extends AppWidgetProvider {
             : options.getParcelableArrayList(key);
     }
 
-    private static RemoteViews content(Context context, boolean hidden, String amount, PendingIntent toggle) {
+    private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount,
+        PendingIntent toggle, PendingIntent next) {
+        LocalBalance other = account == LocalBalance.APOLLO ? LocalBalance.TELEBIRR : LocalBalance.APOLLO;
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.balance_widget);
+        views.setImageViewResource(R.id.widget_card, account.artwork);
+        views.setContentDescription(R.id.widget_card, context.getString(account.artworkDescription));
+        views.setImageViewResource(R.id.widget_next_card, other.artwork);
+        views.setContentDescription(R.id.widget_next, context.getString(R.string.switch_balance_account, context.getString(other.name)));
+        views.setOnClickPendingIntent(R.id.widget_next, next);
         views.setTextViewText(R.id.widget_amount, amount);
         views.setImageViewResource(R.id.widget_eye, hidden ? R.drawable.ic_balance_hidden : R.drawable.ic_balance_visible);
         views.setContentDescription(R.id.widget_toggle, context.getString(hidden ? R.string.show_balance : R.string.hide_balance));
@@ -135,11 +149,14 @@ public final class BalanceWidget extends AppWidgetProvider {
         float toggleWidth = scale * 0.15f;
         float density = context.getResources().getDisplayMetrics().density;
         int sidePx = Math.round(sidePadding * density);
-        int verticalPx = Math.round(scale * 0.032f * density);
+        int verticalPx = Math.round(scale * 0.019f * density);
         int labelInset = Math.round(scale * 0.009f * density);
         int dp = TypedValue.COMPLEX_UNIT_DIP;
 
         views.setViewPadding(R.id.widget_panel, sidePx, verticalPx, sidePx, verticalPx);
+        views.setViewLayoutWidth(R.id.widget_next, Math.min(44, scale * 0.13f), dp);
+        views.setViewLayoutWidth(R.id.widget_next_card, scale * 0.65f, dp);
+        views.setViewLayoutHeight(R.id.widget_next_card, scale * 0.41f, dp);
         views.setViewLayoutHeight(R.id.widget_divider_space, scale * 0.026f, dp);
         views.setViewPadding(R.id.widget_label, labelInset, Math.round(scale * 0.013f * density), 0, 0);
         views.setTextViewTextSize(R.id.widget_label, dp, scale * 0.040f);
@@ -161,7 +178,17 @@ public final class BalanceWidget extends AppWidgetProvider {
         return new ComponentName(context, BalanceWidget.class);
     }
 
-    private static SharedPreferences visibility(Context context) {
+    private static PendingIntent widgetAction(Context context, int id, String action) {
+        Intent intent = new Intent(context, BalanceWidget.class).setAction(action)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        return PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static String accountKey(int id) {
+        return "telebirr_" + id;
+    }
+
+    private static SharedPreferences widgetPreferences(Context context) {
         return context.getSharedPreferences("apollo_widget_visibility", Context.MODE_PRIVATE);
     }
 }

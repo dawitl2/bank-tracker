@@ -12,7 +12,9 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -42,13 +44,16 @@ public final class MainActivity extends Activity {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final SharedPreferences.OnSharedPreferenceChangeListener balanceListener = (prefs, key) -> {
-        if (ApolloBalance.RECEIVED_AT.equals(key)) refreshBalance();
+        if (LocalBalance.RECEIVED_AT.equals(key)) refreshBalance();
     };
 
     private TextView permissionStatus;
     private Button permissionButton;
     private TextView balanceAmount;
     private TextView balanceDate;
+    private Button apolloTab;
+    private Button telebirrTab;
+    private LocalBalance selectedBalance = LocalBalance.APOLLO;
     private TextView lastStatus;
     private TextView lastExtracted;
     private TextView connectionStatus;
@@ -62,13 +67,23 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null && savedInstanceState.getBoolean("telebirr_selected")) {
+            selectedBalance = LocalBalance.TELEBIRR;
+        }
         buildUi();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean("telebirr_selected", selectedBalance == LocalBalance.TELEBIRR);
+        super.onSaveInstanceState(outState);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        ApolloBalance.preferences(this).registerOnSharedPreferenceChangeListener(balanceListener);
+        LocalBalance.APOLLO.preferences(this).registerOnSharedPreferenceChangeListener(balanceListener);
+        LocalBalance.TELEBIRR.preferences(this).registerOnSharedPreferenceChangeListener(balanceListener);
         SettingsStore.getPrefs(this).registerOnSharedPreferenceChangeListener(statusListener);
         refreshBalance();
         lastStatus.setText(SettingsStore.getLastStatus(this));
@@ -85,7 +100,8 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        ApolloBalance.preferences(this).unregisterOnSharedPreferenceChangeListener(balanceListener);
+        LocalBalance.APOLLO.preferences(this).unregisterOnSharedPreferenceChangeListener(balanceListener);
+        LocalBalance.TELEBIRR.preferences(this).unregisterOnSharedPreferenceChangeListener(balanceListener);
         SettingsStore.getPrefs(this).unregisterOnSharedPreferenceChangeListener(statusListener);
         super.onStop();
     }
@@ -141,7 +157,14 @@ public final class MainActivity extends Activity {
         gradient.setCornerRadius(dp(24));
         hero.setBackground(gradient);
         hero.setPadding(dp(20), dp(20), dp(20), dp(20));
-        add(hero, text("Apollo", 16, GOLD, "sans-serif-medium"), 0);
+        LinearLayout balanceTabs = new LinearLayout(this);
+        apolloTab = button(getString(R.string.account_apollo), false, () -> selectBalance(LocalBalance.APOLLO));
+        telebirrTab = button(getString(R.string.account_telebirr), false, () -> selectBalance(LocalBalance.TELEBIRR));
+        balanceTabs.addView(apolloTab, new LinearLayout.LayoutParams(0, dp(44), 1));
+        LinearLayout.LayoutParams telebirrTabParams = new LinearLayout.LayoutParams(0, dp(44), 1);
+        telebirrTabParams.setMarginStart(dp(8));
+        balanceTabs.addView(telebirrTab, telebirrTabParams);
+        add(hero, balanceTabs, 0);
         add(hero, text(getString(R.string.balance_label), 13, 0xFFE8DBCE, "sans-serif"), 16);
         balanceAmount = text("", 33, Color.WHITE, "sans-serif-black");
         balanceAmount.setMaxLines(1);
@@ -149,10 +172,26 @@ public final class MainActivity extends Activity {
         add(hero, balanceAmount, 3);
         balanceDate = text("", 12, 0xFFE8DBCE, "sans-serif");
         add(hero, balanceDate, 9);
+        GestureDetector balanceSwipe = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(MotionEvent event) {
+                return true;
+            }
+
+            @Override
+            public boolean onFling(MotionEvent start, MotionEvent end, float velocityX, float velocityY) {
+                if (start == null) return false;
+                float dx = end.getX() - start.getX();
+                if (Math.abs(dx) < dp(48) || Math.abs(dx) <= Math.abs(end.getY() - start.getY())) return false;
+                selectBalance(dx < 0 ? LocalBalance.TELEBIRR : LocalBalance.APOLLO);
+                return true;
+            }
+        });
+        hero.setOnTouchListener((view, event) -> balanceSwipe.onTouchEvent(event));
         add(root, hero, 18);
 
         LinearLayout widget = section("Home screen widget");
-        add(widget, text("See your latest Apollo balance at a glance.", 14, MUTED, "sans-serif"), 5);
+        add(widget, text("See your Apollo and Telebirr balances at a glance.", 14, MUTED, "sans-serif"), 5);
         add(widget, button("Add balance widget", true, () -> {
             if (!BalanceWidget.requestPin(this)) {
                 Toast.makeText(this, "Touch and hold the home screen, then open Widgets and find Apollo Balance.", Toast.LENGTH_LONG).show();
@@ -166,9 +205,9 @@ public final class MainActivity extends Activity {
         permissionButton = button("Allow SMS access", true, () -> requestPermissions(
             new String[] { Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS }, SMS_PERMISSION_REQUEST));
         add(sms, permissionButton, 10);
-        add(sms, button("Refresh balance from SMS", false, () -> {
+        add(sms, button("Refresh balances from SMS", false, () -> {
             refreshInbox();
-            if (SmsInbox.canRead(this)) Toast.makeText(this, "Checking your BOA messages…", Toast.LENGTH_SHORT).show();
+            if (SmsInbox.canRead(this)) Toast.makeText(this, "Checking BOA and Telebirr messages…", Toast.LENGTH_SHORT).show();
         }), 10);
         lastExtracted = text("", 13, MUTED, "sans-serif");
         add(sms, disclosure("Latest SMS details", lastExtracted), 6);
@@ -210,17 +249,36 @@ public final class MainActivity extends Activity {
         permissionButton.setVisibility(read && receive ? View.GONE : View.VISIBLE);
     }
 
+    private void selectBalance(LocalBalance account) {
+        selectedBalance = account;
+        refreshBalance();
+    }
+
+    private void styleBalanceTab(Button tab, boolean selected) {
+        tab.setSelected(selected);
+        tab.setTextColor(selected ? ON_GOLD : 0xFFF3E8DC);
+        tab.setBackground(new RippleDrawable(ColorStateList.valueOf(0x27FFFFFF),
+            rounded(selected ? GOLD : 0xFF4E3D33, 12, selected ? GOLD : 0xFF69584E), null));
+    }
+
     private void refreshBalance() {
-        ApolloBalance.Snapshot snapshot = ApolloBalance.latest(this);
+        styleBalanceTab(apolloTab, selectedBalance == LocalBalance.APOLLO);
+        styleBalanceTab(telebirrTab, selectedBalance == LocalBalance.TELEBIRR);
+        LocalBalance.Snapshot snapshot = selectedBalance.latest(this);
         balanceAmount.setText(snapshot.displayAmount(this));
         balanceDate.setText(snapshot.receivedAt > 0
             ? "SMS received " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(snapshot.receivedAt))
-            : "Waiting for a BOA balance SMS");
+            : "Waiting for a balance SMS");
     }
 
     private void refreshInbox() {
         if (!SmsInbox.canRead(this)) return;
         executor.execute(() -> {
+            try {
+                SmsInbox.readLatestTelebirr(this);
+            } catch (RuntimeException error) {
+                android.util.Log.w("MainActivity", "Could not read Telebirr SMS", error);
+            }
             try {
                 SmsInbox.Entry latest = SmsInbox.readLatest(this);
                 SettingsStore.setLastExtracted(this, latest == null ? "No BOA account update found in your inbox." : latest.summary());
