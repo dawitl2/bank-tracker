@@ -143,7 +143,7 @@ public class BalanceWidget extends AppWidgetProvider {
 
     private static void fit(Context context, RemoteViews views, float width, float height, LocalBalance account, String amount) {
         float top = height * 0.045f;
-        float bottom = height * 0.038f;
+        float bottom = height * 0.064f;
         float dividerGap = height * 0.029f;
         float balanceRow = height * 0.138f;
         float density = context.getResources().getDisplayMetrics().density;
@@ -174,8 +174,9 @@ public class BalanceWidget extends AppWidgetProvider {
         views.setViewLayoutHeight(R.id.widget_eye, Math.min(eyeWidth * 0.716f, balanceRow), dp);
 
         Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
-        font.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        font.setTextSize(Math.min(contentWidth * 0.111f, height * 0.125f));
+        font.setTypeface(Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 800, false));
+        font.setFontFeatureSettings("'tnum'");
+        font.setTextSize(Math.min(contentWidth * 0.102f, height * 0.115f));
         float available = contentWidth - textInset / density - toggleWidth;
         float balanceSize = font.getTextSize() * Math.min(1, available / font.measureText(amount));
         views.setTextViewTextSize(R.id.widget_amount, dp, balanceSize);

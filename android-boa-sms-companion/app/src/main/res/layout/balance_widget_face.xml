@@ -9,7 +9,7 @@
     android:paddingStart="8dp"
     android:paddingTop="12dp"
     android:paddingEnd="8dp"
-    android:paddingBottom="9dp">
+    android:paddingBottom="15dp">
 
     <LinearLayout
         android:id="@+id/widget_content"
@@ -65,14 +65,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="sans-serif-black"
+                android:fontFamily="sans-serif"
+                android:fontFeatureSettings="'tnum'"
                 android:includeFontPadding="false"
-                android:letterSpacing="-0.023"
+                android:letterSpacing="-0.012"
                 android:maxLines="1"
                 android:paddingStart="3dp"
                 android:text="@string/balance_unavailable"
                 android:textColor="#100D13"
-                android:textSize="28sp" />
+                android:textFontWeight="800"
+                android:textSize="26sp"
+                android:textStyle="bold" />
 
             <FrameLayout
                 android:id="@+id/widget_toggle"
