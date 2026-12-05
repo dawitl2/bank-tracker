@@ -108,14 +108,14 @@ public class BalanceWidget extends AppWidgetProvider {
                     if (layouts.size() == 16) break;
                     if (size.getWidth() <= 0 || size.getHeight() <= 0) continue;
                     RemoteViews sized = content(context, account, hidden, amount, toggle);
-                    fit(context, sized, size.getWidth(), size.getHeight(), amount);
+                    fit(context, sized, size.getWidth(), size.getHeight(), account, amount);
                     layouts.put(size, sized);
                 }
             }
             if (layouts.isEmpty()) {
                 float width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
                 float height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-                if (width > 0 && height > 0) fit(context, views, width, height, amount);
+                if (width > 0 && height > 0) fit(context, views, width, height, account, amount);
             } else {
                 views = new RemoteViews(layouts);
             }
@@ -131,11 +131,9 @@ public class BalanceWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount, PendingIntent toggle) {
-        LocalBalance other = account == LocalBalance.APOLLO ? LocalBalance.TELEBIRR : LocalBalance.APOLLO;
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.balance_widget);
         views.setImageViewResource(R.id.widget_card, account.artwork);
         views.setContentDescription(R.id.widget_card, context.getString(account.artworkDescription));
-        views.setImageViewResource(R.id.widget_next_card, other.artwork);
         views.setTextViewText(R.id.widget_amount, amount);
         views.setImageViewResource(R.id.widget_eye, hidden ? R.drawable.ic_balance_hidden : R.drawable.ic_balance_visible);
         views.setContentDescription(R.id.widget_toggle, context.getString(hidden ? R.string.show_balance : R.string.hide_balance));
@@ -143,33 +141,47 @@ public class BalanceWidget extends AppWidgetProvider {
         return views;
     }
 
-    private static void fit(Context context, RemoteViews views, float width, float height, String amount) {
-        float scale = Math.min(width, height * 1.52f);
-        float toggleWidth = scale * 0.14f;
+    private static void fit(Context context, RemoteViews views, float width, float height, LocalBalance account, String amount) {
+        float top = height * 0.045f;
+        float bottom = height * 0.038f;
+        float dividerGap = height * 0.029f;
+        float labelGap = height * 0.016f;
+        float labelSize = Math.min(width * 0.042f, height * 0.055f);
+        float balanceRow = height * 0.129f;
         float density = context.getResources().getDisplayMetrics().density;
-        int railInset = Math.round(width * 0.054f * density);
-        int footerInset = Math.round(width * 0.066f * density);
-        int dp = TypedValue.COMPLEX_UNIT_DIP;
-        views.setViewLayoutWidth(R.id.widget_reflection, width * 0.33f, dp);
-        views.setViewLayoutHeight(R.id.widget_reflection, height * 0.36f, dp);
-        views.setViewPadding(R.id.widget_face, 0, Math.round(height * 0.041f * density), 0, Math.round(height * 0.023f * density));
-        views.setViewPadding(R.id.widget_rail, railInset, 0, 0, 0);
-        views.setViewPadding(R.id.widget_footer, footerInset, 0, footerInset, 0);
-        views.setViewLayoutWidth(R.id.widget_next, width * 0.055f, dp);
-        views.setViewLayoutWidth(R.id.widget_next_card, scale * 0.67f, dp);
-        views.setViewLayoutHeight(R.id.widget_next_card, height * 0.57f, dp);
-        views.setViewLayoutHeight(R.id.widget_divider_space, height * 0.027f, dp);
-        views.setViewPadding(R.id.widget_label, 0, Math.round(height * 0.012f * density), 0, 0);
-        views.setTextViewTextSize(R.id.widget_label, dp, scale * 0.040f);
-        views.setViewLayoutHeight(R.id.widget_balance_row, scale * 0.091f, dp);
-        views.setViewLayoutWidth(R.id.widget_toggle, toggleWidth, dp);
-        views.setViewLayoutWidth(R.id.widget_eye, scale * 0.112f, dp);
-        views.setViewLayoutHeight(R.id.widget_eye, scale * 0.073f, dp);
-
         Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
+        font.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        font.setTextSize(labelSize);
+        Paint.FontMetrics labelMetrics = font.getFontMetrics();
+        float labelHeight = labelMetrics.descent - labelMetrics.ascent;
+        float artworkRatio = account == LocalBalance.APOLLO ? 917f / 562f : 1024f / 640f;
+
+        // Fit the artwork at its original aspect ratio and align the footer to its edges.
+        float cardRoom = height - top - bottom - dividerGap - labelGap - labelHeight - balanceRow;
+        float contentWidth = Math.min(width * 0.879f, cardRoom * artworkRatio);
+        float cardHeight = contentWidth / artworkRatio;
+        float glint = Math.min(width * 0.29f, height * 0.39f);
+        float eyeWidth = contentWidth * 0.126f;
+        float toggleWidth = eyeWidth + contentWidth * 0.03f;
+        int textInset = Math.round(contentWidth * 0.013f * density);
+        int dp = TypedValue.COMPLEX_UNIT_DIP;
+        views.setViewLayoutWidth(R.id.widget_reflection, glint, dp);
+        views.setViewLayoutHeight(R.id.widget_reflection, glint, dp);
+        views.setViewPadding(R.id.widget_face, 0, Math.round(top * density), 0, Math.round(bottom * density));
+        views.setViewLayoutWidth(R.id.widget_content, contentWidth, dp);
+        views.setViewLayoutHeight(R.id.widget_card, cardHeight, dp);
+        views.setViewLayoutHeight(R.id.widget_divider_space, dividerGap, dp);
+        views.setViewPadding(R.id.widget_label, textInset, Math.round(labelGap * density), 0, 0);
+        views.setTextViewTextSize(R.id.widget_label, dp, labelSize);
+        views.setViewPadding(R.id.widget_amount, textInset, 0, 0, 0);
+        views.setViewLayoutHeight(R.id.widget_balance_row, balanceRow, dp);
+        views.setViewLayoutWidth(R.id.widget_toggle, toggleWidth, dp);
+        views.setViewLayoutWidth(R.id.widget_eye, eyeWidth, dp);
+        views.setViewLayoutHeight(R.id.widget_eye, Math.min(eyeWidth * 0.716f, balanceRow), dp);
+
         font.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        font.setTextSize(scale * 0.089f);
-        float available = width - 2 * footerInset / density - toggleWidth;
+        font.setTextSize(Math.min(contentWidth * 0.111f, height * 0.125f));
+        float available = contentWidth - textInset / density - toggleWidth;
         float balanceSize = font.getTextSize() * Math.min(1, available / font.measureText(amount));
         views.setTextViewTextSize(R.id.widget_amount, dp, balanceSize);
     }
