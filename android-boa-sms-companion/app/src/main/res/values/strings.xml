@@ -1,10 +1,11 @@
 <resources>
     <string name="app_name">BOA SMS Companion</string>
     <string name="balance_widget_name">Apollo Balance</string>
-    <string name="balance_widget_description">Your latest Apollo and Telebirr balances from SMS.</string>
+    <string name="balance_widget_description">Your latest Apollo balance from SMS.</string>
+    <string name="telebirr_widget_name">Telebirr Balance</string>
+    <string name="telebirr_widget_description">Your latest Telebirr balance from SMS.</string>
     <string name="account_apollo">Apollo</string>
     <string name="account_telebirr">Telebirr</string>
-    <string name="switch_balance_account">Show %1$s balance</string>
     <string name="balance_label">Available Balance</string>
     <string name="balance_amount">ETB %1$s</string>
     <string name="balance_unavailable">ETB —</string>

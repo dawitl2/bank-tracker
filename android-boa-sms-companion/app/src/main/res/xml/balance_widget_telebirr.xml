@@ -1,0 +1,11 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/telebirr_widget_description"
+    android:initialLayout="@layout/balance_widget"
+    android:minWidth="300dp"
+    android:minHeight="165dp"
+    android:previewImage="@drawable/telebirr_widget_card"
+    android:resizeMode="none"
+    android:targetCellHeight="2"
+    android:targetCellWidth="5"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

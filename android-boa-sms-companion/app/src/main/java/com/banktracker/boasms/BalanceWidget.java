@@ -20,28 +20,34 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class BalanceWidget extends AppWidgetProvider {
+public class BalanceWidget extends AppWidgetProvider {
     private static final String TOGGLE = "com.banktracker.boasms.TOGGLE_WIDGET_BALANCE";
-    private static final String NEXT_ACCOUNT = "com.banktracker.boasms.NEXT_WIDGET_ACCOUNT";
+    private static final String HIDDEN = "hide_balances";
 
     static boolean requestPin(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        return manager.isRequestPinAppWidgetSupported() && manager.requestPinAppWidget(component(context), null, null);
+        return manager.isRequestPinAppWidgetSupported()
+            && manager.requestPinAppWidget(component(context, LocalBalance.APOLLO), null, null);
+    }
+
+    LocalBalance account() {
+        return LocalBalance.APOLLO;
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) render(context, manager, id);
-        if (ids.length == 0 || !SmsInbox.canRead(context)) return;
-        boolean loadApollo = LocalBalance.APOLLO.latest(context).amount == null;
-        boolean loadTelebirr = LocalBalance.TELEBIRR.latest(context).amount == null;
-        if (!loadApollo && !loadTelebirr) return;
+        LocalBalance account = account();
+        for (int id : ids) render(context, manager, id, account);
+        if (ids.length == 0 || account.latest(context).amount != null || !SmsInbox.canRead(context)) return;
 
         PendingResult result = goAsync();
         new Thread(() -> {
             try {
-                if (loadTelebirr) SmsInbox.readLatestTelebirr(context);
-                if (loadApollo) SmsInbox.readLatest(context);
+                if (account == LocalBalance.TELEBIRR) {
+                    SmsInbox.readLatestTelebirr(context);
+                } else {
+                    SmsInbox.readLatest(context);
+                }
             } catch (RuntimeException error) {
                 Log.w("BalanceWidget", "Could not read the SMS inbox", error);
             } finally {
@@ -52,13 +58,12 @@ public final class BalanceWidget extends AppWidgetProvider {
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        render(context, manager, id);
+        render(context, manager, id, account());
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        String action = intent.getAction();
-        if (!TOGGLE.equals(action) && !NEXT_ACCOUNT.equals(action)) {
+        if (!TOGGLE.equals(intent.getAction())) {
             super.onReceive(context, intent);
             return;
         }
@@ -66,49 +71,47 @@ public final class BalanceWidget extends AppWidgetProvider {
         int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         var info = manager.getAppWidgetInfo(id);
-        if (info == null || !component(context).equals(info.provider)) return;
-
-        SharedPreferences preferences = widgetPreferences(context);
-        String key = TOGGLE.equals(action) ? String.valueOf(id) : accountKey(id);
-        preferences.edit().putBoolean(key, !preferences.getBoolean(key, false)).apply();
-        render(context, manager, id);
+        if (info == null || !component(context, account()).equals(info.provider)) return;
+        widgetPreferences(context).edit().putBoolean(HIDDEN, !isHidden(context, manager)).apply();
+        updateAll(context);
     }
 
     @Override
     public void onDeleted(Context context, int[] ids) {
         SharedPreferences.Editor editor = widgetPreferences(context).edit();
-        for (int id : ids) editor.remove(String.valueOf(id)).remove(accountKey(id));
+        for (int id : ids) editor.remove(String.valueOf(id)).remove("telebirr_" + id);
         editor.apply();
     }
 
     static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        for (int id : manager.getAppWidgetIds(component(context))) render(context, manager, id);
+        for (LocalBalance account : LocalBalance.values()) {
+            for (int id : manager.getAppWidgetIds(component(context, account))) render(context, manager, id, account);
+        }
     }
 
-    private static void render(Context context, AppWidgetManager manager, int id) {
-        SharedPreferences preferences = widgetPreferences(context);
-        boolean hidden = preferences.getBoolean(String.valueOf(id), false);
-        LocalBalance account = preferences.getBoolean(accountKey(id), false) ? LocalBalance.TELEBIRR : LocalBalance.APOLLO;
+    private static void render(Context context, AppWidgetManager manager, int id, LocalBalance account) {
+        boolean hidden = isHidden(context, manager);
         String amount = hidden ? context.getString(R.string.balance_hidden) : account.latest(context).displayAmount(context);
-        PendingIntent toggle = widgetAction(context, id, TOGGLE);
-        PendingIntent next = widgetAction(context, id, NEXT_ACCOUNT);
+        Intent intent = new Intent(TOGGLE).setComponent(component(context, account))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        PendingIntent toggle = PendingIntent.getBroadcast(context, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Bundle options = manager.getAppWidgetOptions(id);
-        RemoteViews views = content(context, account, hidden, amount, toggle, next);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        RemoteViews views = content(context, account, hidden, amount, toggle);
+        if (Build.VERSION.SDK_INT >= 31) {
             List<SizeF> sizes = widgetSizes(options);
             Map<SizeF, RemoteViews> layouts = new LinkedHashMap<>();
             if (sizes != null) {
                 for (SizeF size : sizes) {
                     if (layouts.size() == 16) break;
                     if (size.getWidth() <= 0 || size.getHeight() <= 0) continue;
-                    RemoteViews sized = content(context, account, hidden, amount, toggle, next);
+                    RemoteViews sized = content(context, account, hidden, amount, toggle);
                     fit(context, sized, size.getWidth(), size.getHeight(), amount);
                     layouts.put(size, sized);
                 }
             }
-
             if (layouts.isEmpty()) {
                 float width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
                 float height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
@@ -127,15 +130,12 @@ public final class BalanceWidget extends AppWidgetProvider {
             : options.getParcelableArrayList(key);
     }
 
-    private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount,
-        PendingIntent toggle, PendingIntent next) {
+    private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount, PendingIntent toggle) {
         LocalBalance other = account == LocalBalance.APOLLO ? LocalBalance.TELEBIRR : LocalBalance.APOLLO;
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.balance_widget);
         views.setImageViewResource(R.id.widget_card, account.artwork);
         views.setContentDescription(R.id.widget_card, context.getString(account.artworkDescription));
         views.setImageViewResource(R.id.widget_next_card, other.artwork);
-        views.setContentDescription(R.id.widget_next, context.getString(R.string.switch_balance_account, context.getString(other.name)));
-        views.setOnClickPendingIntent(R.id.widget_next, next);
         views.setTextViewText(R.id.widget_amount, amount);
         views.setImageViewResource(R.id.widget_eye, hidden ? R.drawable.ic_balance_hidden : R.drawable.ic_balance_visible);
         views.setContentDescription(R.id.widget_toggle, context.getString(hidden ? R.string.show_balance : R.string.hide_balance));
@@ -144,48 +144,54 @@ public final class BalanceWidget extends AppWidgetProvider {
     }
 
     private static void fit(Context context, RemoteViews views, float width, float height, String amount) {
-        float scale = Math.min(width, height * 1.5f);
-        float sidePadding = scale * 0.048f;
-        float toggleWidth = scale * 0.15f;
+        float scale = Math.min(width, height * 1.52f);
+        float toggleWidth = scale * 0.14f;
         float density = context.getResources().getDisplayMetrics().density;
-        int sidePx = Math.round(sidePadding * density);
-        int verticalPx = Math.round(scale * 0.019f * density);
-        int labelInset = Math.round(scale * 0.009f * density);
+        int railInset = Math.round(width * 0.054f * density);
+        int footerInset = Math.round(width * 0.066f * density);
         int dp = TypedValue.COMPLEX_UNIT_DIP;
-
-        views.setViewPadding(R.id.widget_panel, sidePx, verticalPx, sidePx, verticalPx);
-        views.setViewLayoutWidth(R.id.widget_next, Math.min(44, scale * 0.13f), dp);
-        views.setViewLayoutWidth(R.id.widget_next_card, scale * 0.65f, dp);
-        views.setViewLayoutHeight(R.id.widget_next_card, scale * 0.41f, dp);
-        views.setViewLayoutHeight(R.id.widget_divider_space, scale * 0.026f, dp);
-        views.setViewPadding(R.id.widget_label, labelInset, Math.round(scale * 0.013f * density), 0, 0);
+        views.setViewLayoutWidth(R.id.widget_reflection, width * 0.33f, dp);
+        views.setViewLayoutHeight(R.id.widget_reflection, height * 0.36f, dp);
+        views.setViewPadding(R.id.widget_face, 0, Math.round(height * 0.041f * density), 0, Math.round(height * 0.023f * density));
+        views.setViewPadding(R.id.widget_rail, railInset, 0, 0, 0);
+        views.setViewPadding(R.id.widget_footer, footerInset, 0, footerInset, 0);
+        views.setViewLayoutWidth(R.id.widget_next, width * 0.055f, dp);
+        views.setViewLayoutWidth(R.id.widget_next_card, scale * 0.67f, dp);
+        views.setViewLayoutHeight(R.id.widget_next_card, height * 0.57f, dp);
+        views.setViewLayoutHeight(R.id.widget_divider_space, height * 0.027f, dp);
+        views.setViewPadding(R.id.widget_label, 0, Math.round(height * 0.012f * density), 0, 0);
         views.setTextViewTextSize(R.id.widget_label, dp, scale * 0.040f);
-        views.setViewLayoutHeight(R.id.widget_balance_row, scale * 0.105f, dp);
+        views.setViewLayoutHeight(R.id.widget_balance_row, scale * 0.091f, dp);
         views.setViewLayoutWidth(R.id.widget_toggle, toggleWidth, dp);
-        views.setViewLayoutWidth(R.id.widget_eye, scale * 0.114f, dp);
-        views.setViewLayoutHeight(R.id.widget_eye, scale * 0.080f, dp);
+        views.setViewLayoutWidth(R.id.widget_eye, scale * 0.112f, dp);
+        views.setViewLayoutHeight(R.id.widget_eye, scale * 0.073f, dp);
 
         Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
         font.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        font.setTextSize(scale * 0.092f);
-        float available = width - 2 * sidePadding - toggleWidth - labelInset / density;
+        font.setTextSize(scale * 0.089f);
+        float available = width - 2 * footerInset / density - toggleWidth;
         float balanceSize = font.getTextSize() * Math.min(1, available / font.measureText(amount));
         views.setTextViewTextSize(R.id.widget_amount, dp, balanceSize);
-        views.setViewPadding(R.id.widget_amount, labelInset, 0, 0, 0);
     }
 
-    private static ComponentName component(Context context) {
-        return new ComponentName(context, BalanceWidget.class);
+    private static ComponentName component(Context context, LocalBalance account) {
+        return new ComponentName(context, account == LocalBalance.APOLLO ? BalanceWidget.class : TelebirrBalanceWidget.class);
     }
 
-    private static PendingIntent widgetAction(Context context, int id, String action) {
-        Intent intent = new Intent(context, BalanceWidget.class).setAction(action)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-        return PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
+    private static boolean isHidden(Context context, AppWidgetManager manager) {
+        SharedPreferences preferences = widgetPreferences(context);
+        if (preferences.contains(HIDDEN)) return preferences.getBoolean(HIDDEN, false);
 
-    private static String accountKey(int id) {
-        return "telebirr_" + id;
+        // Carry the previous Apollo setting over to both native stack pages.
+        boolean hidden = false;
+        for (int id : manager.getAppWidgetIds(component(context, LocalBalance.APOLLO))) {
+            if (preferences.getBoolean(String.valueOf(id), false)) {
+                hidden = true;
+                break;
+            }
+        }
+        preferences.edit().putBoolean(HIDDEN, hidden).apply();
+        return hidden;
     }
 
     private static SharedPreferences widgetPreferences(Context context) {

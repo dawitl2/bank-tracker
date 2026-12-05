@@ -191,7 +191,7 @@ public final class MainActivity extends Activity {
         add(root, hero, 18);
 
         LinearLayout widget = section("Home screen widget");
-        add(widget, text("See your Apollo and Telebirr balances at a glance.", 14, MUTED, "sans-serif"), 5);
+        add(widget, text("On a Samsung home screen, use Create stack on Apollo Balance and add Telebirr Balance.", 14, MUTED, "sans-serif"), 5);
         add(widget, button("Add balance widget", true, () -> {
             if (!BalanceWidget.requestPin(this)) {
                 Toast.makeText(this, "Touch and hold the home screen, then open Widgets and find Apollo Balance.", Toast.LENGTH_LONG).show();
