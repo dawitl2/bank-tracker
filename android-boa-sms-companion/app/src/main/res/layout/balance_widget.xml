@@ -1,16 +1,9 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_panel"
     android:clipToOutline="true">
 
     <include layout="@layout/balance_widget_face" />
-
-    <ImageView
-        android:id="@+id/widget_reflection"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_glass_reflection" />
 </FrameLayout>

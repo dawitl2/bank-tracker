@@ -137,37 +137,35 @@ public class BalanceWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_amount, amount);
         views.setImageViewResource(R.id.widget_eye, hidden ? R.drawable.ic_balance_hidden : R.drawable.ic_balance_visible);
         views.setContentDescription(R.id.widget_toggle, context.getString(hidden ? R.string.show_balance : R.string.hide_balance));
+        views.setOnClickPendingIntent(R.id.widget_panel, toggle);
         views.setOnClickPendingIntent(R.id.widget_toggle, toggle);
         return views;
     }
 
     private static void fit(Context context, RemoteViews views, float width, float height, LocalBalance account, String amount) {
         float top = height * 0.045f;
-        float bottom = height * 0.064f;
         float dividerGap = height * 0.029f;
-        float balanceRow = height * 0.138f;
+        float balanceRow = height * 0.202f;
         float density = context.getResources().getDisplayMetrics().density;
         float artworkRatio = account == LocalBalance.APOLLO ? 917f / 562f : 1024f / 640f;
 
-        float cardRoom = height - top - bottom - dividerGap - balanceRow;
+        float cardRoom = height - top - dividerGap - balanceRow;
         float contentWidth = width * 0.946f;
         float cardHeight = Math.min(cardRoom, contentWidth / artworkRatio);
         // Bias Telebirr's crop toward the top so its taller logo has breathing room.
         float cardTopPadding = account == LocalBalance.TELEBIRR
             ? (contentWidth / artworkRatio - cardHeight) * 0.5f : 0;
-        float glint = Math.min(width * 0.29f, height * 0.39f);
         float eyeWidth = Math.min(height * 0.138f, contentWidth * 0.126f);
         float toggleWidth = eyeWidth + contentWidth * 0.025f;
-        int textInset = Math.round(contentWidth * 0.013f * density);
+        int amountStart = Math.round(contentWidth * 0.013f * density);
+        int amountEnd = Math.round((toggleWidth + contentWidth * 0.009f) * density);
         int dp = TypedValue.COMPLEX_UNIT_DIP;
-        views.setViewLayoutWidth(R.id.widget_reflection, glint, dp);
-        views.setViewLayoutHeight(R.id.widget_reflection, glint, dp);
-        views.setViewPadding(R.id.widget_face, 0, Math.round(top * density), 0, Math.round(bottom * density));
+        views.setViewPadding(R.id.widget_face, 0, Math.round(top * density), 0, 0);
         views.setViewLayoutWidth(R.id.widget_content, contentWidth, dp);
         views.setViewLayoutHeight(R.id.widget_card, cardHeight, dp);
         views.setViewPadding(R.id.widget_card, 0, Math.round(cardTopPadding * density), 0, 0);
         views.setViewLayoutHeight(R.id.widget_divider_space, dividerGap, dp);
-        views.setViewPadding(R.id.widget_amount, textInset, 0, 0, 0);
+        views.setViewPadding(R.id.widget_amount, amountStart, 0, amountEnd, 0);
         views.setViewLayoutHeight(R.id.widget_balance_row, balanceRow, dp);
         views.setViewLayoutWidth(R.id.widget_toggle, toggleWidth, dp);
         views.setViewLayoutWidth(R.id.widget_eye, eyeWidth, dp);
@@ -176,8 +174,8 @@ public class BalanceWidget extends AppWidgetProvider {
         Paint font = new Paint(Paint.ANTI_ALIAS_FLAG);
         font.setTypeface(Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 800, false));
         font.setFontFeatureSettings("'tnum'");
-        font.setTextSize(Math.min(contentWidth * 0.102f, height * 0.115f));
-        float available = contentWidth - textInset / density - toggleWidth;
+        font.setTextSize(Math.min(contentWidth * 0.094f, height * 0.106f));
+        float available = contentWidth - (amountStart + amountEnd) / density;
         float balanceSize = font.getTextSize() * Math.min(1, available / font.measureText(amount));
         views.setTextViewTextSize(R.id.widget_amount, dp, balanceSize);
     }
