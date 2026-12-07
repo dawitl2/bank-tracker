@@ -11,6 +11,13 @@ const { encodeSmsEvent, decodeSmsEvent } = require("./boaSmsMetadata");
 
 const app = express();
 
+if (process.env.ENABLE_MOCK_BALANCE_ROUTES === "1") {
+  const { createBalanceRouter } = require("./balanceRoutes");
+  const { createMockBalanceStore } = require("./balanceStore");
+  app.set("trust proxy", 1);
+  app.use("/balances", createBalanceRouter(createMockBalanceStore(), { requireHttps: true }));
+}
+
 app.use(cors({ origin: "*" }));
 app.use(express.json());
 

@@ -1,0 +1,26 @@
+[
+  {
+    "bank": "demo_nile",
+    "label": "Demo Nile",
+    "message": "[DEMO NILE] Available balance: ETB 12,450.75",
+    "match_text": "\\A\\[DEMO NILE\\] Available balance: ETB ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2})\\z",
+    "currency": "ETB",
+    "amount_minor": 1245075
+  },
+  {
+    "bank": "demo_addis",
+    "label": "Demo Addis",
+    "message": "[DEMO ADDIS] Your available balance is 8,200.00 ETB.",
+    "match_text": "\\A\\[DEMO ADDIS\\] Your available balance is ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2}) ETB\\.\\z",
+    "currency": "ETB",
+    "amount_minor": 820000
+  },
+  {
+    "bank": "demo_rift",
+    "label": "Demo Rift",
+    "message": "[DEMO RIFT] Currency ETB; available=3,075.20",
+    "match_text": "\\A\\[DEMO RIFT\\] Currency ETB; available=((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2})\\z",
+    "currency": "ETB",
+    "amount_minor": 307520
+  }
+]
