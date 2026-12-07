@@ -1,7 +1,7 @@
 const { createHash } = require("node:crypto");
 const express = require("express");
 
-const DEMO_BANKS = new Set(["demo_nile", "demo_addis", "demo_rift"]);
+const BALANCE_BANK = "bank_of_abyssinia";
 const SNAPSHOT_FIELDS = ["bank", "currency", "amount_minor", "observed_at", "submission_id"];
 const ISO_TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 const MAX_FUTURE_MS = 5 * 60 * 1000;
@@ -14,7 +14,7 @@ function normalizeSnapshot(body, now) {
   }
 
   const { bank, currency, amount_minor, observed_at, submission_id } = body;
-  if (!DEMO_BANKS.has(bank) || currency !== "ETB" ||
+  if (bank !== BALANCE_BANK || currency !== "ETB" ||
       !Number.isSafeInteger(amount_minor) || amount_minor < 0 || amount_minor > MAX_AMOUNT_MINOR ||
       typeof submission_id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(?![\s\S])/.test(submission_id) ||
       typeof observed_at !== "string") {
@@ -83,7 +83,7 @@ function createBalanceRouter(store, { now = Date.now, requireHttps = false, requ
   });
 
   router.get("/latest", authorize("read"), async (req, res) => {
-    res.json({ balances: await store.latest(req.balanceOwnerId) });
+    res.json({ balances: await store.latest(req.balanceOwnerId, BALANCE_BANK) });
   });
   router.use((_req, res) => res.status(404).json({ error: "not_found" }));
 

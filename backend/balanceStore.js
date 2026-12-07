@@ -25,9 +25,9 @@ function createBalanceStore(db) {
       }
       return result;
     },
-    async latest(ownerId) {
+    async latest(ownerId, bank) {
       return requireData(await db.from("mock_balance_latest")
-        .select("bank,currency,amount_minor,observed_at").eq("owner_id", ownerId).order("bank"));
+        .select("bank,currency,amount_minor,observed_at").eq("owner_id", ownerId).eq("bank", bank));
     },
   };
 }

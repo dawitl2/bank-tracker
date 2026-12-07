@@ -26,15 +26,13 @@ const credentials = [
   [otherRead, other, "read", null],
   [otherWrite, other, "write", null],
 ];
-const nile = {
-  bank: "demo_nile",
+const abyssinia = {
+  bank: "bank_of_abyssinia",
   currency: "ETB",
-  amount_minor: 1245075,
+  amount_minor: 1987654,
   observed_at: "2026-12-07T15:00:00.000Z",
-  submission_id: "demo-nile-001",
+  submission_id: "boa-test-001",
 };
-const addis = { ...nile, bank: "demo_addis", amount_minor: 820000, submission_id: "demo-addis-001" };
-const rift = { ...nile, bank: "demo_rift", amount_minor: 307520, submission_id: "demo-rift-001" };
 const responseSnapshot = ({ bank, currency, amount_minor, observed_at }) =>
   ({ bank, currency, amount_minor, observed_at });
 
@@ -76,24 +74,25 @@ test("scopes requests, validates normalized input, and returns fixed errors", as
 
   assert.equal((await api.get()).status, 401);
   assert.equal((await api.get(randomBytes(32).toString("hex"))).status, 401);
-  assert.equal((await api.post(revoked, nile)).status, 401);
+  assert.equal((await api.post(revoked, abyssinia)).status, 401);
   assert.equal((await api.get(write)).status, 403);
-  assert.equal((await api.post(read, nile)).status, 403);
+  assert.equal((await api.post(read, abyssinia)).status, 403);
   assert.deepEqual(await api.get(read), { status: 200, body: { balances: [] } });
   for (const patch of [
-    { bank: "real_bank" }, { currency: "USD" }, { amount_minor: 0.1 }, { amount_minor: -1 },
-    { amount_minor: 100_000_000_000 }, { amount_minor: "1245075" }, { observed_at: "2026-12-07T15:00:00" },
+    { bank: "real_bank" }, { bank: "demo_nile" }, { bank: "demo_addis" }, { bank: "demo_rift" },
+    { currency: "USD" }, { amount_minor: 0.1 }, { amount_minor: -1 },
+    { amount_minor: 100_000_000_000 }, { amount_minor: "1987654" }, { observed_at: "2026-12-07T15:00:00" },
     { observed_at: "2026-12-07T15:06:01Z" }, { observed_at: "2026-02-30T15:00:00Z" },
     { observed_at: "2026-12-07T24:00:00Z" }, { observed_at: "2026-12-07T15:00:00Z\n" },
     { submission_id: "invalid id" }, { submission_id: "a\n" }, { submission_id: "" },
     { owner_id: other }, { sms: "fake message" },
-  ]) assert.equal((await api.post(write, { ...nile, ...patch })).status, 400);
-  assert.equal((await api.post(write, { ...nile, bank: undefined })).status, 400);
+  ]) assert.equal((await api.post(write, { ...abyssinia, ...patch })).status, 400);
+  assert.equal((await api.post(write, { ...abyssinia, bank: undefined })).status, 400);
   assert.equal((await api.post(write, "{")).status, 400);
-  assert.equal((await api.post(write, { ...nile, extra: "a".repeat(1024) })).status, 413);
+  assert.equal((await api.post(write, { ...abyssinia, extra: "a".repeat(1024) })).status, 413);
   assert.equal((await api.post(write, "hello", "text/plain")).status, 415);
-  assert.equal((await api.post(write, { ...nile, observed_at: "2026-12-07T18:00:00+03:00" })).status, 201);
-  assert.deepEqual(received, [{ id: owner, snapshot: nile }]);
+  assert.equal((await api.post(write, { ...abyssinia, observed_at: "2026-12-07T18:00:00+03:00" })).status, 201);
+  assert.deepEqual(received, [{ id: owner, snapshot: abyssinia }]);
 });
 
 test("throttles a peer and rejects plaintext in hosted mode", async (t) => {
@@ -133,7 +132,7 @@ test("Supabase adapter scopes queries and uses only the balance RPC and tables",
     [{ owner_id: owner, scope: "write" }],
     "accepted",
     [{ owner_id: owner, scope: "read" }],
-    [responseSnapshot(nile)],
+    [responseSnapshot(abyssinia)],
     [],
   ];
   const calls = [];
@@ -146,8 +145,8 @@ test("Supabase adapter scopes queries and uses only the balance RPC and tables",
     },
   });
   const api = await start(t, createBalanceStore(client));
-  assert.equal((await api.post(write, nile)).status, 201);
-  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(nile)] });
+  assert.equal((await api.post(write, abyssinia)).status, 201);
+  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(abyssinia)] });
   assert.equal((await api.get(revoked)).status, 401);
   assert.deepEqual(calls.map((call) => call.url.pathname), [
     "/rest/v1/rpc/find_mock_balance_credential", "/rest/v1/rpc/submit_mock_balance",
@@ -159,10 +158,13 @@ test("Supabase adapter scopes queries and uses only the balance RPC and tables",
   assert.equal(calls[1].body.p_owner, owner);
   assert.equal(calls[3].url.searchParams.get("owner_id"), `eq.${owner}`);
   assert.equal(calls[3].url.searchParams.get("select"), "bank,currency,amount_minor,observed_at");
+  assert.equal(calls[3].url.searchParams.get("bank"), "eq.bank_of_abyssinia");
 });
 
 test("Express and disposable Postgres isolate owners, apply retries and preserve the newest rows", async (t) => {
-  const db = await openDisposablePostgres();
+  const db = await openDisposablePostgres((legacy) => legacy.query(
+    "select public.submit_mock_balance($1, 'demo_nile', 'ETB', 100, $2, 'old-demo')",
+    [owner, abyssinia.observed_at]));
   t.after(() => db.close());
   await db.exec(`
     create table public.transactions (note text);
@@ -180,45 +182,52 @@ test("Express and disposable Postgres isolate owners, apply retries and preserve
   await assert.rejects(db.query("select public.submit_mock_balance(null, null, null, null, null, null)"),
     { code: "42501" });
   await db.exec("set role service_role");
+  await assert.rejects(db.query("select public.submit_mock_balance($1, 'demo_nile', 'ETB', 100, $2, 'new-demo')",
+    [owner, abyssinia.observed_at]), { code: "23514" });
 
   const api = await start(t, createDisposableBalanceStore(db));
 
   assert.deepEqual((await api.get(read)).body, { balances: [] });
-  for (const snapshot of [nile, addis, rift]) assert.equal((await api.post(write, snapshot)).status, 201);
-  assert.deepEqual((await api.get(read)).body, { balances: [addis, nile, rift].map(responseSnapshot) });
+  assert.equal((await api.post(write, abyssinia)).status, 201);
+  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(abyssinia)] });
   assert.deepEqual((await api.get(otherRead)).body, { balances: [] });
-  assert.equal((await api.post(otherWrite, { ...nile, amount_minor: 0 })).status, 201);
-  assert.deepEqual((await api.get(otherRead)).body, { balances: [responseSnapshot({ ...nile, amount_minor: 0 })] });
-  assert.deepEqual(await api.post(write, nile), { status: 200, body: { status: "duplicate" } });
-  assert.equal((await api.post(write, { ...nile, amount_minor: 99 })).status, 409);
-  assert.equal((await api.post(write, { ...nile, amount_minor: 99, submission_id: "z-late",
+  assert.equal((await api.post(otherWrite, { ...abyssinia, amount_minor: 0 })).status, 201);
+  assert.deepEqual((await api.get(otherRead)).body, { balances: [responseSnapshot({ ...abyssinia, amount_minor: 0 })] });
+  assert.deepEqual(await api.post(write, abyssinia), { status: 200, body: { status: "duplicate" } });
+  assert.equal((await api.post(write, { ...abyssinia, amount_minor: 99 })).status, 409);
+  assert.equal((await api.post(write, { ...abyssinia, amount_minor: 99, submission_id: "z-late",
     observed_at: "2026-12-07T14:59:00Z" })).status, 201);
-  assert.deepEqual((await api.get(read)).body, { balances: [addis, nile, rift].map(responseSnapshot) });
+  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(abyssinia)] });
 
-  const tied = { ...nile, amount_minor: 50, submission_id: "z-tie" };
+  const tied = { ...abyssinia, amount_minor: 50, submission_id: "z-tie" };
   assert.equal((await api.post(write, tied)).status, 201);
   assert.equal((await api.post(write, { ...tied, submission_id: "a-tie", amount_minor: 60 })).status, 201);
-  assert.deepEqual((await api.get(read)).body, { balances: [addis, tied, rift].map(responseSnapshot) });
+  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(tied)] });
   await db.exec("reset role");
   await db.query("update public.mock_balance_credentials set revoked_at = now() where token_digest = $1",
     [digest(write)]);
-  assert.equal((await api.post(write, nile)).status, 401);
+  assert.equal((await api.post(write, abyssinia)).status, 401);
   assert.deepEqual((await db.query("select * from public.transactions")).rows, [{ note: "ledger canary" }]);
 });
 
-test("the guide and copyable fixture file agree on the three complete mock SMS patterns", () => {
+test("the guide and public fixture agree on the Bank of Abyssinia debit SMS pattern", () => {
   const guide = readFileSync(path.join(__dirname, "../docs/iphone-balance-setup.md"), "utf8");
-  const snapshots = [nile, addis, rift];
-  assert.equal(fixtures.length, snapshots.length);
-  for (const [index, fixture] of fixtures.entries()) {
-    const snapshot = snapshots[index];
-    assert.ok(guide.includes(fixture.message));
-    assert.ok(guide.includes(fixture.match_text));
-    const pattern = new RegExp(fixture.match_text.replace(/^\\A/, "^").replace(/\\z$/, "$"));
-    const match = pattern.exec(fixture.message);
-    assert.equal(match?.[0], fixture.message);
-    assert.equal(fixture.bank, snapshot.bank);
-    assert.equal(Number(match[1].replace(/[,.]/g, "")), snapshot.amount_minor);
-    assert.equal(pattern.test(fixture.message + " ETB 1.00"), false);
-  }
+  assert.equal(fixtures.length, 1);
+  const [fixture] = fixtures;
+  assert.ok(guide.replace(/\r\n/g, "\n").includes(fixture.message));
+  assert.ok(guide.includes(fixture.match_text));
+  const pattern = new RegExp(fixture.match_text.replace(/^\\A/, "^").replace(/\\z$/, "$"));
+  const match = pattern.exec(fixture.message);
+  assert.equal(match?.[0], fixture.message);
+  assert.equal(fixture.bank, abyssinia.bank);
+  assert.equal(Number(match[1].replace(/[,.]/g, "")), abyssinia.amount_minor);
+  assert.equal(match[2], "FTEXAMPLEONLY");
+  assert.match(fixture.message.replace(/\n/g, "\r\n"), pattern);
+  assert.match(fixture.message.replace(/\n/g, " "), pattern);
+  assert.doesNotMatch(fixture.message.replace("Available Balance:", "Ledger Balance:"), pattern);
+  assert.doesNotMatch(fixture.message.replace("was debited", "was credited"), pattern);
+  assert.doesNotMatch(fixture.message.replace("cs.bankofabyssinia.com/slip/", "example.test/slip/"), pattern);
+  assert.doesNotMatch(fixture.message.replace("Feedback:", "Available Balance: ETB 1.00. Feedback:"), pattern);
+  assert.doesNotMatch(fixture.message + " ETB 1.00", pattern);
+  assert.doesNotMatch(fixture.message + "\n" + fixture.message, pattern);
 });

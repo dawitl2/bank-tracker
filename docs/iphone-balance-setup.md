@@ -1,124 +1,83 @@
-# Bank Track mock balances on iPhone
+# Bank Track 1.3.5.1 · Bank of Abyssinia on iPhone
 
-## See the working Windows demo
+This setup supports Bank of Abyssinia debit notices in ETB. The iPhone extracts the **available balance**, keeps the SMS and receipt URL on the device, and sends a normalized snapshot. The app version in [Bank Track Settings](https://bank-tracker-three.vercel.app) is **1.3.5.1**.
 
-From the feature checkout, build the isolated website and start the demo in PowerShell. The demo uses the same Express router and SQL migration as the hosted API, with a fresh in-memory Postgres database and no Supabase credentials or production connections.
+## Before you build the shortcuts
 
-<pre>
-node scripts/build-mock-balance-preview.cjs
-npm --prefix backend run demo:balances -- "&lt;staging directory printed by the build&gt;"
-</pre>
+- The API base URL is <code>https://bank-backend-anhp.onrender.com</code>. Open [the balance read URL](https://bank-backend-anhp.onrender.com/balances/latest) in Safari. A <code>401</code> with <code>{"error":"unauthorized"}</code> means the route is reachable and requires a token. A <code>404</code> or <code>503</code> means the server still needs activation.
+- Get separate write and read tokens for the same Bank Track owner from the operator. The shortcuts below prompt for them. Paste the hex token itself and let the shortcut add <code>Bearer</code> in the HTTP header.
+- The recipient name inside <code>Dear …</code> is irrelevant to delivery and can change. For automatic triggering, look at the **From** identity at the top of the actual conversation in Messages. Use the supplied Ethiopian number only if it is that sender. In that case save it in international <code>+251…</code> form and select its contact. If the number is your own number, use the actual sender instead. If iOS can't select the bank's sender ID, keep the manual paste workflow.
+- Build and run the shortcuts manually first. The first test uses the [synthetic sample](https://bank-tracker-three.vercel.app/mock-balance-messages.json). Its links are examples. Copy the text without opening them. **Match Text** is case-sensitive.
 
-Use Node 22 and install dependencies from the root and <code>backend/</code> with <code>npm ci</code> if needed. Leave the demo terminal open. Startup parses all three fake messages, posts their normalized balances, checks that a retry is idempotent, and verifies that a private read returns exactly the expected values.
-
-- Open [local Settings](http://127.0.0.1:4173/settings), enter the disposable website password <code>mock-preview</code>, and look for **Bank Tracker · Version 1.3.5.1**.
-- Open [copyable fake SMS and expected amounts](http://127.0.0.1:4173/mock-messages.json), or use [the checked-in fixture file](../public/mock-balance-messages.json) or the table below.
-- The loopback API base URL is <code>http://127.0.0.1:4173</code>. This runs on the Windows computer only. For Shortcuts on a physical iPhone, use a separate verified HTTPS mock API as described below.
-
-## API reference and a manual Windows check
-
-| Request | Authorization | Expected response |
-|---|---|---|
-| <code>GET /healthz</code> | None | <code>200</code> and <code>{"status":"ok"}</code> |
-| <code>POST /balances</code> | <code>Authorization: Bearer &lt;write token&gt;</code> and <code>Content-Type: application/json</code> | <code>201 accepted</code>, <code>200 duplicate</code> for the same request, or <code>409</code> for conflicting reuse of the ID |
-| <code>GET /balances/latest</code> | <code>Authorization: Bearer &lt;read token&gt;</code> | <code>200</code> with a <code>balances</code> array. Each row has <code>bank</code>, <code>currency</code>, integer <code>amount_minor</code>, and <code>observed_at</code>. |
-
-Both balance routes return <code>401</code> for a missing, unknown, or revoked token, and <code>403</code> for a token of the wrong scope. The API accepts only the five normalized POST fields. For a new manual test, generate a fresh ID and use the current observation time. The Windows demo prints the path to its temporary token file without displaying the tokens. Open a second PowerShell window and use that path as follows.
+## Copyable sample SMS
 
 <pre>
-$demoTokens = Get-Content -Raw -LiteralPath '&lt;printed credentials.json path&gt;' | ConvertFrom-Json
-$demoApi = 'http://127.0.0.1:4173'
-$demoSnapshot = @{
-    bank = 'demo_nile'
-    currency = 'ETB'
-    amount_minor = 1245075
-    observed_at = [DateTimeOffset]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")
-    submission_id = [guid]::NewGuid().ToString()
-} | ConvertTo-Json -Compress
-Invoke-RestMethod -Method Post -Uri "$demoApi/balances" -ContentType 'application/json' -Body $demoSnapshot -Headers @{
-    Authorization = "Bearer $($demoTokens.writeToken)"
-}
-(Invoke-RestMethod -Uri "$demoApi/balances/latest" -Headers @{
-    Authorization = "Bearer $($demoTokens.readToken)"
-}).balances | Format-Table
+Dear Sample Customer, your account 8*****27 was debited with ETB 125.00. Available Balance: ETB 19,876.54.
+Receipt: https://cs.bankofabyssinia.com/slip/?trx=FTEXAMPLEONLY
+Feedback: https://cs.bankofabyssinia.com/cs/?trx=DFTEXAMPLEONLY
+Link your Fayda: https://cs.bankofabyssinia.com/fayda_connect
+For help, call 8397 (24/7 Toll-Free). Bank of Abyssinia.
 </pre>
 
-The demo accepts the new write and lists all three banks. Rerunning the POST with the same <code>$demoSnapshot</code> returns <code>duplicate</code>. Stop the demo with <kbd>Ctrl</kbd>+<kbd>C</kbd>. The in-memory rows and credentials cease to exist when it stops. Delete the generated token file if the terminal was closed before cleanup.
+Expected result **ETB 19,876.54**. The API integer is <code>1987654</code>. Format and parse the available balance even when the amount debited is different.
 
-## Before the phone test
+## Build Bank Track – Send Abyssinia Balance
 
-The website is [Bank Track on Vercel](https://bank-tracker-three.vercel.app), with [copyable demo messages](https://bank-tracker-three.vercel.app/mock-balance-messages.json). The Shortcuts API uses Bank Track’s existing Render service at <code>https://bank-backend-anhp.onrender.com</code> once the balance routes are activated there. In Safari on the iPhone, open <code>https://bank-backend-anhp.onrender.com/balances/latest</code> without a token. Continue when it returns <code>{"error":"unauthorized"}</code>. A missing route or <code>503</code> means live activation is still pending. Use that same HTTPS origin for both shortcuts.
+In **Shortcuts → Shortcuts**, tap **+**, tap the name, and select **Rename**. Add actions using **Search Actions**. Where these instructions say to use a variable, pick the blue variable chip with **Select Variable**.
 
-Have the operator share one read token and one write token for the same mock owner through a private channel. Keep them in your password manager. The actions below ask for the appropriate token on each run, so credentials stay out of the shortcut definition and pending file. Paste the 64 hex characters without <code>Bearer</code>. Shortcuts adds that prefix in the header. Keep **Shortcuts → Automation** free of any real SMS trigger for this test.
+1. In **Files → Browse → On My iPhone**, create a folder named **Bank Track**. The shortcut will save its last normalized submission there for retry.
+2. Add **Choose from Menu** with **Paste SMS** and **Retry last submission**. In **Paste SMS**, add **Ask for Input**, type **Text**, with prompt **Paste the complete Bank of Abyssinia debit SMS**.
+3. Add **Match Text** using **Provided Input**, with this pattern:
 
-These are manual assembly instructions. A signed Shortcuts export was not generated on Windows. In **Shortcuts → Shortcuts**, tap **+**, tap the title and choose **Rename**, then add actions with **Search Actions**. Bracketed action variables below are blue variable chips. Insert them with **Select Variable** instead of typing the brackets.
+<pre>\A(?![\s\S]*Available Balance:[\s\S]*Available Balance:)Dear [^,\r\n]{1,80},[ \t]+your account [0-9*•]{3,32} was debited with ETB (?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\.[0-9]{2}\.[ \t]+Available Balance:[ \t]+ETB ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\.[0-9]{2})\.\s+Receipt:[ \t]+https://cs\.bankofabyssinia\.com/slip/\?trx=([A-Za-z0-9]{6,80})(?:\s+[\s\S]*?)?\s+Bank of Abyssinia\.\s*\z</pre>
 
-## Bank Track – Send Mock Balance
+4. Add **If → Matches does not have any value**, then **Show Alert** with **Unsupported Bank of Abyssinia debit message**, followed by **Stop This Shortcut**. After **End If**, add **Get Group from Matched Text → Group 1**. Use **Replace Text** with **Regular Expression** on, replace <code>[,.]</code> with nothing, then **Get Numbers from Input** and **Get Item from List → First Item**. Set variable <code>MinorAmount</code> to that Number.
+5. Add another **Get Group from Matched Text → Group 2** using the original **Matches**. Add **Text** with <code>bank_of_abyssinia:</code> immediately followed by the group variable. Add **Generate Hash** with **SHA-256** on that text. Set variable <code>SubmissionId</code> to the hash. Use the original reference only as hash input on the iPhone.
+6. Add **Current Date**, then **Format Date** set to **Custom** with <code>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</code>. Set variable <code>ObservedAt</code> to that result. If your Messages automation exposes a received date, use that date in **Format Date**. Otherwise the first run time is the observation time.
+7. Add **Dictionary** with the fields below, then **Set Variable** <code>Submission</code> to the Dictionary. Use **Get Text from Input** on <code>Submission</code>, **Set Name** to <code>pending.json</code>, and **Save File** to **On My iPhone → Bank Track** with **Ask Where to Save** off and **Overwrite If File Exists** on.
 
-1. Create a folder named <code>Bank Track Mock</code> in **Files → Browse → On My iPhone**. The pending file holds one normalized submission so a network retry can use the same timestamp and submission ID.
-2. Add **Choose from Menu** with **New Mock Message** and **Retry Last Submission**. In **New Mock Message**, add **Ask for Input**, type **Text**, prompt **Paste one demo SMS**. Add three **Match Text** actions, each taking the **Provided Input** variable, and leave case-sensitive matching enabled. Use these complete patterns in this order.
-
-   Demo Nile
-   <pre>\A\[DEMO NILE\] Available balance: ETB ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\.[0-9]{2})\z</pre>
-
-   Demo Addis
-   <pre>\A\[DEMO ADDIS\] Your available balance is ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\.[0-9]{2}) ETB\.\z</pre>
-
-   Demo Rift
-   <pre>\A\[DEMO RIFT\] Currency ETB; available=((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\.[0-9]{2})\z</pre>
-
-3. Add nested **If** actions. If Nile Matches **has any value**, add **Get Group from Matched Text**, group **1**, and **Set Variable** <code>AmountText</code> to the group. Add **Text** <code>demo_nile</code> and **Set Variable** <code>Bank</code> to that text. In **Otherwise**, do the same for Addis Matches and <code>demo_addis</code>. In that **Otherwise**, check Rift Matches for <code>demo_rift</code>. The last **Otherwise** uses **Show Alert** with **Paste exactly one complete demo message**, then **Stop This Shortcut**. The three patterns have distinct prefixes and match the whole input, so a pasted second message or an extra balance fails.
-4. After the last **End If**, add **Replace Text**, turn on **Regular Expression**, find <code>[,.]</code>, replace with an empty string, input <code>AmountText</code>. Add **Get Numbers from Input** using the replaced text, then **Get Item from List → First Item**. Set <code>MinorAmount</code> to that numeric item. Removing both separators converts the two decimal digits into minor units without multiplying a rounded decimal.
-5. Add **Current Date**. Add **Format Date**, input **Current Date**, format **Custom**, pattern <code>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</code>. Set <code>ObservedAt</code> to that result. For this manual fixture, the time you start the run is the observation time. Add another **Format Date** using the same **Current Date** and custom pattern <code>yyyyMMddHHmmssSSS</code>. Add **Random Number** from **100** to **999**. Add **Text** with <code>[Bank]-[second Formatted Date]-[Random Number]</code>. Set <code>SubmissionId</code> to that text.
-6. Add **Dictionary** with the five fields below. Set <code>Submission</code> to that Dictionary. Add **Get Text from Input** on <code>Submission</code>, **Set Name** to <code>pending.json</code>, then **Save File** to **On My iPhone → Bank Track Mock**, with **Ask Where to Save** off and **Overwrite If File Exists** on.
-
-   | Dictionary key | Type | Value |
+   | Key | Type | Value |
    |---|---|---|
-   | bank | Text | Bank |
+   | bank | Text | bank_of_abyssinia |
    | currency | Text | ETB |
    | amount_minor | Number | MinorAmount |
    | observed_at | Text | ObservedAt |
    | submission_id | Text | SubmissionId |
 
-7. In **Retry Last Submission**, add **Get File from Folder**, choose **On My iPhone → Bank Track Mock**, enter <code>pending.json</code> for its relative path, then **Get Dictionary from Input** on that file. Set <code>Submission</code> to the result. Retry before starting another new message, which replaces the pending file.
-8. After **End Menu**, use five **Get Dictionary Value** actions with the keys in the table and <code>Submission</code> as the dictionary. Name each result after its key. Add **Ask for Input** (Text) with prompt **Enter mock write token**. Add **URL** with the verified mock origin followed by <code>/balances</code>. Add **Get Contents of URL** using that URL, tap **Show More** and set **Method** to **POST**. Add headers <code>Authorization</code> with value <code>Bearer [Provided Input from the write-token prompt]</code> and <code>Content-Type</code> with value <code>application/json</code>. Set **Request Body** to **JSON**, add the same five keys with the types in the table, and use the five dictionary values as inputs. In particular select **Number** for <code>amount_minor</code>.
-9. Add **Get Dictionary from Input** using the response, then **Get Dictionary Value** for <code>status</code>. Add **Show Result** with <code>Mock balance: [status]</code> for <code>accepted</code> or <code>duplicate</code>. In the **Otherwise** branch show **Submission failed. Check the mock origin and write token.** If iOS interrupts the URL action on a network or HTTP error, it displays its own error. After a timeout choose **Retry Last Submission**. A confirmed <code>409</code> means the same ID was used with different values. Check the pending file and start a new submission only for a new observation.
+8. Under **Retry last submission**, add **Get File from Folder** for <code>pending.json</code>, then **Get Dictionary from Input**, and set that result to <code>Submission</code>. This keeps the original timestamp and ID. Retry before pasting another SMS, which replaces the file.
+9. After **End Menu**, add five **Get Dictionary Value** actions on <code>Submission</code>, one per key. Add **Ask for Input**, type **Text**, with prompt **Enter Bank Track write token**. Add **URL** with <code>https://bank-backend-anhp.onrender.com/balances</code>, then **Get Contents of URL → Show More → Method: POST**. Add headers <code>Authorization: Bearer [Provided Input]</code> and <code>Content-Type: application/json</code>. Set **Request Body → JSON**. Add the five keys from the table with the corresponding dictionary values and types. Set <code>amount_minor</code> to **Number**.
+10. Add **Get Dictionary from Input**, then **Get Dictionary Value** for <code>status</code>. Use **Show Result** to show the status. The first send returns <code>accepted</code>. An exact retry returns <code>duplicate</code>. iOS may show HTTP failures directly. If the network fails, run **Retry last submission**. If a message was already accepted, pasting it again as a new observation can return <code>409</code> because its reference hash stays the same.
 
-## Bank Track – Show Balances
+## Build Bank Track – Show Abyssinia Balance
 
-1. Add **Ask for Input** (Text), prompt **Enter mock read token**. Add **URL** with the same verified mock origin followed by <code>/balances/latest</code>. Add **Get Contents of URL**, set **Method** to **GET**, and add <code>Authorization</code> with value <code>Bearer [Provided Input from the read-token prompt]</code>. Leave the request body empty.
-2. Use **Get Dictionary from Input** on the response, then **Get Dictionary Value** for <code>balances</code>. If <code>balances</code> has no value, check the response dictionary for <code>error</code> and show **Could not read mock balances** if present, otherwise **No mock balances yet**. Stop the shortcut after showing either result.
-3. Add **Repeat with Each** on the balances. Inside, use **Get Dictionary Value** on **Repeat Item** for <code>bank</code>, <code>currency</code>, <code>amount_minor</code>, and <code>observed_at</code>. Map the bank to its label using the table below. **Calculate** <code>amount_minor ÷ 100</code>, then **Format Number** with **2** decimal places. End each iteration with a **Text** action containing <code>[label] · [currency] [formatted number]</code> and, on the next line, <code>[observed_at]</code>. This shows the server timestamp with its timezone. After **End Repeat**, **Combine Text** using **Repeat Results** separated by **New Lines** and **Show Result** with the combined text. A zero balance displays as <code>ETB 0.00</code>.
+1. Add **Ask for Input** (Text) with prompt **Enter Bank Track read token**, then **URL** with <code>https://bank-backend-anhp.onrender.com/balances/latest</code>. Add **Get Contents of URL** set to **GET**, header <code>Authorization: Bearer [Provided Input]</code>, with no body.
+2. Add **Get Dictionary from Input** and **Get Dictionary Value** for <code>balances</code>. If empty, show **No Bank of Abyssinia balance yet** and stop. If the response contains an <code>error</code>, show **Could not read Bank Track balance** and stop.
+3. Add **Get Item from List → First Item**. From that dictionary, read <code>amount_minor</code> and <code>observed_at</code>. **Calculate** the amount divided by **100**. Use **Format Number** with **2** decimals. In **Show Result**, display <code>Bank of Abyssinia · ETB [formatted amount]</code> followed by the observation time. ETB 0.00 is a valid balance.
+4. Optional tap-to-view Home Screen shortcut. Touch and hold the Home Screen, tap **Edit → Add Widget → Shortcuts**, add the small widget, then long-press it and choose **Edit Widget → Shortcut → Bank Track – Show Abyssinia Balance**.
 
-## First iPhone run
+## Run the test and optionally enable Messages automation
 
-Run **Bank Track – Send Mock Balance** three times, selecting **New Mock Message** each time. Paste one message exactly as shown. Approve the connection prompt for the verified mock host if prompted.
+1. Run **Send Abyssinia Balance → Paste SMS** with the synthetic message. Check **accepted**, then run **Show Abyssinia Balance** and check **ETB 19,876.54**. Run **Send Abyssinia Balance → Retry last submission** and check **duplicate**. You can then manually paste a real received Bank of Abyssinia debit message. The raw text remains on the phone.
+2. For automation, duplicate the sender shortcut. In the copy, remove the **Choose from Menu** wrapper, its **Retry last submission** branch, and the **Ask for Input** for the SMS while retaining the **Paste SMS** actions. Set **Match Text** to use the **Shortcut Input**, selecting the message body when Shortcuts offers that field. Keep the validation and normalized JSON fields. Keep the write-token prompt for the first automation run.
+3. In **Shortcuts → Automation → + → Message**, select the verified **Sender** and set **Message Contains** to <code>Available Balance:</code>. Choose **Run After Confirmation** initially. Add **Run Shortcut** using your automation copy and pass the received **Shortcut Input**. On the first run, check that it receives the body and matches the supported format. If the iPhone doesn't offer the message body or verified sender, use the manual paste shortcut instead.
+4. For unattended operation only after the prompted test works, keep the write token in a text file on **On My iPhone → Bank Track**. Replace the token prompt in the automation copy with **Get File from Folder** for that file, **Get Text from Input**, and use its result in the Authorization header. Leave the file out of iCloud and shortcut exports. Choose **Run Immediately** if your iOS version offers it, and verify the behavior with your screen locked using a new legitimate message. The manual **Retry last submission** remains available if delivery fails.
+5. To remove access, delete the automation and shortcuts, remove the widget, delete the token file and <code>pending.json</code> from Files, and have the operator revoke the token digests.
 
-| Bank ID | Label | Paste this text | Expected |
-|---|---|---|---|
-| <code>demo_nile</code> | Demo Nile | <code>[DEMO NILE] Available balance: ETB 12,450.75</code> | ETB 12,450.75 (1245075) |
-| <code>demo_addis</code> | Demo Addis | <code>[DEMO ADDIS] Your available balance is 8,200.00 ETB.</code> | ETB 8,200.00 (820000) |
-| <code>demo_rift</code> | Demo Rift | <code>[DEMO RIFT] Currency ETB; available=3,075.20</code> | ETB 3,075.20 (307520) |
+[Apple communication triggers](https://support.apple.com/guide/shortcuts/apdd711f9dff/ios)
 
-Run **Bank Track – Show Balances** and check the three labeled amounts and observation times. Then touch and hold an empty area on the Home Screen, tap **Edit → Add Widget** (or **+** on older iOS), search for **Shortcuts**, and add the small widget. Touch and hold the widget, choose **Edit Widget**, tap **Shortcut**, and select **Bank Track – Show Balances**. Tapping the widget runs the shortcut and shows the balances after you enter the read token.
+## API and activation
 
-A glanceable balance widget would require a signed iOS app with a WidgetKit extension, a scoped read credential stored on-device, and a timeline that respects system refresh scheduling. The install route would be a signed app build, for example via TestFlight. For a later Messages automation, use sanitized examples to check the exact sender filter and **Run Immediately** availability on Dave's iOS version. Use the message's observation time and a stable submission ID derived on-device from the normalized bank, amount and observation time or a stable message identifier. Send only the five normalized fields.
+| Request | Authentication and behavior |
+|---|---|
+| <code>POST /balances</code> | Write bearer token. JSON with the five fields listed above. Accepts only <code>bank_of_abyssinia</code> and <code>ETB</code>. Returns <code>201</code> for new submissions, <code>200</code> for an exact retry, or <code>409</code> for a changed submission using an existing ID. |
+| <code>GET /balances/latest</code> | Read bearer token. Returns <code>{"balances":[]}</code> until there is a snapshot. Then returns one row with the bank, currency, minor-unit amount, and observation timestamp. |
 
-[Apple Shortcuts User Guide](https://support.apple.com/guide/shortcuts/welcome/ios) · [Apple WidgetKit](https://developer.apple.com/documentation/widgetkit/)
+Missing, revoked, and unknown tokens return <code>401</code>. Wrong-scope tokens return <code>403</code>. The payload excludes the SMS, the sender and recipient identities, the masked account number, the debit amount, and the raw receipt reference.
 
-## Remove access
+For the existing Render service, apply <code>backend/sql/20261207163142_mock_balances.sql</code> if the original balance schema is absent, then apply <code>backend/sql/20261207174201_bank_of_abyssinia_balances.sql</code>. The upgrade preserves older demo rows and excludes them from the receiver. It does not change ledger or BOA SMS tables.
 
-Touch and hold the Home Screen widget and choose **Remove Widget**. In Shortcuts, touch and hold each shortcut and choose **Delete**. Delete <code>pending.json</code> in Files and remove the two mock tokens from your password manager. Ask the preview operator to revoke both credentials in the mock database. For rotation, issue a fresh digest for the same owner and scope, switch the phone to the new token, and revoke the old digest.
+Provision two independent random 32-byte tokens encoded as 64 lowercase hex characters. Insert only the SHA-256 digests of the token text into <code>public.mock_balance_credentials (token_digest, owner_id, scope)</code>, using the same dedicated UUID with <code>read</code> and <code>write</code> scopes. Revoke by setting <code>revoked_at = now()</code> on the old digest. Share tokens privately.
 
-## Live operator checklist
+Keep the existing Render <code>backend/server.js</code> service and <code>main</code> deploy branch. After migrating the intended Bank Track database, set <code>ENABLE_MOCK_BALANCE_ROUTES=1</code>, <code>MOCK_BALANCE_ALLOW_BANK_TRACK_DATABASE=1</code>, and the matching <code>MOCK_BALANCE_PROJECT_REF</code> and <code>MOCK_BALANCE_SUPABASE_URL</code>. The router uses the protected <code>SUPABASE_SERVICE_ROLE_KEY</code> if present, or <code>MOCK_BALANCE_SUPABASE_SERVICE_KEY</code> when explicitly configured. Render must terminate HTTPS at its trusted proxy. Verify the status codes above and use a dedicated test owner to check the synthetic message through both routes before sharing the live setup.
 
-1. Verify that the existing Vercel and Render projects deploy <code>main</code> of <code>dawitl2/bank-tracker</code>. Apply <code>backend/sql/20261207163142_mock_balances.sql</code> in the Bank Track Supabase project. This creates the three balance tables and their service-role functions. It does not operate on receipts, transactions, profile rows, or BOA SMS state. Confirm the <code>public</code> schema is available to the Data API.
-2. Generate two independent 32-byte random tokens encoded as 64 hex characters, one per scope. Calculate SHA-256 of the exact token text. Insert the digests into <code>public.mock_balance_credentials (token_digest, owner_id, scope)</code> with the same freshly generated UUID for that owner and scopes <code>read</code> and <code>write</code>. When revoking a token, set <code>revoked_at = now()</code> on the row identified by its digest in the mock database only. Transfer tokens privately and keep them out of query history, URLs, deployment logs, and shortcut exports.
-3. Keep the current Render start command for <code>backend/server.js</code>. After the migration, set <code>ENABLE_MOCK_BALANCE_ROUTES=1</code>, <code>MOCK_BALANCE_ALLOW_BANK_TRACK_DATABASE=1</code>, <code>MOCK_BALANCE_PROJECT_REF</code>, and <code>MOCK_BALANCE_SUPABASE_URL</code> from the Bank Track database. The route reuses the protected <code>SUPABASE_SERVICE_ROLE_KEY</code> if already present. Otherwise enter the service key as the protected <code>MOCK_BALANCE_SUPABASE_SERVICE_KEY</code> directly in Render. The balance router assumes one trusted TLS ingress that terminates HTTPS, sets <code>X-Forwarded-Proto</code>, and prevents direct public access to the Express port. Keep request body and header logging disabled.
-4. Verify **Settings → Bank Tracker · Version 1.3.5.1** on the regular Vercel website. On Render, check that unauthenticated reads and writes return <code>401</code> and wrong-scope credentials return <code>403</code>. Run the three messages using a dedicated demo owner before handing the two scoped credentials to Dave.
-
-Local verification uses <code>node --test backend/balanceRoutes.test.js</code> with disposable Postgres via PGlite. To check the Supabase Data API boundary locally, start a separate Supabase CLI sandbox, apply only this migration, set <code>MOCK_BALANCE_PROJECT_REF=local</code> and <code>MOCK_BALANCE_SUPABASE_URL=http://127.0.0.1:54321</code> with its local service key, then run <code>npm run start:mock-balances</code> from <code>backend/</code> with <code>NODE_ENV</code> unset. This starts the API on loopback port 5001 for desktop tests.
-
-The legacy BOA balance endpoint and its checked-in public-read policy are outside the mock flow. Live transaction authorization has not been verified. The preview uses neither surface.
-
-[Render environment variables](https://render.com/docs/configure-environment-variables) · [Vercel GitHub deployments](https://vercel.com/docs/git/vercel-for-github)
+For local verification, run <code>node --test backend/balanceRoutes.test.js</code> after installing backend dependencies. The tests run both migrations in disposable Postgres and use synthetic data.

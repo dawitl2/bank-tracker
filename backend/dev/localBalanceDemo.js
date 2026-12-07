@@ -22,7 +22,7 @@ function snapshotFromFixture(fixture, observedAt) {
     currency: fixture.currency,
     amount_minor: amount,
     observed_at: observedAt,
-    submission_id: randomUUID(),
+    submission_id: createHash("sha256").update(fixture.bank + ":" + result[2]).digest("hex"),
   };
 }
 

@@ -1,26 +1,10 @@
 [
   {
-    "bank": "demo_nile",
-    "label": "Demo Nile",
-    "message": "[DEMO NILE] Available balance: ETB 12,450.75",
-    "match_text": "\\A\\[DEMO NILE\\] Available balance: ETB ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2})\\z",
+    "bank": "bank_of_abyssinia",
+    "label": "Bank of Abyssinia",
+    "message": "Dear Sample Customer, your account 8*****27 was debited with ETB 125.00. Available Balance: ETB 19,876.54.\nReceipt: https://cs.bankofabyssinia.com/slip/?trx=FTEXAMPLEONLY\nFeedback: https://cs.bankofabyssinia.com/cs/?trx=DFTEXAMPLEONLY\nLink your Fayda: https://cs.bankofabyssinia.com/fayda_connect\nFor help, call 8397 (24/7 Toll-Free). Bank of Abyssinia.",
+    "match_text": "\\A(?![\\s\\S]*Available Balance:[\\s\\S]*Available Balance:)Dear [^,\\r\\n]{1,80},[ \\t]+your account [0-9*•]{3,32} was debited with ETB (?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2}\\.[ \\t]+Available Balance:[ \\t]+ETB ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2})\\.\\s+Receipt:[ \\t]+https://cs\\.bankofabyssinia\\.com/slip/\\?trx=([A-Za-z0-9]{6,80})(?:\\s+[\\s\\S]*?)?\\s+Bank of Abyssinia\\.\\s*\\z",
     "currency": "ETB",
-    "amount_minor": 1245075
-  },
-  {
-    "bank": "demo_addis",
-    "label": "Demo Addis",
-    "message": "[DEMO ADDIS] Your available balance is 8,200.00 ETB.",
-    "match_text": "\\A\\[DEMO ADDIS\\] Your available balance is ((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2}) ETB\\.\\z",
-    "currency": "ETB",
-    "amount_minor": 820000
-  },
-  {
-    "bank": "demo_rift",
-    "label": "Demo Rift",
-    "message": "[DEMO RIFT] Currency ETB; available=3,075.20",
-    "match_text": "\\A\\[DEMO RIFT\\] Currency ETB; available=((?:[0-9]{1,9}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2})\\.[0-9]{2})\\z",
-    "currency": "ETB",
-    "amount_minor": 307520
+    "amount_minor": 1987654
   }
 ]
