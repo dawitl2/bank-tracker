@@ -8,7 +8,7 @@ const { createClient } = require("@supabase/supabase-js");
 const { createBalanceRouter } = require("./balanceRoutes");
 const { createBalanceStore, createMockBalanceStore } = require("./balanceStore");
 const { createDisposableBalanceStore, openDisposablePostgres } = require("./dev/disposableBalanceStore");
-const fixtures = require("../docs/mock-balance-messages.json");
+const fixtures = require("../public/mock-balance-messages.json");
 
 const now = Date.parse("2026-12-07T15:01:00Z");
 const read = randomBytes(32).toString("hex");
@@ -107,18 +107,25 @@ test("throttles a peer and rejects plaintext in hosted mode", async (t) => {
 });
 
 test("mock storage rejects missing, mismatched, and production configuration", () => {
-  assert.throws(() => createMockBalanceStore({}), /dedicated mock balance/);
+  assert.throws(() => createMockBalanceStore({}), /explicitly configured balance database/);
   assert.throws(() => createMockBalanceStore({
     MOCK_BALANCE_PROJECT_REF: "local",
     MOCK_BALANCE_SUPABASE_URL: "http://127.0.0.1:54321",
     MOCK_BALANCE_SUPABASE_SERVICE_KEY: "fake",
     NODE_ENV: "production",
-  }), /dedicated mock balance/);
+  }), /explicitly configured balance database/);
   assert.throws(() => createMockBalanceStore({
     MOCK_BALANCE_PROJECT_REF: "aaaaaaaaaaaaaaaaaaaa",
     MOCK_BALANCE_SUPABASE_URL: "https://bbbbbbbbbbbbbbbbbbbb.supabase.co",
     MOCK_BALANCE_SUPABASE_SERVICE_KEY: "fake",
-  }), /dedicated mock balance/);
+  }), /explicitly configured balance database/);
+  const production = {
+    MOCK_BALANCE_PROJECT_REF: "ywplzexakisliebyjtyf",
+    MOCK_BALANCE_SUPABASE_URL: "https://ywplzexakisliebyjtyf.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "fake",
+  };
+  assert.throws(() => createMockBalanceStore(production), /explicitly configured balance database/);
+  assert.doesNotThrow(() => createMockBalanceStore({ ...production, MOCK_BALANCE_ALLOW_BANK_TRACK_DATABASE: "1" }));
 });
 
 test("Supabase adapter scopes queries and uses only the balance RPC and tables", async (t) => {

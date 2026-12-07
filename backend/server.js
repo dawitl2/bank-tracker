@@ -14,8 +14,15 @@ const app = express();
 if (process.env.ENABLE_MOCK_BALANCE_ROUTES === "1") {
   const { createBalanceRouter } = require("./balanceRoutes");
   const { createMockBalanceStore } = require("./balanceStore");
-  app.set("trust proxy", 1);
-  app.use("/balances", createBalanceRouter(createMockBalanceStore(), { requireHttps: true }));
+  const balances = express();
+  balances.set("trust proxy", 1);
+  try {
+    balances.use(createBalanceRouter(createMockBalanceStore(), { requireHttps: true }));
+  } catch {
+    balances.use((_req, res) => res.set("Cache-Control", "private, no-store")
+      .status(503).json({ error: "balance_service_unavailable" }));
+  }
+  app.use("/balances", balances);
 }
 
 app.use(cors({ origin: "*" }));

@@ -6,7 +6,7 @@ const { join } = require("node:path");
 const express = require("express");
 const { createBalanceRouter } = require("../balanceRoutes");
 const { createDisposableBalanceStore, openDisposablePostgres } = require("./disposableBalanceStore");
-const fixtures = require("../../docs/mock-balance-messages.json");
+const fixtures = require("../../public/mock-balance-messages.json");
 
 const baseUrl = "http://127.0.0.1:4173";
 
