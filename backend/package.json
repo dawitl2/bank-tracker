@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "start:mock-balances": "node mockBalanceServer.js",
+    "demo:balances": "node dev/localBalanceDemo.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

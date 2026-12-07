@@ -1,8 +1,53 @@
 # Bank Track mock balances on iPhone
 
+## See the working Windows demo
+
+From the feature checkout, build the isolated website and start the demo in PowerShell. The demo uses the same Express router and SQL migration as the hosted API, with a fresh in-memory Postgres database and no Supabase credentials or production connections.
+
+<pre>
+node scripts/build-mock-balance-preview.cjs
+npm --prefix backend run demo:balances -- "&lt;staging directory printed by the build&gt;"
+</pre>
+
+Use Node 22 and install dependencies from the root and <code>backend/</code> with <code>npm ci</code> if needed. Leave the demo terminal open. Startup parses all three fake messages, posts their normalized balances, checks that a retry is idempotent, and verifies that a private read returns exactly the expected values.
+
+- Open [local Settings](http://127.0.0.1:4173/settings), enter the disposable website password <code>mock-preview</code>, and look for **Bank Tracker · Version 1.3.5.1**.
+- Open [copyable fake SMS and expected amounts](http://127.0.0.1:4173/mock-messages.json), or use [the checked-in fixture file](mock-balance-messages.json) or the table below.
+- The loopback API base URL is <code>http://127.0.0.1:4173</code>. This runs on the Windows computer only. For Shortcuts on a physical iPhone, use a separate verified HTTPS mock API as described below.
+
+## API reference and a manual Windows check
+
+| Request | Authorization | Expected response |
+|---|---|---|
+| <code>GET /healthz</code> | None | <code>200</code> and <code>{"status":"ok"}</code> |
+| <code>POST /balances</code> | <code>Authorization: Bearer &lt;write token&gt;</code> and <code>Content-Type: application/json</code> | <code>201 accepted</code>, <code>200 duplicate</code> for the same request, or <code>409</code> for conflicting reuse of the ID |
+| <code>GET /balances/latest</code> | <code>Authorization: Bearer &lt;read token&gt;</code> | <code>200</code> with a <code>balances</code> array. Each row has <code>bank</code>, <code>currency</code>, integer <code>amount_minor</code>, and <code>observed_at</code>. |
+
+Both balance routes return <code>401</code> for a missing, unknown, or revoked token, and <code>403</code> for a token of the wrong scope. The API accepts only the five normalized POST fields. For a new manual test, generate a fresh ID and use the current observation time. The Windows demo prints the path to its temporary token file without displaying the tokens. Open a second PowerShell window and use that path as follows.
+
+<pre>
+$demoTokens = Get-Content -Raw -LiteralPath '&lt;printed credentials.json path&gt;' | ConvertFrom-Json
+$demoApi = 'http://127.0.0.1:4173'
+$demoSnapshot = @{
+    bank = 'demo_nile'
+    currency = 'ETB'
+    amount_minor = 1245075
+    observed_at = [DateTimeOffset]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")
+    submission_id = [guid]::NewGuid().ToString()
+} | ConvertTo-Json -Compress
+Invoke-RestMethod -Method Post -Uri "$demoApi/balances" -ContentType 'application/json' -Body $demoSnapshot -Headers @{
+    Authorization = "Bearer $($demoTokens.writeToken)"
+}
+(Invoke-RestMethod -Uri "$demoApi/balances/latest" -Headers @{
+    Authorization = "Bearer $($demoTokens.readToken)"
+}).balances | Format-Table
+</pre>
+
+The demo accepts the new write and lists all three banks. Rerunning the POST with the same <code>$demoSnapshot</code> returns <code>duplicate</code>. Stop the demo with <kbd>Ctrl</kbd>+<kbd>C</kbd>. The in-memory rows and credentials cease to exist when it stops. Delete the generated token file if the terminal was closed before cleanup.
+
 ## Before the phone test
 
-There is no verified hosted mock API URL yet. Get the exact HTTPS origin of the dedicated mock Express service from the preview operator. In Safari on the iPhone, open its <code>/healthz</code> path and check that it reports <code>{"status":"ok"}</code>. Open <code>/balances/latest</code> without a token and check for <code>unauthorized</code>. Use the same verified origin in both shortcuts. The protected Vercel Settings preview has a separate URL.
+There is no verified hosted mock API URL yet. The regular Bank Track website still displays the previously deployed version. Get the exact HTTPS origin of the dedicated mock Express service from the preview operator. In Safari on the iPhone, open its <code>/healthz</code> path and check that it reports <code>{"status":"ok"}</code>. Open <code>/balances/latest</code> without a token and check for <code>unauthorized</code>. Use the same verified origin in both shortcuts. The protected Vercel Settings preview will have a separate URL.
 
 Have the operator share one read token and one write token for the same mock owner through a private channel. Keep them in your password manager. The actions below ask for the appropriate token on each run, so credentials stay out of the shortcut definition and pending file. Paste the 64 hex characters without <code>Bearer</code>. Shortcuts adds that prefix in the header. Keep **Shortcuts → Automation** free of any real SMS trigger for this test.
 

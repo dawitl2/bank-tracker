@@ -4,10 +4,11 @@ const { createHash, randomBytes } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const express = require("express");
-const { PGlite } = require("@electric-sql/pglite");
 const { createClient } = require("@supabase/supabase-js");
 const { createBalanceRouter } = require("./balanceRoutes");
 const { createBalanceStore, createMockBalanceStore } = require("./balanceStore");
+const { createDisposableBalanceStore, openDisposablePostgres } = require("./dev/disposableBalanceStore");
+const fixtures = require("../docs/mock-balance-messages.json");
 
 const now = Date.parse("2026-12-07T15:01:00Z");
 const read = randomBytes(32).toString("hex");
@@ -154,16 +155,12 @@ test("Supabase adapter scopes queries and uses only the balance RPC and tables",
 });
 
 test("Express and disposable Postgres isolate owners, apply retries and preserve the newest rows", async (t) => {
-  const db = new PGlite();
+  const db = await openDisposablePostgres();
   t.after(() => db.close());
   await db.exec(`
-    create role anon;
-    create role authenticated;
-    create role service_role bypassrls;
     create table public.transactions (note text);
     insert into public.transactions values ('ledger canary');
   `);
-  await db.exec(readFileSync(path.join(__dirname, "sql", "20261207163142_mock_balances.sql"), "utf8"));
   for (const [token, id, scope, revokedAt] of credentials) {
     await db.query("insert into public.mock_balance_credentials values ($1, $2, $3, $4)",
       [digest(token), id, scope, revokedAt]);
@@ -177,24 +174,7 @@ test("Express and disposable Postgres isolate owners, apply retries and preserve
     { code: "42501" });
   await db.exec("set role service_role");
 
-  const api = await start(t, {
-    async findCredential(hash) {
-      const result = await db.query("select * from public.find_mock_balance_credential($1)", [hash]);
-      return result.rows[0];
-    },
-    async submit(id, snapshot) {
-      const result = await db.query(`select public.submit_mock_balance($1, $2, $3, $4, $5, $6) as status`,
-        [id, snapshot.bank, snapshot.currency, snapshot.amount_minor, snapshot.observed_at, snapshot.submission_id]);
-      return result.rows[0].status;
-    },
-    async latest(id) {
-      const result = await db.query(`
-        select bank, currency, amount_minor, observed_at from public.mock_balance_latest
-        where owner_id = $1 order by bank
-      `, [id]);
-      return result.rows;
-    },
-  });
+  const api = await start(t, createDisposableBalanceStore(db));
 
   assert.deepEqual((await api.get(read)).body, { balances: [] });
   for (const snapshot of [nile, addis, rift]) assert.equal((await api.post(write, snapshot)).status, 201);
@@ -217,4 +197,21 @@ test("Express and disposable Postgres isolate owners, apply retries and preserve
     [digest(write)]);
   assert.equal((await api.post(write, nile)).status, 401);
   assert.deepEqual((await db.query("select * from public.transactions")).rows, [{ note: "ledger canary" }]);
+});
+
+test("the guide and copyable fixture file agree on the three complete mock SMS patterns", () => {
+  const guide = readFileSync(path.join(__dirname, "../docs/iphone-balance-setup.md"), "utf8");
+  const snapshots = [nile, addis, rift];
+  assert.equal(fixtures.length, snapshots.length);
+  for (const [index, fixture] of fixtures.entries()) {
+    const snapshot = snapshots[index];
+    assert.ok(guide.includes(fixture.message));
+    assert.ok(guide.includes(fixture.match_text));
+    const pattern = new RegExp(fixture.match_text.replace(/^\\A/, "^").replace(/\\z$/, "$"));
+    const match = pattern.exec(fixture.message);
+    assert.equal(match?.[0], fixture.message);
+    assert.equal(fixture.bank, snapshot.bank);
+    assert.equal(Number(match[1].replace(/[,.]/g, "")), snapshot.amount_minor);
+    assert.equal(pattern.test(fixture.message + " ETB 1.00"), false);
+  }
 });
