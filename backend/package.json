@@ -4,6 +4,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
+    "start:mock-balances": "node mockBalanceServer.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -18,5 +19,8 @@
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "puppeteer-core": "^24.37.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.2"
   }
 }
