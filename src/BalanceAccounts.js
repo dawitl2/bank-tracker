@@ -40,10 +40,12 @@ export function BalanceAccountSwitcher({ owner, onChange }) {
         <FiChevronDown className="balance-owner-chevron" aria-hidden="true" />
       </button>
       <div id={optionsId} className="balance-owner-options" aria-hidden={!open} inert={!open}>
-        <button type="button" onClick={() => { onChange(otherOwner); close(); }}>
-          <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={otherOwner} name={names[otherOwner]} /></span>
-          <span>{t(names[otherOwner])}</span>
-        </button>
+        <div className="balance-owner-option-row">
+          <button type="button" onClick={() => { onChange(otherOwner); close(); }}>
+            <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={otherOwner} name={names[otherOwner]} /></span>
+            <span>{t(names[otherOwner])}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -51,41 +51,43 @@
 }
 
 .balance-account-switcher {
-  position: relative;
-  z-index: 20;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto 18px;
+  width: min(228px, 100%);
+  margin: 16px auto 22px;
+  border: 1px solid var(--app-header-border);
+  border-radius: 22px;
+  background: var(--app-control, #fffdf8);
+  box-shadow: 0 5px 16px #181b1514;
+}
+
+.balance-account-switcher:focus-within {
+  border-color: var(--app-header-accent);
 }
 
 .balance-account-switcher button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr) 16px;
   align-items: center;
   gap: 10px;
-  min-height: 46px;
-  padding: 6px 12px 6px 7px;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 13px 7px 9px;
+  border: 0;
+  background: transparent;
   color: var(--app-header-ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
 .balance-owner-trigger {
-  border: 1px solid var(--app-header-border);
-  border-radius: 24px;
-  background: var(--app-control, #fffdf8);
-  box-shadow: 0 3px 10px #181b1510;
-}
-
-.balance-owner-trigger[aria-expanded="true"], .balance-owner-trigger:hover {
-  border-color: var(--app-header-accent);
+  border-radius: 21px;
 }
 
 .balance-owner-chevron {
-  margin-left: 2px;
   color: var(--app-header-accent);
-  transition: transform 180ms ease;
+  transition: transform 220ms ease;
 }
 
 .balance-owner-trigger[aria-expanded="true"] .balance-owner-chevron {
@@ -93,50 +95,42 @@
 }
 
 .balance-owner-options {
-  position: absolute;
-  top: calc(100% + 7px);
-  left: 50%;
-  width: max-content;
-  min-width: 100%;
-  padding: 4px;
-  border: 1px solid var(--app-header-border);
-  border-radius: 17px;
-  background: var(--app-control, #fffdf8);
-  box-shadow: 0 12px 26px #181b152b;
-  transform: translate(-50%, -7px) scale(.98);
-  transform-origin: top center;
+  display: grid;
+  grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 170ms ease, transform 170ms ease, visibility 170ms;
+  transition: grid-template-rows 240ms ease, opacity 160ms ease, visibility 240ms;
 }
 
 .balance-owner-options[aria-hidden="false"] {
+  grid-template-rows: 1fr;
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0) scale(1);
 }
 
-.balance-owner-options > button {
-  width: 100%;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  text-align: left;
+.balance-owner-option-row {
+  min-height: 0;
+  overflow: hidden;
 }
 
-.balance-owner-options > button:hover {
+.balance-owner-option-row > button {
+  border-top: 1px solid var(--app-header-border);
+  border-radius: 0 0 21px 21px;
+}
+
+.balance-account-switcher button:hover {
   background: var(--app-header-tint);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .balance-owner-options, .balance-owner-chevron { transition: none; }
 }
 
 .balance-owner-photo .profile-photo {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 39px;
+  height: 39px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-owner-options, .balance-owner-chevron { transition: none; }
 }
 
 .balance-account-switcher button:focus-visible,
@@ -283,3 +277,89 @@
 [data-app-theme="dark"] :is(.user-card .user-role, .user-card-stat span, .metric-card span, .construction-gallery-heading small, .construction-overall-label, .construction-money-spent-label, .interest-metric small, .interest-estimate-panel > p, .transaction-scroll-hint, .transaction-scroll-hint span, .table-total-panel small, .table-total-panel span) {
   color: var(--app-header-muted);
 }
+
+[data-app-theme="dark"] .balance-dashboard {
+  --balance-accent: #ffc354;
+  --balance-tint: #392e1a;
+  --balance-inset: #282820;
+}
+
+[data-app-theme="dark"] .balance-dashboard.theme-apollo {
+  --balance-accent: #f797b4;
+  --balance-tint: #3f2530;
+  --balance-inset: #2d252a;
+}
+
+[data-app-theme="dark"] .balance-dashboard.theme-telebirr {
+  --balance-accent: #7bd1f7;
+  --balance-tint: #1f3540;
+  --balance-inset: #232d33;
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.balance-account-overview, .summary-card, .focus-card, .user-card, .user-detail-header, .metric-card, .categories-card) {
+  background: var(--app-surface);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+  box-shadow: none;
+}
+
+[data-app-theme="dark"] .balance-dashboard .interest-card {
+  background: var(--app-surface) !important;
+  border-color: var(--app-header-border) !important;
+  box-shadow: none !important;
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.account-balance-block, .interest-estimate-panel, .summary-row, .month-summary-grid > div, .user-card-stat) {
+  background: var(--balance-inset);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+  box-shadow: none;
+}
+
+[data-app-theme="dark"] .balance-dashboard .analytics-switcher {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.analytics-switcher button, .account-balance-value-row .balance-visibility-btn, .interest-card .interest-lock-btn) {
+  background: var(--app-raised);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+  box-shadow: none;
+}
+
+[data-app-theme="dark"] .balance-dashboard .analytics-switcher button.active {
+  background: var(--balance-tint) !important;
+  color: var(--balance-accent) !important;
+  border-color: var(--balance-accent) !important;
+  box-shadow: none !important;
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.account-currency, .interest-month-pill, .interest-card-mark, .account-lock-mark, .account-lock-action) {
+  background: var(--balance-tint);
+  color: var(--balance-accent);
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.account-identity > div > span, .account-activity-row > span, .account-activity-row time, .analytics-card p, .interest-card-identity span, .interest-estimate-panel > span, .interest-locked-overlay small, .account-lock-overlay small) {
+  color: var(--app-header-muted);
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.analytics-card > span, .account-activity-row strong, .interest-estimate-value > span, .interest-metric.is-highlight strong) {
+  color: var(--balance-accent);
+}
+
+[data-app-theme="dark"] .balance-dashboard :is(.interest-card-identity strong, .interest-estimate-value h2, .interest-locked-overlay strong, .month-summary-grid strong, .summary-row span) {
+  color: var(--app-header-ink);
+}
+
+[data-app-theme="dark"] .balance-dashboard .trend-badge {
+  background-color: var(--app-raised) !important;
+  border-color: var(--app-header-border);
+  box-shadow: none;
+}
+
+[data-app-theme="dark"] .balance-dashboard .trend-decrease { color: #80d9a8; }
+[data-app-theme="dark"] .balance-dashboard .trend-increase { color: #f5a1a0; }
+[data-app-theme="dark"] .balance-dashboard .trend-neutral { color: var(--app-header-muted); }
+[data-app-theme="dark"] .balance-dashboard .trend-badge :is(.trend-arrow, .trend-val) { color: inherit; }
