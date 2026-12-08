@@ -28,12 +28,6 @@
 
 .app-page-owner {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 650;
-  text-align: right;
 }
 
 .app-page-owner .profile-photo {
@@ -57,38 +51,85 @@
 }
 
 .balance-account-switcher {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: min(100%, 380px);
-  border-bottom: 1px solid var(--app-header-border);
-}
-
-.mobile-app > .balance-account-switcher {
-  margin: 4px auto 16px;
+  position: relative;
+  z-index: 20;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 18px;
 }
 
 .balance-account-switcher button {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 5px 6px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 10px 10px 0 0;
-  background: transparent;
-  color: var(--app-header-muted);
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 12px 6px 7px;
+  color: var(--app-header-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
 }
 
-.balance-account-switcher button[aria-pressed="true"] {
-  border-bottom-color: var(--app-header-accent);
+.balance-owner-trigger {
+  border: 1px solid var(--app-header-border);
+  border-radius: 24px;
+  background: var(--app-control, #fffdf8);
+  box-shadow: 0 3px 10px #181b1510;
+}
+
+.balance-owner-trigger[aria-expanded="true"], .balance-owner-trigger:hover {
+  border-color: var(--app-header-accent);
+}
+
+.balance-owner-chevron {
+  margin-left: 2px;
+  color: var(--app-header-accent);
+  transition: transform 180ms ease;
+}
+
+.balance-owner-trigger[aria-expanded="true"] .balance-owner-chevron {
+  transform: rotate(180deg);
+}
+
+.balance-owner-options {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  width: max-content;
+  min-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--app-header-border);
+  border-radius: 17px;
+  background: var(--app-control, #fffdf8);
+  box-shadow: 0 12px 26px #181b152b;
+  transform: translate(-50%, -7px) scale(.98);
+  transform-origin: top center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 170ms ease, transform 170ms ease, visibility 170ms;
+}
+
+.balance-owner-options[aria-hidden="false"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.balance-owner-options > button {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+
+.balance-owner-options > button:hover {
   background: var(--app-header-tint);
-  color: var(--app-header-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-owner-options, .balance-owner-chevron { transition: none; }
 }
 
 .balance-owner-photo .profile-photo {
@@ -130,6 +171,7 @@
   --app-bg: #161815;
   --app-surface: #22251f;
   --app-raised: #2b2e27;
+  --app-control: var(--app-raised);
   --app-header-ink: #f3f0e6;
   --app-header-muted: #b9b9ac;
   --app-header-border: #404337;
@@ -142,11 +184,22 @@
   --desktop-dark-muted: var(--app-header-muted);
   --desktop-border: var(--app-header-border);
   --desktop-action: #414539;
+  background: var(--app-bg);
 }
 
-[data-app-theme="dark"] body {
+[data-app-theme="dark"] :is(body, #root, .app, .desktop-app-container, .desktop-main-content) {
   background: var(--app-bg);
   color: var(--app-header-ink);
+}
+
+[data-app-theme="dark"] :is(body, #root) {
+  min-height: 100dvh;
+}
+
+[data-app-theme="dark"] .app > .content,
+[data-app-theme="dark"] .app > .content > main.content {
+  background: transparent;
+  border-color: var(--app-header-border);
 }
 
 [data-app-theme="dark"] .app-page-logo {
@@ -168,7 +221,7 @@
   background: var(--app-surface) !important;
 }
 
-[data-app-theme="dark"] :is(.standalone-accounts, .mobile-bottom-nav, .app .content, .transaction-table, .transaction-table td, .analytics-card, .balance-account-overview, .primary-account-external-bar, .construction-house-card, .construction-detail-page, .construction-detail-modal, .construction-project-overview, .construction-checklist-content, .account-dialog, .settings-confirm, .receipt-modal, .confirm-box, .password-box, .row-action-menu) {
+[data-app-theme="dark"] :is(.mobile-bottom-nav, .transaction-table, .transaction-table td, .analytics-card, .balance-account-overview, .primary-account-external-bar, .construction-house-card, .construction-detail-page, .construction-detail-modal, .construction-project-overview, .construction-checklist-content, .construction-mini-modal, .account-dialog, .settings-confirm, .receipt-modal, .confirm-box, .password-box, .row-action-menu, .user-card, .user-detail-header, .metric-card, .categories-card, .table-total-panel, .login-box) {
   background: var(--app-surface);
   color: var(--app-header-ink);
   border-color: var(--app-header-border);
@@ -198,4 +251,35 @@
 
 [data-app-theme="dark"] .mobile-nav-add {
   border-color: var(--app-surface);
+}
+
+[data-app-theme="dark"] :is(.balance-visibility-btn, .account-external-copy-btn, .interest-estimate-panel, .construction-back-btn, .construction-gallery-add-slide, .construction-mini-input, .construction-money-spent-input, .settings-refresh button, .settings-edit, .settings-sign-out, .settings-confirm-actions button:first-child, .settings-form-actions button:first-child, .table-total-send, .login-field input, .receipt-modal input, .receipt-modal select) {
+  background: var(--app-raised);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] :is(.settings-add-person, .transaction-filter .dropdown-item.selected, .transaction-filter .dropdown-btn.is-filtered, .analytics-switcher button.active, .table-total-panel strong) {
+  background: var(--app-header-tint);
+  color: var(--app-header-accent);
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] :is(.account-lock-overlay, .interest-locked-overlay, .receipt-picker .receipt-choice-card, .receipt-picker .receipt-modal-icon-button, .construction-visualizer-card) {
+  background: var(--app-raised);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] .interest-card .interest-metrics > .interest-metric {
+  background: var(--app-raised) !important;
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] :is(.account-lock-copy strong, .interest-card .interest-metric strong, .user-card h3, .user-card-stat strong, .metric-card strong, .construction-gallery-heading span, .construction-overall-title, .table-total-panel strong) {
+  color: var(--app-header-ink);
+}
+
+[data-app-theme="dark"] :is(.user-card .user-role, .user-card-stat span, .metric-card span, .construction-gallery-heading small, .construction-overall-label, .construction-money-spent-label, .interest-metric small, .interest-estimate-panel > p, .transaction-scroll-hint, .transaction-scroll-hint span, .table-total-panel small, .table-total-panel span) {
+  color: var(--app-header-muted);
 }

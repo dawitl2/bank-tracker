@@ -20,8 +20,7 @@ export default function AppPageHeader({ view, darkMode, onThemeChange }) {
           <ThemeIcon aria-hidden="true" />
         </button>
       ) : (
-        <span className="app-page-owner">
-          <span>{t(name)}</span>
+        <span className="app-page-owner" role="img" aria-label={t(name)}>
           <span aria-hidden="true"><ProfilePhoto personId={isConstruction ? "enku" : "dawit"} name={name} /></span>
         </span>
       )}

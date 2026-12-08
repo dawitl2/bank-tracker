@@ -41,7 +41,13 @@ function App() {
   const { preferences, updatePreference, storageError } = useAppPreferences();
   useEffect(() => {
     document.documentElement.dataset.appTheme = preferences.darkMode ? "dark" : "light";
-    return () => { delete document.documentElement.dataset.appTheme; };
+    const browserTheme = document.querySelector('meta[name="theme-color"]');
+    const originalColor = browserTheme?.getAttribute("content");
+    if (preferences.darkMode) browserTheme?.setAttribute("content", "#161815");
+    return () => {
+      delete document.documentElement.dataset.appTheme;
+      if (originalColor !== null) browserTheme?.setAttribute("content", originalColor);
+    };
   }, [preferences.darkMode]);
   const defaultBalanceOwner = profile?.username === "enku" ? "enku" : "dawit";
   const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
@@ -51,7 +57,6 @@ function App() {
   }, [profile?.username]);
 
   const balanceAccountSwitcher = <BalanceAccountSwitcher
-    firstOwner={defaultBalanceOwner}
     owner={balanceOwner}
     onChange={setBalanceOwnerOverride}
   />;

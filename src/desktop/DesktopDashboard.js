@@ -234,6 +234,7 @@ export default function DesktopDashboard({
         personOptions={personOptions}
         onAdded={onSmsTransactionAdded}
       />
+      {balanceAccountSwitcher}
       {/* Redesigned section header */}
       <div className="desktop-section-header">
         <div>
@@ -244,7 +245,6 @@ export default function DesktopDashboard({
         </div>
 
         {/* Lock/Unlock Apollo Trigger on top header - styled light orange */}
-        {balanceAccountSwitcher}
         {!isEnku && <button
           className="desktop-pill"
           style={{
