@@ -9,12 +9,14 @@ import ReceiptModal from "./ReceiptModal";
 import DesktopLayout from "./desktop/DesktopLayout";
 import MobileNavigation from "./MobileNavigation";
 import AppSettings from "./AppSettings";
+import AppPageHeader from "./AppPageHeader";
 import AccountSettings from "./AccountSettings";
 import { BalanceAccountSwitcher } from "./BalanceAccounts";
 import useAppPreferences from "./useAppPreferences";
 import { FaCalculator } from "react-icons/fa";
 import "./App.css";
 import "./MobileApp.css";
+import "./AppTheme.css";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
@@ -37,6 +39,10 @@ function App() {
   const [view, setView] = useState(() => mobileViewForPath(window.location.pathname));
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
   const { preferences, updatePreference, storageError } = useAppPreferences();
+  useEffect(() => {
+    document.documentElement.dataset.appTheme = preferences.darkMode ? "dark" : "light";
+    return () => { delete document.documentElement.dataset.appTheme; };
+  }, [preferences.darkMode]);
   const defaultBalanceOwner = profile?.username === "enku" ? "enku" : "dawit";
   const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
   const balanceOwner = balanceOwnerOverride ?? defaultBalanceOwner;
@@ -50,6 +56,8 @@ function App() {
     onChange={setBalanceOwnerOverride}
   />;
   const calculatorEnabled = isDesktop || preferences.calculator;
+  const pageHeader = <AppPageHeader view={view} darkMode={preferences.darkMode}
+    onThemeChange={() => updatePreference("darkMode", !preferences.darkMode)} />;
 
   useEffect(() => {
     const handleResize = () => {
@@ -1266,8 +1274,8 @@ function App() {
   */
 
   if (!appAccessible && checkingProfile) return <div className="login-container"><p>{t("Checking session…")}</p></div>;
-  if ((!appAccessible || isDesktop) && currentPath === "/settings/accounts") return <div className="app mobile-app">
-    <img src="/logo.png" alt={t("Bank Logo")} className="logo" />
+  if ((!appAccessible || isDesktop) && currentPath === "/settings/accounts") return <div className="app mobile-app standalone-accounts">
+    {pageHeader}
     <AccountSettings onBack={() => navigate(isDesktop ? "/balance" : "/settings")} />
   </div>;
   if (!appAccessible) {
@@ -1419,6 +1427,7 @@ function App() {
     return (
       <>
         <DesktopLayout
+          pageHeader={pageHeader}
           balanceOwner={balanceOwner}
           balanceAccountSwitcher={balanceAccountSwitcher}
           visibleCards={preferences.visibleCards}
@@ -1536,28 +1545,27 @@ function App() {
       )}
 
       {isBalanceDetailPage ? (
-        <div className="content" style={{ padding: "30px 20px" }}>
-          {isUserDetailPage ? (
-            <Users
-              transactions={transactions}
-              currentPath={currentPath}
-              navigate={navigate}
-              parkingPayments={parkingPayments}
-              suqePayments={suqePayments}
-              fetchDbPayments={fetchDbPayments}
-              people={people}
-              fetchPeople={fetchPeople}
-              openParkingModal={openParkingModal}
-            />
-          ) : <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
-        </div>
+        <>
+          {view === "construction" && pageHeader}
+          <div className="content" style={{ padding: "30px 20px" }}>
+            {isUserDetailPage ? (
+              <Users
+                transactions={transactions}
+                currentPath={currentPath}
+                navigate={navigate}
+                parkingPayments={parkingPayments}
+                suqePayments={suqePayments}
+                fetchDbPayments={fetchDbPayments}
+                people={people}
+                fetchPeople={fetchPeople}
+                openParkingModal={openParkingModal}
+              />
+            ) : <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
+          </div>
+        </>
       ) : (
         <>
-          {view === "balance" ? balanceAccountSwitcher : (
-            <div className="logo-nav-slot">
-              <img src="/logo.png" className="logo logo-primary is-active" alt={t("Bank of Abyssinia")} />
-            </div>
-          )}
+          {view === "balance" ? balanceAccountSwitcher : pageHeader}
 
           <div className="content">
 

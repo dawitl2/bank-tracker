@@ -395,7 +395,7 @@ export default function DesktopConstruction() {
         </div>
         <button 
           className="desktop-pill active"
-          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-dark)", border: "none", color: "#ffffff" }}
+          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-action, var(--desktop-dark))", border: "none", color: "#ffffff" }}
           onClick={() => {
             setIsEditingHouse(false);
             setHouseForm({ id: null, name: "" });

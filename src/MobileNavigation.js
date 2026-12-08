@@ -2,8 +2,8 @@ import { useLanguage } from "./Language";
 import { FiList, FiCreditCard, FiHome, FiSettings, FiPlus } from "react-icons/fi";
 
 const tabs = [
-  { view: "transactions", label: "Transactions", path: "/transactions", Icon: FiList },
   { view: "balance", label: "Balance", path: "/balance", Icon: FiCreditCard },
+  { view: "transactions", label: "Transactions", path: "/transactions", Icon: FiList },
   { view: "construction", label: "Construction", path: "/balance/construction", Icon: FiHome },
   { view: "settings", label: "Settings", path: "/settings", Icon: FiSettings }
 ];

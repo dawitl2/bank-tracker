@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { ProfilePhoto } from "../AccountSettings";
 import { 
   AreaChart,
   Area,
@@ -456,7 +457,7 @@ export default function DesktopPeople({
         </div>
         <button 
           className="desktop-pill active"
-          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-dark)", border: "none", color: "#ffffff" }}
+          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-action, var(--desktop-dark))", border: "none", color: "#ffffff" }}
           onClick={openAddPersonModal}
         >
           <FaUserPlus /> Add Member
@@ -485,9 +486,7 @@ export default function DesktopPeople({
                 onClick={() => selectPerson(user.id)}
               >
                 <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
-                  <div className={`avatar-placeholder ${getAvatarClass(user.id)}`} style={{ width: "40px", height: "40px", fontSize: "16px" }}>
-                    {user.name.charAt(0)}
-                  </div>
+                  <ProfilePhoto personId={user.id} name={user.name} className={`desktop-person-photo ${getAvatarClass(user.id)}`} />
                   <div style={{ flexGrow: 1, minWidth: 0 }}>
                     <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>{user.name}</h3>
                     <span style={{ fontSize: "11px", color: "var(--desktop-dark-muted)", textTransform: "uppercase" }}>{user.role}</span>
@@ -540,9 +539,7 @@ export default function DesktopPeople({
               {/* Profile Header */}
               <div className="desktop-card" style={{ padding: "20px 24px" }}>
                 <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-                  <div className={`avatar-placeholder ${getAvatarClass(selectedUser.id)}`} style={{ width: "56px", height: "56px", fontSize: "22px" }}>
-                    {selectedUser.name.charAt(0)}
-                  </div>
+                  <ProfilePhoto personId={selectedUser.id} name={selectedUser.name} className={`desktop-person-photo is-large ${getAvatarClass(selectedUser.id)}`} />
                   <div>
                     <h2 style={{ margin: 0, fontSize: "22px", fontWeight: 800 }}>{selectedUser.name}</h2>
                     <span className="desktop-badge" style={{ background: "rgba(244,163,0,0.12)", color: "#b87200", textTransform: "uppercase", fontSize: "10px", marginTop: "4px" }}>

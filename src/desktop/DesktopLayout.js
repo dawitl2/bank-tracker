@@ -198,6 +198,7 @@ export default function DesktopLayout(props) {
 
       {/* Main Panel Content */}
       <main className="desktop-main-content">
+        {props.pageHeader}
         {renderContent()}
       </main>
 

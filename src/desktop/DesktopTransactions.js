@@ -252,7 +252,7 @@ export default function DesktopTransactions({
         </div>
         <button
           className="desktop-pill active"
-          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-dark)", border: "none", color: "#ffffff" }}
+          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-action, var(--desktop-dark))", border: "none", color: "#ffffff" }}
           onClick={() => sendTableTotalToCalculator(tableTotal)}
           title="Send total to calculator"
         >

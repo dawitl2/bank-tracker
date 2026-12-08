@@ -5,6 +5,7 @@ const defaults = {
   calculator: true,
   compactRows: false,
   reduceMotion: false,
+  darkMode: false,
   language: "en",
   visibleCards: { primary: true, apollo: true, telebirr: true }
 };

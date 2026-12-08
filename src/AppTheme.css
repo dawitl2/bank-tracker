@@ -1,0 +1,201 @@
+:root {
+  --app-header-ink: #252822;
+  --app-header-muted: #676a61;
+  --app-header-border: #e7e5dd;
+  --app-header-accent: #b87700;
+  --app-header-tint: #fff7e6;
+}
+
+.app-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--app-header-border);
+  color: var(--app-header-ink);
+}
+
+.app-page-logo {
+  display: block;
+  width: clamp(118px, 42vw, 168px);
+  max-height: 44px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.app-page-owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.app-page-owner .profile-photo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+}
+
+.app-theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid var(--app-header-border);
+  border-radius: 50%;
+  background: var(--app-header-tint);
+  color: var(--app-header-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.balance-account-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 380px);
+  border-bottom: 1px solid var(--app-header-border);
+}
+
+.mobile-app > .balance-account-switcher {
+  margin: 4px auto 16px;
+}
+
+.balance-account-switcher button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 5px 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--app-header-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.balance-account-switcher button[aria-pressed="true"] {
+  border-bottom-color: var(--app-header-accent);
+  background: var(--app-header-tint);
+  color: var(--app-header-ink);
+}
+
+.balance-owner-photo .profile-photo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+
+.balance-account-switcher button:focus-visible,
+.app-theme-toggle:focus-visible {
+  outline: 2px solid var(--app-header-accent);
+  outline-offset: -3px;
+}
+
+.desktop-person-photo.profile-photo {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+
+.desktop-person-photo.profile-photo.is-large {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
+
+@media (min-width: 900px) {
+  .app.standalone-accounts {
+    display: block;
+    width: min(480px, calc(100% - 48px));
+    min-height: 0;
+    padding: 20px 24px;
+  }
+}
+
+:root[data-app-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #161815;
+  --app-surface: #22251f;
+  --app-raised: #2b2e27;
+  --app-header-ink: #f3f0e6;
+  --app-header-muted: #b9b9ac;
+  --app-header-border: #404337;
+  --app-header-accent: #ffc354;
+  --app-header-tint: #392e1a;
+  --desktop-bg: var(--app-bg);
+  --desktop-surface: var(--app-bg);
+  --desktop-surface-card: var(--app-surface);
+  --desktop-dark: var(--app-header-ink);
+  --desktop-dark-muted: var(--app-header-muted);
+  --desktop-border: var(--app-header-border);
+  --desktop-action: #414539;
+}
+
+[data-app-theme="dark"] body {
+  background: var(--app-bg);
+  color: var(--app-header-ink);
+}
+
+[data-app-theme="dark"] .app-page-logo {
+  background: #fff;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+[data-app-theme="dark"] .desktop-sidebar {
+  background: #1b1d18;
+}
+
+[data-app-theme="dark"] :is(.desktop-search-input:focus, .secure-password-overlay .desktop-password-box, .secure-password-overlay .desktop-password-box input[type="password"]) {
+  background: var(--app-surface);
+  color: var(--app-header-ink);
+}
+
+[data-app-theme="dark"] .transaction-table tbody tr {
+  background: var(--app-surface) !important;
+}
+
+[data-app-theme="dark"] :is(.standalone-accounts, .mobile-bottom-nav, .app .content, .transaction-table, .transaction-table td, .analytics-card, .balance-account-overview, .primary-account-external-bar, .construction-house-card, .construction-detail-page, .construction-detail-modal, .construction-project-overview, .construction-checklist-content, .account-dialog, .settings-confirm, .receipt-modal, .confirm-box, .password-box, .row-action-menu) {
+  background: var(--app-surface);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] :is(.transaction-table th, .transaction-filter .dropdown-btn, .transaction-filter .dropdown-menu, .transaction-filter .dropdown-item, .analytics-switcher, .account-icon-button, .account-empty-avatar, .settings-chevron, .construction-item-row, .construction-overall-prog, .construction-money-spent, .account-form input, .settings-language select, .settings-person-form input) {
+  background: var(--app-raised);
+  color: var(--app-header-ink);
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] :is(.app-settings, .accounts-page, .account-summary, .transactions-header h1, .balance-account-overview h1, .account-identity strong, .account-external-number, .summary-row strong, .analytics-card h2, .analytics-card h3, .construction-house-name, .construction-detail-title, .construction-item-label) {
+  color: var(--app-header-ink);
+}
+
+[data-app-theme="dark"] :is(.mobile-nav-tab, .settings-heading p, .settings-caption, .settings-toggle-row small, .settings-language small, .settings-person-name small, .account-summary small, .account-details > div > span, .account-dialog-caption, .account-empty p, .profile-identity p, .account-access, .account-access small, .account-balance-caption, .account-identity small, .account-activity-row, .account-external-caption, .summary-row small, .construction-prog-label) {
+  color: var(--app-header-muted);
+}
+
+[data-app-theme="dark"] :is(.mobile-nav-tab.active, .account-row-button) {
+  color: var(--app-header-accent);
+}
+
+[data-app-theme="dark"] :is(.settings-card, .settings-toggle-row, .settings-people-list li, .account-summary, .account-details, .account-details > div, .summary-row, .account-activity-row) {
+  border-color: var(--app-header-border);
+}
+
+[data-app-theme="dark"] .mobile-nav-add {
+  border-color: var(--app-surface);
+}

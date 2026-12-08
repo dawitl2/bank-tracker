@@ -540,7 +540,7 @@ export default function DesktopDashboard({
               >
                 Cancel
               </button>
-              <button onClick={handleUnlockSubmit} style={{ background: "var(--desktop-dark)", color: "#ffffff" }}>
+              <button onClick={handleUnlockSubmit} style={{ background: "var(--desktop-action, var(--desktop-dark))", color: "#ffffff" }}>
                 Unlock
               </button>
             </div>

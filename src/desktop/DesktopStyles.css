@@ -45,7 +45,7 @@ body.desktop-body {
 
 /* Sidebar */
 .desktop-sidebar {
-  background: var(--desktop-dark);
+  background: var(--desktop-action, var(--desktop-dark));
   color: #f5f6ef;
   display: flex;
   flex-direction: column;
@@ -451,7 +451,7 @@ body.desktop-body {
 }
 
 .desktop-pill.active {
-  background: var(--desktop-dark);
+  background: var(--desktop-action, var(--desktop-dark));
   color: #ffffff;
   border-color: var(--desktop-dark);
 }
@@ -515,7 +515,7 @@ body.desktop-body {
 
 /* 3D Visualizer Inline Wrapper */
 .desktop-visualizer-wrapper {
-  background: var(--desktop-dark);
+  background: var(--desktop-action, var(--desktop-dark));
   border-radius: 12px;
   height: 100%;
   min-height: 480px;
@@ -547,7 +547,7 @@ body.desktop-body {
 .desktop-inline-calculator {
   position: fixed;
   width: 320px;
-  background: var(--desktop-dark);
+  background: var(--desktop-action, var(--desktop-dark));
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 12px;
   box-shadow: var(--desktop-shadow-deep);
@@ -729,7 +729,7 @@ body.desktop-body {
 .secure-password-overlay .desktop-password-box button {
   width: 100%;
   padding: 12px;
-  background: var(--desktop-dark);
+  background: var(--desktop-action, var(--desktop-dark));
   color: #ffffff;
   border: none;
   border-radius: 8px;

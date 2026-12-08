@@ -9,6 +9,7 @@ const PEOPLE_CUSTOM_KEY = "bank-tracker:people-customizations:v1";
 const DEFAULT_PROFILE_PHOTOS = {
   dawit: "/profiles/dawit.jpg",
   enku: "/profiles/enku.jpg",
+  yiss: "/profiles/yiss.jpg",
 };
 
 export function getPersonCustomizations() {

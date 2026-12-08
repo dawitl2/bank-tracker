@@ -220,7 +220,7 @@ export default function DesktopInterest({
               </p>
               <button 
                 className="desktop-pill active" 
-                style={{ marginTop: "16px", background: "var(--desktop-dark)", color: "#ffffff", border: "none" }}
+                style={{ marginTop: "16px", background: "var(--desktop-action, var(--desktop-dark))", color: "#ffffff", border: "none" }}
                 onClick={() => profileInterest ? setShowInterest(true) : setUnlockModalOpen(true)}
               >
                 Unlock Calculations
