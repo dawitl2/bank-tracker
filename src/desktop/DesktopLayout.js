@@ -7,6 +7,7 @@ import {
   FaPercent, 
   FaPlus, 
   FaCalculator,
+  FaUserCircle,
   FaTimes
 } from "react-icons/fa";
 import DesktopDashboard from "./DesktopDashboard";
@@ -103,7 +104,7 @@ export default function DesktopLayout(props) {
   const renderContent = () => {
     switch (activeTab) {
       case "dashboard":
-        return <DesktopDashboard {...props} />;
+        return <DesktopDashboard key={props.balanceOwner} {...props} />;
       case "transactions":
         return <DesktopTransactions {...props} />;
       case "people":
@@ -178,6 +179,9 @@ export default function DesktopLayout(props) {
               <FaPlus /> Add Receipt
             </button>
           )}
+          <button type="button" className="desktop-sidebar-action-btn" onClick={() => navigate("/settings/accounts")}>
+            <FaUserCircle /> Accounts
+          </button>
           <button 
             className="desktop-sidebar-action-btn"
             onClick={() => setShowCalculator(!showCalculator)}

@@ -4860,7 +4860,7 @@ a {
     position: relative;
     min-width: 0;
     overflow: hidden;
-    padding: 13px;
+    padding: 11px;
     border: 1px solid rgba(41, 45, 39, 0.07);
     border-radius: 21px;
     background:
@@ -4962,7 +4962,7 @@ a {
   .account-overview-head strong {
     overflow: hidden;
     color: #262a25;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 850;
     line-height: 1.08;
     letter-spacing: -0.035em;
@@ -4972,8 +4972,8 @@ a {
 
   .account-balance-block {
     min-width: 0;
-    margin-top: 11px;
-    padding: 13px;
+    margin-top: 9px;
+    padding: 11px;
     border: 1px solid rgba(32, 35, 31, 0.06);
     border-radius: 17px;
     background: rgba(247, 248, 243, 0.86);
@@ -4995,7 +4995,7 @@ a {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin: 7px 0 13px;
+    margin: 5px 0 10px;
   }
 
   .account-currency {
@@ -5025,7 +5025,7 @@ a {
     margin: 0;
     overflow: hidden;
     color: #20231f;
-    font-size: clamp(34px, 10.5vw, 44px);
+    font-size: clamp(32px, 10vw, 41px);
     font-weight: 870;
     line-height: 1;
     letter-spacing: -0.055em;
@@ -5450,16 +5450,13 @@ a {
     grid-column: 1;
   }
 
-  .balance-account-overview {
-    padding: 12px;
-  }
-
+  .balance-account-overview,
   .account-balance-block {
-    padding: 12px;
+    padding: 10px;
   }
 
   .account-balance-block h1 {
-    font-size: clamp(31px, 10vw, 37px);
+    font-size: clamp(29px, 9.5vw, 35px);
   }
 }
 
@@ -7056,4 +7053,47 @@ a {
   backdrop-filter: blur(4px);
   z-index: 2;
   pointer-events: none;
+}
+
+.balance-account-switcher {
+  display: flex;
+  width: fit-content;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #ebe5d8;
+  border-radius: 16px;
+  background: #f8f6f0;
+}
+
+.mobile-app > .balance-account-switcher {
+  margin: 12px auto 22px;
+}
+
+.balance-account-switcher button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 5px 12px 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #4a463b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.balance-account-switcher button[aria-pressed="true"] {
+  border-color: #eacf92;
+  background: #fff;
+  color: #28251c;
+}
+
+.balance-owner-photo .profile-photo {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
 }

@@ -35,6 +35,7 @@ import {
 import Construction3D from "./Construction3D";
 import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
+import { ENKU_BALANCE } from "./BalanceAccounts";
 import { readPhoto } from "./AccountSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -1120,7 +1121,7 @@ function Balance({
   personOptions = [],
   onSmsTransactionAdded,
   visibleCards = { primary: true, apollo: true, telebirr: true },
-  onActiveCardChange
+  isEnku = false
 }) {
   const { t } = useLanguage();
   const [activePanel, setActivePanel] = useState("summary");
@@ -1146,17 +1147,14 @@ function Balance({
   ], []);
 
   const effectiveCards = useMemo(() => {
-    const list = allCards.filter(c => visibleCards?.[c.id] !== false);
+    const list = allCards.filter(card => isEnku ? card.id !== "apollo" : visibleCards?.[card.id] !== false);
     return list.length > 0 ? list : [allCards[0]];
-  }, [allCards, visibleCards]);
+  }, [allCards, isEnku, visibleCards]);
 
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const currentCard = effectiveCards[activeCardIndex] || effectiveCards[0];
   const isApollo = currentCard.id === "apollo";
   const isTelebirr = currentCard.id === "telebirr";
-  useEffect(() => {
-    onActiveCardChange?.(currentCard?.id || "primary");
-  }, [currentCard?.id, onActiveCardChange]);
 
   useEffect(() => {
     if (isApollo && (activePanel === "people" || activePanel === "construction")) {
@@ -1184,7 +1182,7 @@ function Balance({
   };
 
   const getVisibilityDayKey = () => new Date().toISOString().slice(0, 10);
-  const [showBalance, setShowBalance] = useState(false);
+  const [showBalance, setShowBalance] = useState(isEnku);
   const { profile } = useProfile();
   const profileApollo = profileAccess(profile, "apollo_access");
   const profileInterest = profileAccess(profile, "interest_access");
@@ -1340,7 +1338,7 @@ function Balance({
     };
   }, [balance, transactions]);
   const effectivePanelOptions = useMemo(() => {
-    if (isTelebirr) {
+    if (isEnku || isTelebirr) {
       return [];
     }
     if (isApollo) {
@@ -1354,7 +1352,7 @@ function Balance({
       { key: "people", label: "People" },
       { key: "interest", label: "Interest" }
     ];
-  }, [isApollo, isTelebirr]);
+  }, [isApollo, isEnku, isTelebirr]);
   const smsRecentRows = useMemo(() => {
     const rows = boaSmsSummary.map((event, index) => ({
       key: `${event.sms_received_at || "sms"}-${index}`,
@@ -1491,8 +1489,8 @@ function Balance({
   const hiddenSkeleton = <span className="money-skeleton" aria-label={t("Hidden value")}></span>;
   const isSmsNumberLoading = isFlipped && (boaSmsLoading || !boaSmsState);
   const apolloLocked = isFlipped && !apolloUnlocked;
-  const displayedBalance = isTelebirr
-    ? "300.00"
+  const displayedBalance = isEnku || isTelebirr
+    ? ENKU_BALANCE
     : isFlipped
     ? formatSmsMoney(boaSmsState?.current_balance)
     : money(balance);
@@ -1652,7 +1650,7 @@ function Balance({
                   <strong>{t("Active")}</strong>
                   <time>{t("Electronic money")}</time>
                 </div>
-              ) : (
+              ) : !isEnku && (
                 <div className="account-activity-row">
                   <span>{t(balanceMeta.label)}</span>
                   <strong>{balanceMeta.amount}</strong>
@@ -1676,7 +1674,7 @@ function Balance({
         </div>
       </section>
 
-      {currentCard?.id === "primary" && (
+      {!isEnku && currentCard.id === "primary" && (
         <div className="primary-account-external-bar">
           <div className="account-external-content">
             <span className="account-external-caption">{t("Bank Account Number")}</span>

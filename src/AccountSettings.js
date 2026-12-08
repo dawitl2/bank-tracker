@@ -6,6 +6,10 @@ import { useProfile } from "./ProfileSession";
 import "./AccountSettings.css";
 
 const PEOPLE_CUSTOM_KEY = "bank-tracker:people-customizations:v1";
+const DEFAULT_PROFILE_PHOTOS = {
+  dawit: "/profiles/dawit.jpg",
+  enku: "/profiles/enku.jpg",
+};
 
 export function getPersonCustomizations() {
   try {
@@ -40,7 +44,9 @@ export function ProfilePhoto({ personId = "dawit", className = "", name = "", av
   const customs = getPersonCustomizations();
   const userCustom = customs[personId] || {};
 
-  const effectiveAvatar = avatar || userCustom.avatar || (personId === "dawit" ? (profile?.avatar || "/profiles/dawit.jpg") : null);
+  const profileAvatar = profile?.username === personId ? profile.avatar : "";
+  const defaultAvatar = DEFAULT_PROFILE_PHOTOS[personId];
+  const effectiveAvatar = avatar || userCustom.avatar || profileAvatar || defaultAvatar;
   const effectiveColor = color || userCustom.color;
 
   if (effectiveAvatar) {
@@ -50,8 +56,8 @@ export function ProfilePhoto({ personId = "dawit", className = "", name = "", av
         src={effectiveAvatar}
         alt={t("Profile photo")}
         onError={event => {
-          if (personId === "dawit" && event.currentTarget.getAttribute("src") !== "/profiles/dawit.jpg") {
-            event.currentTarget.src = "/profiles/dawit.jpg";
+          if (defaultAvatar && event.currentTarget.getAttribute("src") !== defaultAvatar) {
+            event.currentTarget.src = defaultAvatar;
           } else {
             event.currentTarget.style.display = "none";
           }
@@ -94,7 +100,7 @@ export function AccountSummary({ onOpen }) {
   const { t } = useLanguage();
   const { profile, checking, remembered } = useProfile();
   return <button type="button" className="account-summary" onClick={onOpen}>
-    {profile ? <ProfilePhoto /> : <span className="account-empty-avatar"><FiUser /></span>}
+    {profile ? <ProfilePhoto personId={profile.username} name={profile.name} avatar={profile.avatar} /> : <span className="account-empty-avatar"><FiUser /></span>}
     <span><strong>{profile ? t(profile.name) : t(checking ? "Checking session…" : remembered ? "Account offline" : "No account")}</strong>
       <small>{t(profile ? "Profile and device access" : "Add an account to this device")}</small></span>
     <FiChevronRight className="account-chevron" aria-hidden="true" />
@@ -143,7 +149,7 @@ export default function AccountSettings({ onBack }) {
     finally { setBusy(false); }
   };
   const edit = () => {
-    setDraft({ name: profile.name, email: profile.email || "", avatar: profile.avatar || "/profiles/dawit.jpg" }); open("edit");
+    setDraft({ name: profile.name, email: profile.email || "", avatar: profile.avatar || (profile.username === "dawit" ? "/profiles/dawit.jpg" : "") }); open("edit");
   };
   const replacePhoto = async event => {
     const file = event.target.files?.[0]; event.target.value = ""; if (!file) return;
@@ -167,7 +173,7 @@ export default function AccountSettings({ onBack }) {
   return <section className="accounts-page" aria-labelledby="accounts-title">
     <header className="accounts-heading"><button type="button" className="account-icon-button" aria-label={t("Back to Settings")} onClick={onBack}><FiArrowLeft /></button><h1 id="accounts-title">{t("Accounts")}</h1></header>
     {profile ? <>
-      <section className="profile-identity"><ProfilePhoto /><h2>{t(profile.name)}</h2><p>@{profile.username}</p><span className="account-status">{t("Signed in on this device")}</span></section>
+      <section className="profile-identity"><ProfilePhoto personId={profile.username} name={profile.name} avatar={profile.avatar} /><h2>{t(profile.name)}</h2><p>@{profile.username}</p><span className="account-status">{t("Signed in on this device")}</span></section>
       <section className="account-details"><div><span>{t("Username")}</span><strong>{profile.username}</strong></div><div><span>{t("Display name")}</span><strong>{t(profile.name)}</strong></div><div><span>{t("Email")}</span><strong>{profile.email || t("Not added")}</strong></div>
         <button type="button" className="account-row-button" onClick={edit}><span>{t("Edit profile")}</span><FiChevronRight aria-hidden="true" /></button></section>
       <p className="account-access"><FiShield aria-hidden="true" /><span>{t("Apollo and Interest are available while signed in.")}<small>{t("This device stays signed in until you sign out.")}</small></span></p>
@@ -184,7 +190,7 @@ export default function AccountSettings({ onBack }) {
     </AccountDialog>}
     {dialog === "edit" && <AccountDialog title="Edit profile" description="Your display details. Your username and transactions stay the same." busy={busy || photoBusy} onClose={close}>
       <form className="account-form" onSubmit={event => { event.preventDefault(); if (!photoBusy) { setError(""); setDialog("save"); } }}>
-        <div className="account-photo-editor"><img src={draft.avatar} className="profile-photo" alt={t("Profile photo")} /><label className="account-photo-button"><FiCamera aria-hidden="true" />{t(photoBusy ? "Reading photo…" : "Replace photo")}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={replacePhoto} disabled={photoBusy} /></label></div>
+        <div className="account-photo-editor"><ProfilePhoto personId={profile.username} name={draft.name} avatar={draft.avatar} /><label className="account-photo-button"><FiCamera aria-hidden="true" />{t(photoBusy ? "Reading photo…" : "Replace photo")}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={replacePhoto} disabled={photoBusy} /></label></div>
         <label htmlFor="account-name">{t("Display name")}</label><LocalizedTextInput id="account-name" value={draft.name} onChange={event => setDraft(value => ({...value,name:event.target.value}))} required maxLength={60} autoFocus />
         <label htmlFor="account-email">{t("Email")} <span>{t("(optional)")}</span></label><input id="account-email" type="email" autoComplete="email" value={draft.email} onChange={event => setDraft(value => ({...value,email:event.target.value}))} maxLength={254} />
         {error && <p className="account-error" role="alert">{t(error)}</p>}
@@ -192,7 +198,7 @@ export default function AccountSettings({ onBack }) {
       </form>
     </AccountDialog>}
     {dialog === "save" && <AccountDialog title="Save profile changes?" description="These display details will appear on your account and in People." busy={busy} onClose={close}>
-      <div className="account-review"><img className="profile-photo" src={draft.avatar} alt={t("Profile photo")} /><div><strong>{t(draft.name)}</strong><small>{draft.email || t("No email added")}</small></div></div>
+      <div className="account-review"><ProfilePhoto personId={profile.username} name={draft.name} avatar={draft.avatar} /><div><strong>{t(draft.name)}</strong><small>{draft.email || t("No email added")}</small></div></div>
       {error && <p className="account-error" role="alert">{t(error)}</p>}
       <div className="account-actions"><button type="button" onClick={() => { setError(""); setDialog("edit"); }} disabled={busy}>{t("Back")}</button><button type="button" className="account-primary" onClick={save} disabled={busy}>{t(busy ? "Saving…" : "Save changes")}</button></div>
     </AccountDialog>}

@@ -10,6 +10,7 @@ import DesktopLayout from "./desktop/DesktopLayout";
 import MobileNavigation from "./MobileNavigation";
 import AppSettings from "./AppSettings";
 import AccountSettings from "./AccountSettings";
+import { BalanceAccountSwitcher } from "./BalanceAccounts";
 import useAppPreferences from "./useAppPreferences";
 import { FaCalculator } from "react-icons/fa";
 import "./App.css";
@@ -26,7 +27,7 @@ const API_URL =
 const BANK_RECEIPT_URL = "https://cs.bankofabyssinia.com/slip/";
 const GENERATED_TRANSACTION_FIELDS = ["id", "created_at", "source_sms_hash"];
 const mobileViewForPath = path => path.startsWith("/balance/construction") ? "construction"
-  : path.startsWith("/settings") ? "settings" : path.startsWith("/balance") ? "balance" : "transactions";
+  : path.startsWith("/settings") ? "settings" : path === "/" || path.startsWith("/balance") ? "balance" : "transactions";
 
 function App() {
   const { t } = useLanguage();
@@ -36,7 +37,18 @@ function App() {
   const [view, setView] = useState(() => mobileViewForPath(window.location.pathname));
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
   const { preferences, updatePreference, storageError } = useAppPreferences();
-  const [balanceActiveCardId, setBalanceActiveCardId] = useState("primary");
+  const defaultBalanceOwner = profile?.username === "enku" ? "enku" : "dawit";
+  const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
+  const balanceOwner = balanceOwnerOverride ?? defaultBalanceOwner;
+  useEffect(() => {
+    setBalanceOwnerOverride(null);
+  }, [profile?.username]);
+
+  const balanceAccountSwitcher = <BalanceAccountSwitcher
+    firstOwner={defaultBalanceOwner}
+    owner={balanceOwner}
+    onChange={setBalanceOwnerOverride}
+  />;
   const calculatorEnabled = isDesktop || preferences.calculator;
 
   useEffect(() => {
@@ -217,7 +229,7 @@ function App() {
 
   // AUTH
   const [authenticated, setAuthenticated] = useState(false);
-  const appAccessible = authenticated || profileAccess(profile, "apollo_access");
+  const appAccessible = authenticated || profile?.username === "enku" || profileAccess(profile, "apollo_access");
   const [inputPassword, setInputPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [lockedUntil, setLockedUntil] = useState(() => localStorage.getItem("auth_locked_until"));
@@ -1254,9 +1266,9 @@ function App() {
   */
 
   if (!appAccessible && checkingProfile) return <div className="login-container"><p>{t("Checking session…")}</p></div>;
-  if (!appAccessible && !isDesktop && currentPath === "/settings/accounts") return <div className="app mobile-app">
+  if ((!appAccessible || isDesktop) && currentPath === "/settings/accounts") return <div className="app mobile-app">
     <img src="/logo.png" alt={t("Bank Logo")} className="logo" />
-    <AccountSettings onBack={() => navigate("/settings")} />
+    <AccountSettings onBack={() => navigate(isDesktop ? "/balance" : "/settings")} />
   </div>;
   if (!appAccessible) {
     const isLockoutActive = lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -1276,7 +1288,7 @@ function App() {
             <h2>{t("Welcome Back")}</h2>
           </div>
 
-          {!isDesktop && <button type="button" className="account-row-button" onClick={() => navigate("/settings/accounts")}>{t("Accounts")}</button>}
+          <button type="button" className="account-row-button" onClick={() => navigate("/settings/accounts")}>{t("Accounts")}</button>
 
           {isLockoutActive ? (
             <div className="login-field">
@@ -1334,7 +1346,8 @@ function App() {
 
   const renderBalance = () => (
     <Balance
-      onActiveCardChange={setBalanceActiveCardId}
+      key={balanceOwner}
+      isEnku={balanceOwner === "enku"}
       balance={currentBalance}
       visibleCards={preferences.visibleCards}
       boaSmsState={boaSmsState}
@@ -1406,6 +1419,8 @@ function App() {
     return (
       <>
         <DesktopLayout
+          balanceOwner={balanceOwner}
+          balanceAccountSwitcher={balanceAccountSwitcher}
           visibleCards={preferences.visibleCards}
           transactions={transactions}
           boaSmsState={boaSmsState}
@@ -1538,23 +1553,11 @@ function App() {
         </div>
       ) : (
         <>
-          <div className="logo-nav-slot" aria-label={t("bank logo")}>
-            <img
-              src="/logo.png"
-              className={`logo logo-primary${view !== "balance" || balanceActiveCardId === "primary" ? " is-active" : ""}`}
-              alt={t("Bank of Abyssinia")}
-            />
-            <img
-              src="/apollo-nav-logo.png"
-              className={`logo logo-apollo${view === "balance" && balanceActiveCardId === "apollo" ? " is-active" : ""}`}
-              alt={t("Apollo")}
-            />
-            <img
-              src="/telebirr-nav-logo.png"
-              className={`logo logo-telebirr${view === "balance" && balanceActiveCardId === "telebirr" ? " is-active" : ""}`}
-              alt={t("Telebirr")}
-            />
-          </div>
+          {view === "balance" ? balanceAccountSwitcher : (
+            <div className="logo-nav-slot">
+              <img src="/logo.png" className="logo logo-primary is-active" alt={t("Bank of Abyssinia")} />
+            </div>
+          )}
 
           <div className="content">
 

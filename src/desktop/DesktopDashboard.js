@@ -9,6 +9,7 @@ import {
 import "./DesktopStyles.css";
 import { FiCopy, FiCheck } from "react-icons/fi";
 import ApolloTransactionPrompt from "../ApolloTransactionPrompt";
+import { ENKU_BALANCE } from "../BalanceAccounts";
 import ApolloBalanceComparison from "../ApolloBalanceComparison";
 import { formatTransactionAmount } from "../transactionAmount";
 
@@ -93,12 +94,15 @@ export default function DesktopDashboard({
   currentPath,
   personOptions = [],
   onSmsTransactionAdded,
+  balanceOwner,
+  balanceAccountSwitcher,
   visibleCards = { primary: true, apollo: true, telebirr: true }
 }) {
+  const isEnku = balanceOwner === "enku";
   const getVisibilityDayKey = () => new Date().toISOString().slice(0, 10);
   
   // Independent card visibility states
-  const [showRegularBalance, setShowRegularBalance] = useState(false);
+  const [showRegularBalance, setShowRegularBalance] = useState(isEnku);
   const [smsCheckRequest, setSmsCheckRequest] = useState(0);
   const [showApolloBalance, setShowApolloBalance] = useState(false);
 
@@ -225,7 +229,7 @@ export default function DesktopDashboard({
     <div className="desktop-main-content" style={{ padding: 0, height: "auto", minHeight: "100%" }}>
       <ApolloTransactionPrompt
         requestId={smsCheckRequest}
-        enabled={apolloUnlocked && (currentPath === "/balance" || currentPath === "/balance/summary")}
+        enabled={!isEnku && apolloUnlocked && (currentPath === "/balance" || currentPath === "/balance/summary")}
         transactions={transactions}
         personOptions={personOptions}
         onAdded={onSmsTransactionAdded}
@@ -234,13 +238,14 @@ export default function DesktopDashboard({
       <div className="desktop-section-header">
         <div>
           <h1>Dashboard Overview</h1>
-          <p style={{ margin: "4px 0 0", color: "var(--desktop-dark-muted)", fontSize: "14px" }}>
+          {!isEnku && <p style={{ margin: "4px 0 0", color: "var(--desktop-dark-muted)", fontSize: "14px" }}>
             Real-time accounts tracking for receipts and SMS states.
-          </p>
+          </p>}
         </div>
 
         {/* Lock/Unlock Apollo Trigger on top header - styled light orange */}
-        <button 
+        {balanceAccountSwitcher}
+        {!isEnku && <button
           className="desktop-pill"
           style={{
             background: "rgba(244, 163, 0, 0.08)",
@@ -263,12 +268,12 @@ export default function DesktopDashboard({
           }}
         >
           {profileApollo ? <>{showApolloBalance ? <FaEyeSlash /> : <FaEye />}{showApolloBalance ? "Hide Apollo SMS" : "Show Apollo SMS"}</> : apolloUnlocked ? <><FaEyeSlash /> Lock Apollo SMS</> : <><FaLock /> Unlock Apollo SMS</>}
-        </button>
+        </button>}
       </div>
 
       {/* Cards Grid */}
       <div className="desktop-bank-card-container">
-        {visibleCards.primary !== false && (<>
+        {(isEnku || visibleCards.primary !== false) && (<>
         {/* Regular Receipts-based Card */}
         <div className="desktop-card" style={{ padding: "28px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
@@ -281,10 +286,10 @@ export default function DesktopDashboard({
             />
             {/* Details strictly underneath */}
             <div style={{ textAlign: "center", width: "100%" }}>
-              <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>Calculated Balance</div>
+              <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>{isEnku ? "Bank of Abyssinia Balance" : "Calculated Balance"}</div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
                 <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
-                  ETB {showRegularBalance ? money(analytics.currentBalance) : hiddenMask}
+                  ETB {showRegularBalance ? (isEnku ? ENKU_BALANCE : money(analytics.currentBalance)) : hiddenMask}
                 </strong>
                 <button
                   type="button"
@@ -295,6 +300,7 @@ export default function DesktopDashboard({
                 </button>
               </div>
 
+              {!isEnku && <>
               <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "var(--desktop-surface, #f8f9fa)", padding: "6px 14px", borderRadius: "8px", border: "1px solid var(--desktop-border, #e5e7eb)", margin: "0 auto 16px" }}>
                 <span style={{ fontSize: "12px", color: "var(--desktop-dark-muted)", fontWeight: 600 }}>Account:</span>
                 <strong style={{ fontSize: "14px", letterSpacing: "0.5px", fontFamily: "monospace" }}>157741349</strong>
@@ -316,13 +322,14 @@ export default function DesktopDashboard({
                   <span style={{ display: "block", fontSize: "11px", color: "var(--desktop-dark-muted)", marginTop: "4px" }}>Last: {analytics.lastWithdraw?.amount ? `ETB ${analytics.lastWithdraw.amount}` : "—"}</span>
                 </div>
               </div>
+              </>}
             </div>
           </div>
         </div>
 
         </>)}
 
-        {visibleCards.apollo !== false && (<>
+        {!isEnku && visibleCards.apollo !== false && (<>
         {/* Apollo SMS-based Card */}
         <div className="desktop-card" style={{ padding: "28px" }}>
           {apolloUnlocked && <div className="apollo-check-card-head"><button type="button" className="apollo-check-latest" aria-label="Check latest BOA SMS from Apollo" onClick={() => setSmsCheckRequest(value => value + 1)}>Check latest</button></div>}
@@ -377,7 +384,7 @@ export default function DesktopDashboard({
 </>)}
 
         {/* Telebirr Card */}
-        {visibleCards.telebirr !== false && (
+        {(isEnku || visibleCards.telebirr !== false) && (
           <div className="desktop-card desktop-card-telebirr" style={{ padding: "28px" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
               <img 
@@ -415,7 +422,7 @@ export default function DesktopDashboard({
       </div>
 
       {/* Split Lists Grid */}
-      <div className="desktop-grid-dashboard">
+      {!isEnku && <div className="desktop-grid-dashboard">
         {/* Receipt-based Month Summary */}
         <div className="desktop-card">
           <div className="desktop-card-title">
@@ -503,7 +510,7 @@ export default function DesktopDashboard({
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Apollo Password Verification modal - Uses secure overlay styles */}
       {unlockModalOpen && (

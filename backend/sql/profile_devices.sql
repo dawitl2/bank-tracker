@@ -14,7 +14,7 @@ create or replace function bank_profiles.device_profile(
 declare result jsonb; account bank_profiles.accounts%rowtype;
 begin
   if p_action = 'sign_in' then
-    if lower(trim(p_username)) is distinct from 'dawit' then
+    if coalesce(lower(trim(p_username)), '') not in ('dawit', 'enku') then
       return jsonb_build_object('error','incorrect');
     end if;
     result := bank_profiles.sign_in(p_username,p_password);
@@ -34,23 +34,24 @@ begin
     if result is null then return null; end if;
   else return null;
   end if;
-  if result->'profile'->>'username' is distinct from 'dawit' then return null; end if;
-  select * into account from bank_profiles.accounts where username = 'dawit' and enabled for update;
+  select * into account from bank_profiles.accounts
+    where username = result->'profile'->>'username' and username in ('dawit', 'enku') and enabled for update;
   if not found then return null; end if;
   if p_action = 'update' then
     if p_name is null or length(trim(p_name)) not between 1 and 60
       or p_email is null or length(p_email) > 254
       or (p_email <> '' and p_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')
       or p_avatar is null or length(p_avatar) > 150000
-      or (p_avatar <> '/profiles/dawit.jpg' and p_avatar !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$') then
+      or (p_avatar <> account.avatar and p_avatar !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$') then
       return jsonb_build_object('error','invalid');
     end if;
     update bank_profiles.accounts set display_name = trim(p_name), email = trim(p_email), avatar = p_avatar
-      where username = 'dawit' returning * into account;
+      where username = account.username returning * into account;
   end if;
   return result || jsonb_build_object(
-    'persistent', result->>'expires_at' = 'infinity',
-    'expires_at', case when result->>'expires_at' = 'infinity' then null else result->>'expires_at' end,
+    'persistent', coalesce((result->>'persistent')::boolean, result->>'expires_at' = 'infinity'),
+    'expires_at', case when coalesce((result->>'persistent')::boolean, result->>'expires_at' = 'infinity')
+      then null else result->>'expires_at' end,
     'profile', jsonb_build_object('username',account.username,'person_id',account.username,
       'name',account.display_name,'email',account.email,'avatar',account.avatar,
       'apollo_access',account.apollo_access,'interest_access',account.interest_access));

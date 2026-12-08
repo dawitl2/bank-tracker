@@ -50,6 +50,26 @@ const { pgcrypto } = require(path.join(path.dirname(require.resolve(packagePath)
     assert.equal((await login()).persistent, true);
     await db.exec(sql("profile_devices.sql"));
     await db.exec(sql("verify_app_profiles.sql"));
+    assert.equal((await call("app_profile_sign_in", ["Enku", "fixture-password"])).error, "incorrect");
+    const { rows: [{ hash }] } = await db.query(
+      "select extensions.crypt($1, extensions.gen_salt('bf', 4)) as hash", ["fixture-password"]
+    );
+    await db.query(sql("provision_enku.sql"), [hash]);
+    await db.query(sql("provision_enku.sql"), ["unused-on-repeat"]);
+    const dawitBefore = await restore(legacy.token);
+    await db.exec("set role anon");
+    const enku = await call("app_profile_sign_in", [" Enku ", "fixture-password"]);
+    assert.equal(enku.profile.username, "enku");
+    assert.equal(enku.profile.name, "Enku Atnafu");
+    assert.equal(enku.profile.apollo_access, false);
+    assert.equal(enku.profile.interest_access, false);
+    assert.equal((await restore(enku.token)).persistent, true);
+    const updated = await call("app_profile_update", [enku.token, "Enku Test", "", ""]);
+    assert.equal(updated.profile.name, "Enku Test");
+    assert.deepEqual((await restore(legacy.token)).profile, dawitBefore.profile);
+    await call("app_profile_sign_out", [enku.token]);
+    assert.equal(await restore(enku.token), null);
+    await db.exec("reset role");
     console.log("PASS: persistent base/device sessions, legacy upgrade, expiry rejection, per-device logout, disabled accounts, repeat setup, credentials, lockout and API privacy.");
   } finally { await db.close(); }
 })().catch(error => { console.error(error.message); process.exitCode = 1; });
