@@ -196,6 +196,7 @@ export function EditPersonDialog({ person, busy, error, onCancel, onSave }) {
 export default function AppSettings({
   preferences,
   onPreferenceChange,
+  startPageSetting,
   storageError,
   people,
   peopleError,
@@ -297,6 +298,7 @@ export default function AppSettings({
   return (
     <section className="app-settings" aria-labelledby="settings-heading">
       <header className="settings-heading"><h1 id="settings-heading">{t("Settings")}</h1></header>
+      {startPageSetting}
       <AccountSummary onOpen={onOpenAccounts} />
 
       {/* Choose which cards to display on balance */}

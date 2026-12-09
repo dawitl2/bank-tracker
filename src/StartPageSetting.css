@@ -1,0 +1,49 @@
+.start-page-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--app-header-ink);
+}
+
+.start-page-setting h2 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.start-page-copy p {
+  margin: 0;
+  color: var(--app-header-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.start-page-copy .settings-error {
+  margin-top: 6px;
+  color: #b63a30;
+}
+
+[data-app-theme="dark"] .start-page-copy .settings-error {
+  color: #f3a29a;
+}
+
+.start-page-setting select {
+  max-width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--app-header-border);
+  border-radius: 10px;
+  background: var(--app-control, #fffdf8);
+  color: var(--app-header-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.desktop-start-page-settings {
+  max-width: 680px;
+}
+
+.desktop-start-page-settings h1 {
+  margin: 0 0 20px;
+}

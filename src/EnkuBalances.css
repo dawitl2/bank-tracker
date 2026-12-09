@@ -61,3 +61,37 @@
 [data-app-theme="dark"] .enku-observation {
   color: var(--app-header-muted);
 }
+
+[data-enku-bank-tint] {
+  --enku-current-tint: var(--enku-tint-light);
+  --enku-tint-muted: #49575e;
+}
+
+[data-app-theme="dark"] [data-enku-bank-tint] {
+  --enku-current-tint: var(--enku-tint-dark);
+  --enku-tint-muted: #c1cdd1;
+}
+
+.balance-dashboard .balance-account-overview .account-balance-block[data-enku-bank-tint],
+.enku-desktop-balance[data-enku-bank-tint] {
+  background: var(--enku-current-tint);
+}
+
+.enku-desktop-balance {
+  display: contents;
+}
+
+.enku-desktop-balance[data-enku-bank-tint] {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--app-header-border);
+  border-radius: 12px;
+}
+
+[data-enku-bank-tint] :is(.enku-desktop-card-caption, .enku-observation, .enku-desktop-value button, .account-balance-caption) {
+  color: var(--enku-tint-muted);
+}

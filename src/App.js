@@ -1,6 +1,6 @@
 import { useLanguage } from "./Language";
 import { useProfile, profileAccess } from "./ProfileSession";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import Content from "./Content";
 import Balance, { ConstructionPanel } from "./Balance";
 import Calculator from "./Calculator";
@@ -9,6 +9,7 @@ import ReceiptModal from "./ReceiptModal";
 import DesktopLayout from "./desktop/DesktopLayout";
 import MobileNavigation from "./MobileNavigation";
 import AppSettings from "./AppSettings";
+import StartPageSetting, { readStartPage } from "./StartPageSetting";
 import AppPageHeader from "./AppPageHeader";
 import AccountSettings from "./AccountSettings";
 import { BalanceAccountSwitcher } from "./BalanceAccounts";
@@ -22,12 +23,16 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.3.7.3"; // html.css.sys.db
+const VERSION = "1.4.8.3"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
 const BANK_RECEIPT_URL = "https://cs.bankofabyssinia.com/slip/";
 const GENERATED_TRANSACTION_FIELDS = ["id", "created_at", "source_sms_hash"];
+const atDefaultEntry = () => {
+  const { pathname, search, hash } = window.location;
+  return pathname === "/" && !search && !hash;
+};
 const mobileViewForPath = path => path.startsWith("/balance/construction") ? "construction"
   : path.startsWith("/settings") ? "settings" : path === "/" || path.startsWith("/balance") ? "balance" : "transactions";
 
@@ -36,7 +41,8 @@ function App() {
   const { profile, checking: checkingProfile } = useProfile();
 
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
-  const [view, setView] = useState(() => mobileViewForPath(window.location.pathname));
+  const view = mobileViewForPath(currentPath);
+  const pendingHomeEntry = useRef(atDefaultEntry());
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
   const { preferences, updatePreference, storageError } = useAppPreferences();
   useEffect(() => {
@@ -76,11 +82,9 @@ function App() {
 
   useEffect(() => {
     const handleLocationChange = () => {
-      const path = window.location.pathname;
-      setCurrentPath(path);
-      setView(mobileViewForPath(path));
+      pendingHomeEntry.current = false;
+      setCurrentPath(window.location.pathname);
     };
-    handleLocationChange();
     window.addEventListener("popstate", handleLocationChange);
     return () => {
       window.removeEventListener("popstate", handleLocationChange);
@@ -88,9 +92,9 @@ function App() {
   }, []);
 
   const navigate = (path) => {
+    pendingHomeEntry.current = false;
     window.history.pushState({}, "", path);
     setCurrentPath(path);
-    setView(mobileViewForPath(path));
     if (!isDesktop) window.scrollTo({ top: 0, behavior: "instant" });
   };
   const [transactions, setTransactions] = useState([]);
@@ -242,7 +246,23 @@ function App() {
 
   // AUTH
   const [authenticated, setAuthenticated] = useState(false);
-  const appAccessible = authenticated || profile?.username === "enku" || profileAccess(profile, "apollo_access");
+  const profileMayEnter = profile?.username === "enku" || profileAccess(profile, "apollo_access");
+  const appAccessible = authenticated || profileMayEnter;
+  const startPageOwner = profileMayEnter ? profile.username : null;
+
+  useLayoutEffect(() => {
+    if (checkingProfile || !pendingHomeEntry.current) return;
+    pendingHomeEntry.current = false;
+    if (!atDefaultEntry()) return;
+
+    // The three start pages share the existing app access gate.
+    const page = readStartPage(startPageOwner);
+    if (!page || page.id === "balance") return;
+    window.history.replaceState(window.history.state, "", page.path);
+    setCurrentPath(page.path);
+  }, [checkingProfile, startPageOwner]);
+
+  const startPageSetting = <StartPageSetting key={startPageOwner || "guest"} username={startPageOwner} />;
   const [inputPassword, setInputPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [lockedUntil, setLockedUntil] = useState(() => localStorage.getItem("auth_locked_until"));
@@ -1433,6 +1453,12 @@ function App() {
       <>
         <DesktopLayout
           pageHeader={pageHeader}
+          settingsContent={currentPath === "/settings" && (
+            <section className="desktop-card desktop-start-page-settings">
+              <h1>{t("Settings")}</h1>
+              {startPageSetting}
+            </section>
+          )}
           balanceOwner={balanceOwner}
           balanceAccountSwitcher={balanceAccountSwitcher}
           visibleCards={preferences.visibleCards}
@@ -1601,7 +1627,7 @@ function App() {
 
             {view === "construction" && <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
 
-            {view === "settings" && (currentPath === "/settings/accounts" ? <AccountSettings onBack={() => navigate("/settings")} /> : <AppSettings preferences={preferences} onPreferenceChange={updatePreference}
+            {view === "settings" && (currentPath === "/settings/accounts" ? <AccountSettings onBack={() => navigate("/settings")} /> : <AppSettings preferences={preferences} onPreferenceChange={updatePreference} startPageSetting={startPageSetting}
               storageError={storageError} people={people} peopleReady={peopleReady} peopleError={peopleError}
               onAddPerson={person => mutatePerson("POST", person)} onUpdatePerson={person => mutatePerson("PATCH", person)} onRemovePerson={person => mutatePerson("DELETE", person)}
               onRefresh={refreshAppData} version={VERSION} onOpenAccounts={() => navigate("/settings/accounts")} />)}

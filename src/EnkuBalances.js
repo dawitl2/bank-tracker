@@ -8,6 +8,18 @@ import "./EnkuBalances.css";
 export const enkuCards = banks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
 const ENKU_BALANCE_REFRESH_MS = 5000;
 
+export function enkuBalanceTint(card) {
+  const tint = card.balanceTint;
+  if (!tint) return {};
+  return {
+    "data-enku-bank-tint": card.bank,
+    style: {
+      "--enku-tint-light": tint.light,
+      "--enku-tint-dark": tint.dark
+    }
+  };
+}
+
 const empty = { balances: {}, unavailable: false };
 const validBanks = new Set(enkuCards.map(card => card.bank));
 
@@ -91,15 +103,17 @@ function EnkuDesktopCard({ card, snapshot, unavailable }) {
     <article className="desktop-card enku-desktop-card" aria-label={t(card.name)}>
       <EnkuCardArtwork card={card} className="desktop-card-image-display" />
       <div className="desktop-card-balance-lbl">{t(card.name)}</div>
-      <div className="enku-desktop-card-caption">{t("Available balance")}</div>
-      <div className="enku-desktop-value">
-        <strong>{hidden && snapshot ? "*****" : balance}</strong>
-        {snapshot && <button type="button" onClick={() => setHidden(value => !value)}
-          aria-label={t(hidden ? "Show account values" : "Hide account values")}>
-          {hidden ? <FaEye aria-hidden="true" /> : <FaEyeSlash aria-hidden="true" />}
-        </button>}
+      <div className="enku-desktop-balance" {...enkuBalanceTint(card)}>
+        <div className="enku-desktop-card-caption">{t("Available balance")}</div>
+        <div className="enku-desktop-value">
+          <strong>{hidden && snapshot ? "*****" : balance}</strong>
+          {snapshot && <button type="button" onClick={() => setHidden(value => !value)}
+            aria-label={t(hidden ? "Show account values" : "Hide account values")}>
+            {hidden ? <FaEye aria-hidden="true" /> : <FaEyeSlash aria-hidden="true" />}
+          </button>}
+        </div>
+        <EnkuObservation snapshot={snapshot} unavailable={unavailable} />
       </div>
-      <EnkuObservation snapshot={snapshot} unavailable={unavailable} />
     </article>
   );
 }

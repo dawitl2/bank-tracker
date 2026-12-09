@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "./App";
+import BrowserApp from "./BrowserApp";
 import { ProfilePhoto } from "./AccountSettings";
 import { useProfile } from "./ProfileSession";
 
@@ -120,6 +121,9 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   expect(enku).toHaveAttribute("aria-expanded", "false");
   expect(screen.getAllByText("No balance yet")).toHaveLength(6);
   expectEnkuArtwork();
+  const tints = screen.getAllByRole("article").map(card =>
+    within(card).getByText("Available balance").closest(".enku-desktop-balance")?.dataset.enkuBankTint);
+  expect(tints).toEqual([undefined, "dashen", "cbe", "amhara", "abay", undefined]);
   expect(screen.queryByText("Live Bank State (Apollo)")).not.toBeInTheDocument();
   expect(readEnkuBalances).toHaveBeenCalledTimes(1);
   const submittedAt = performance.now();
@@ -146,3 +150,108 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
     .toEqual([["Bank Card Front", "/card.png"], ["Telebirr Card", "/card3.png"], ["Bank Card Back", "/card2.png"]]);
   expect(screen.queryByText("ETB 6,543.21")).not.toBeInTheDocument();
 }, 10000);
+
+
+const dawitProfile = { username: "dawit", apollo_access: true, interest_access: true };
+const enkuProfile = { username: "enku", apollo_access: false, interest_access: false };
+const appEntry = () => <BrowserApp AppComponent={App} />;
+
+async function openEntry(path) {
+  window.history.replaceState({}, "", path);
+  return act(async () => render(appEntry()));
+}
+
+test.each([390, 1280])("start pages persist separately across app entry at %s px", async (width) => {
+  window.innerWidth = width;
+  localStorage.removeItem("authenticated");
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
+  let entry = await openEntry("/settings");
+  const setting = screen.getByRole("combobox", { name: "Start page" });
+  expect(within(setting).getAllByRole("option").map(option => option.textContent))
+    .toEqual(["Balance", "Transactions", "Construction"]);
+  fireEvent.change(setting, { target: { value: "transactions" } });
+  expect(window.location.pathname).toBe("/settings");
+  entry.unmount();
+
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
+  entry = await openEntry("/settings");
+  expect(screen.getByRole("combobox", { name: "Start page" })).toHaveValue("balance");
+  fireEvent.change(screen.getByRole("combobox", { name: "Start page" }), { target: { value: "construction" } });
+  entry.unmount();
+
+  useProfile.mockReturnValue({ profile: null, checking: true });
+  entry = await openEntry("/");
+  expect(screen.getByText("Checking session…")).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/");
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
+  await act(async () => entry.rerender(appEntry()));
+  expect(window.location.pathname).toBe("/balance/construction");
+  expect(screen.getByRole("img", { name: "Enku Atnafu" })).toBeInTheDocument();
+  entry.unmount();
+
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
+  entry = await openEntry("/");
+  expect(window.location.pathname).toBe("/transactions");
+  expect(screen.getByRole("img", { name: "Dawit" })).toBeInTheDocument();
+  entry.unmount();
+
+  entry = await openEntry("/balance?source=link#cards");
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe("/balance?source=link#cards");
+  expect(accountMenu().getByRole("button", { name: "Dawit" })).toBeInTheDocument();
+}, 12000);
+
+test.each([390, 1280])("a stored preference cannot open a restricted route or bypass the app gate at %s px", async (width) => {
+  window.innerWidth = width;
+  const key = "bank-tracker:start-page:v1:enku";
+  localStorage.setItem(key, "interest");
+  localStorage.removeItem("authenticated");
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
+  let entry = await openEntry("/");
+  expect(window.location.pathname).toBe("/");
+  expect(accountMenu().getByRole("button", { name: "Enku Atnafu" })).toBeInTheDocument();
+  entry.unmount();
+
+  localStorage.setItem(key, "transactions");
+  useProfile.mockReturnValue({ profile: null, checking: false });
+  entry = await openEntry("/transactions");
+  expect(screen.getByRole("heading", { name: "Welcome Back" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/transactions");
+  entry.unmount();
+
+  localStorage.setItem("authenticated", "true");
+  useProfile.mockReturnValue({ profile: { username: "dawit", apollo_access: false }, checking: false });
+  localStorage.setItem("bank-tracker:start-page:v1:dawit", "construction");
+  entry = await openEntry("/");
+  expect(window.location.pathname).toBe("/");
+  expect(accountMenu().getByRole("button", { name: "Dawit" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  expect(screen.getByText("Sign in to choose a start page on this device.")).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Start page" })).not.toBeInTheDocument();
+});
+
+test("the mobile balance tint follows Enku's active card, with its original end cards and Dawit styling", async () => {
+  window.innerWidth = 390;
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
+  const { container } = await openEntry("/");
+  const rail = container.querySelector(".balance-card-rail");
+  const panel = container.querySelector(".account-balance-block");
+  Object.defineProperty(rail, "clientWidth", { value: 300 });
+  Array.from(rail.children).forEach((slide, index) => {
+    Object.defineProperty(slide, "clientWidth", { value: 300 });
+    Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
+  });
+
+  expect(panel).not.toHaveAttribute("data-enku-bank-tint");
+  ["dashen", "cbe", "amhara", "abay"].forEach((bank, index) => {
+    fireEvent.scroll(rail, { target: { scrollLeft: (index + 1) * 300 } });
+    expect(panel).toHaveAttribute("data-enku-bank-tint", bank);
+    expect(panel.style.getPropertyValue("--enku-tint-light")).toMatch(/^#[a-f0-9]{6}$/);
+    expect(panel.style.getPropertyValue("--enku-tint-dark")).toMatch(/^#[a-f0-9]{6}$/);
+  });
+  fireEvent.scroll(rail, { target: { scrollLeft: 1500 } });
+  expect(panel).not.toHaveAttribute("data-enku-bank-tint");
+  expect(panel.closest(".balance-account-overview")).toHaveClass("is-telebirr");
+  fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
+  fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
+  expect(container.querySelector(".account-balance-block")).not.toHaveAttribute("data-enku-bank-tint");
+});

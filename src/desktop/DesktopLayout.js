@@ -8,6 +8,7 @@ import {
   FaPlus, 
   FaCalculator,
   FaUserCircle,
+  FaCog,
   FaTimes
 } from "react-icons/fa";
 import DesktopDashboard from "./DesktopDashboard";
@@ -16,9 +17,11 @@ import DesktopPeople from "./DesktopPeople";
 import DesktopConstruction from "./DesktopConstruction";
 import DesktopInterest from "./DesktopInterest";
 import Calculator from "../Calculator";
+import { useLanguage } from "../Language";
 import "./DesktopStyles.css";
 
 export default function DesktopLayout(props) {
+  const { t } = useLanguage();
   const {
     currentPath,
     navigate,
@@ -41,6 +44,8 @@ export default function DesktopLayout(props) {
   useEffect(() => {
     if (currentPath === "/transactions") {
       setActiveTab("transactions");
+    } else if (currentPath === "/settings") {
+      setActiveTab("settings");
     } else if (currentPath.startsWith("/balance/people")) {
       setActiveTab("people");
     } else if (currentPath.startsWith("/balance/construction")) {
@@ -113,6 +118,8 @@ export default function DesktopLayout(props) {
         return <DesktopConstruction {...props} />;
       case "interest":
         return <DesktopInterest {...props} />;
+      case "settings":
+        return props.settingsContent;
       default:
         return <DesktopDashboard {...props} />;
     }
@@ -166,6 +173,13 @@ export default function DesktopLayout(props) {
             onClick={() => handleTabClick("interest")}
           >
             <FaPercent /> Credit Interest
+          </button>
+          <button type="button"
+            className={`desktop-sidebar-nav-item ${activeTab === "settings" ? "active" : ""}`}
+            aria-current={activeTab === "settings" ? "page" : undefined}
+            onClick={() => navigate("/settings")}
+          >
+            <FaCog aria-hidden="true" /> {t("Settings")}
           </button>
         </nav>
 

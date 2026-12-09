@@ -35,7 +35,7 @@ import {
 import Construction3D from "./Construction3D";
 import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
-import { EnkuCardArtwork, EnkuObservation, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
+import { EnkuCardArtwork, EnkuObservation, enkuBalanceTint, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -1635,7 +1635,7 @@ function Balance({
               {isFlipped && apolloUnlocked && activePanel !== "interest" ? <button className="apollo-check-latest" type="button" onClick={() => setSmsCheckRequest(value => value + 1)} aria-label={t("Check latest BOA SMS from Apollo")}>{t("Check latest")}</button> : <span className="account-currency">{t("ETB")}</span>}
             </div>
 
-            <div className="account-balance-block">
+            <div className="account-balance-block" {...(isEnku ? enkuBalanceTint(currentCard) : {})}>
               <span className="account-balance-caption">{t("Available balance")}</span>
               <div className="account-balance-value-row">
                 <h1 className={isSmsNumberLoading || apolloLocked ? "money-updating" : isEnku && !enkuSnapshot ? "enku-empty-balance" : ""}>
