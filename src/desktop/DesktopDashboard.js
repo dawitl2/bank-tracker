@@ -329,6 +329,43 @@ export default function DesktopDashboard({
 
         </>)}
 
+        {/* Telebirr Card */}
+        {(isEnku || visibleCards.telebirr !== false) && (
+          <div className="desktop-card desktop-card-telebirr" style={{ padding: "28px" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+              <img
+                src="/card3.png"
+                alt="Telebirr Card"
+                className="desktop-card-image-display"
+                style={{ margin: "0 auto 20px" }}
+              />
+              <div style={{ textAlign: "center", width: "100%" }}>
+                <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>Telebirr Balance</div>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
+                  <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
+                    ETB {showTelebirrBalance ? "300.00" : hiddenMask}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => setShowTelebirrBalance(!showTelebirrBalance)}
+                    style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--desktop-dark-muted)", display: "flex", alignItems: "center" }}
+                  >
+                    {showTelebirrBalance ? <FaEyeSlash size={16} /> : <FaEye size={16} />}
+                  </button>
+                </div>
+
+                <div className="desktop-balance-details-row" style={{ display: "block", background: "transparent", border: "none", padding: 0, marginTop: "16px" }}>
+                  <div className="desktop-detail-block" style={{ padding: "16px", border: "1px solid var(--desktop-border)", borderRadius: "10px", background: "var(--desktop-surface)" }}>
+                    <label style={{ display: "block", fontSize: "11px", textTransform: "uppercase", color: "var(--desktop-dark-muted)", marginBottom: "4px" }}>Account Type</label>
+                    <strong style={{ fontSize: "16px", color: "#0284c7", fontWeight: 700 }}>Electronic Money</strong>
+                    <span style={{ display: "block", fontSize: "11px", color: "var(--desktop-dark-muted)", marginTop: "4px" }}>Status: Active</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {!isEnku && visibleCards.apollo !== false && (<>
         {/* Apollo SMS-based Card */}
         <div className="desktop-card" style={{ padding: "28px" }}>
@@ -382,43 +419,6 @@ export default function DesktopDashboard({
           </div>
         </div>
 </>)}
-
-        {/* Telebirr Card */}
-        {(isEnku || visibleCards.telebirr !== false) && (
-          <div className="desktop-card desktop-card-telebirr" style={{ padding: "28px" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
-              <img 
-                src="/card3.png" 
-                alt="Telebirr Card" 
-                className="desktop-card-image-display" 
-                style={{ margin: "0 auto 20px" }}
-              />
-              <div style={{ textAlign: "center", width: "100%" }}>
-                <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>Telebirr Balance</div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
-                  <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
-                    ETB {showTelebirrBalance ? "300.00" : hiddenMask}
-                  </strong>
-                  <button
-                    type="button"
-                    onClick={() => setShowTelebirrBalance(!showTelebirrBalance)}
-                    style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--desktop-dark-muted)", display: "flex", alignItems: "center" }}
-                  >
-                    {showTelebirrBalance ? <FaEyeSlash size={16} /> : <FaEye size={16} />}
-                  </button>
-                </div>
-
-                <div className="desktop-balance-details-row" style={{ display: "block", background: "transparent", border: "none", padding: 0, marginTop: "16px" }}>
-                  <div className="desktop-detail-block" style={{ padding: "16px", border: "1px solid var(--desktop-border)", borderRadius: "10px", background: "var(--desktop-surface)" }}>
-                    <label style={{ display: "block", fontSize: "11px", textTransform: "uppercase", color: "var(--desktop-dark-muted)", marginBottom: "4px" }}>Account Type</label>
-                    <strong style={{ fontSize: "16px", color: "#0284c7", fontWeight: 700 }}>Electronic Money</strong>
-                    <span style={{ display: "block", fontSize: "11px", color: "var(--desktop-dark-muted)", marginTop: "4px" }}>Status: Active</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Split Lists Grid */}

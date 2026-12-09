@@ -1142,8 +1142,8 @@ function Balance({
   }, [currentPath]);
   const allCards = useMemo(() => [
     { id: "primary", image: "/card.png", title: "Primary account", alt: "Main bank card" },
-    { id: "apollo", image: "/card2.png", title: "Apollo account", alt: "Apollo bank card" },
-    { id: "telebirr", image: "/card3.png", title: "Telebirr account", alt: "Telebirr card" }
+    { id: "telebirr", image: "/card3.png", title: "Telebirr account", alt: "Telebirr card" },
+    { id: "apollo", image: "/card2.png", title: "Apollo account", alt: "Apollo bank card" }
   ], []);
 
   const effectiveCards = useMemo(() => {

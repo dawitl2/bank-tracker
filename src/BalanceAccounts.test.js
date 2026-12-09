@@ -43,7 +43,8 @@ test("mobile lands on Balance and switches from Dawit to Enku's two cards", asyn
   const dawit = accountMenu().getByRole("button", { name: "Dawit" });
   expect(dawit).toHaveAttribute("aria-expanded", "false");
   expect(accountMenu().queryByRole("button", { name: "Enku Atnafu" })).not.toBeInTheDocument();
-  expect(screen.getByAltText("Apollo bank card")).toBeInTheDocument();
+  const cards = screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Apollo bank card)$/ });
+  expect(cards.map(card => card.alt)).toEqual(["Main bank card", "Telebirr card", "Apollo bank card"]);
 
   fireEvent.click(dawit);
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
@@ -102,5 +103,6 @@ test("desktop puts signed-in Enku first and shows both mock balances", async () 
 
   fireEvent.click(enku);
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
-  expect(screen.getByText("Live Bank State (Apollo)")).toBeInTheDocument();
+  const cards = screen.getAllByRole("img", { name: /^(Bank Card Front|Telebirr Card|Bank Card Back)$/ });
+  expect(cards.map(card => card.alt)).toEqual(["Bank Card Front", "Telebirr Card", "Bank Card Back"]);
 });
