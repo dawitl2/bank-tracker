@@ -3,8 +3,6 @@ import { FiChevronDown } from "react-icons/fi";
 import { ProfilePhoto } from "./AccountSettings";
 import { useLanguage } from "./Language";
 
-export const ENKU_BALANCE = "300.00";
-
 const names = { dawit: "Dawit", enku: "Enku Atnafu" };
 
 export function BalanceAccountSwitcher({ owner, onChange }) {

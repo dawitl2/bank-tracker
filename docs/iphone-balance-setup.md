@@ -1,13 +1,29 @@
-# Bank Track 1.3.5.1 · Bank of Abyssinia on iPhone
+# Bank Track 1.3.6.2 · iPhone balance delivery to the web
 
-This setup supports Bank of Abyssinia debit notices in ETB. The iPhone extracts the **available balance**, keeps the SMS and receipt URL on the device, and sends a normalized snapshot. The app version in [Bank Track Settings](https://bank-tracker-three.vercel.app) is **1.3.5.1**.
+An iPhone Shortcut can send available-balance snapshots to Bank Track. In the web app, sign in as Enku and open **Balance**. His cards appear in this order: Bank of Abyssinia, Dashen, CBE, Abay, and Telebirr. Each shows the latest stored ETB balance and when it was observed, or **No balance yet**. The page checks on open, about five seconds after each request finishes while visible, and when it becomes visible again or the connection returns. The timestamp is shown in the browser's local time.
 
-## Before you build the shortcuts
+## First pass and prerequisites
 
-- The API base URL is <code>https://bank-backend-anhp.onrender.com</code>. Open [the balance read URL](https://bank-backend-anhp.onrender.com/balances/latest) in Safari. A <code>401</code> with <code>{"error":"unauthorized"}</code> means the route is reachable and requires a token. A <code>404</code> or <code>503</code> means the server still needs activation.
-- Get separate write and read tokens for the same Bank Track owner from the operator. The shortcuts below prompt for them. Paste the hex token itself and let the shortcut add <code>Bearer</code> in the HTTP header.
-- The recipient name inside <code>Dear …</code> is irrelevant to delivery and can change. For automatic triggering, look at the **From** identity at the top of the actual conversation in Messages. Use the supplied Ethiopian number only if it is that sender. In that case save it in international <code>+251…</code> form and select its contact. If the number is your own number, use the actual sender instead. If iOS can't select the bank's sender ID, keep the manual paste workflow.
-- Build and run the shortcuts manually first. The first test uses the [synthetic sample](https://bank-tracker-three.vercel.app/mock-balance-messages.json). Its links are examples. Copy the text without opening them. **Match Text** is case-sensitive.
+- Dashen, CBE, and Abay are provisional. Edit the display names and artwork in [src/enkuBanks.json](../src/enkuBanks.json). Set an `image` path for final artwork or use the colored placeholder. Adding an institution also requires adding its stable identifier to the API validation and database allowlist.
+- The existing Bank of Abyssinia sender and locked-phone test can continue using their original write token, request shape, and endpoint. Leave the installed automation in place for this release. In a synthetic run, use an isolated test owner and test endpoint.
+- Use [Bank Track on the web](https://bank-tracker-three.vercel.app/) to check Enku’s balances. Selecting Enku in the account picker while signed in as someone else only shows the card layout. The database checks the signed-in Enku session before returning an amount.
+- We still need redacted examples and verified sender identities for the final institutions. Include debit, deposit, hold, release, posted debit, reversal if available, and messages without an explicit available balance. Keep message structure and field labels and replace names, account identifiers, receipt references, links, and actual amounts. Provide a final institution list and approved card images.
+
+## Snapshot contract
+
+Submit `POST /balances` over HTTPS with the owner's write bearer token and `Content-Type: application/json`. Send exactly these fields.
+
+| Field | Value |
+|---|---|
+| `bank` | `bank_of_abyssinia`, `dashen`, `cbe`, `abay`, or `telebirr` |
+| `currency` | `ETB` |
+| `amount_minor` | Explicit available balance as an integer in cents, from 0 to 99,999,999,999. Zero is valid. |
+| `observed_at` | When the balance was observed, as an ISO 8601 timestamp with a timezone |
+| `submission_id` | A stable opaque ID for that observation. Preserve the ID and timestamp on retry. |
+
+The Shortcut parses locally. Send only the explicit, trustworthy available balance. If a message has multiple ambiguous values, no available balance, or no trustworthy observation time, stop without sending. A hold, release, or posted debit can each contribute a snapshot only when it states the available balance. Bank Track replaces the displayed amount from the latest observation. It never applies the transaction amount to a previous balance. Older observations are accepted for idempotency and leave the latest value in place. Exact retries return `200 duplicate`, differing payloads with the same owner and ID return `409 submission_conflict`, and new submissions return `201 accepted`. A legacy owner token can still write Bank of Abyssinia. The other four identifiers require the owner UUID linked to enabled profile `enku`.
+
+Keep the original SMS, sender and recipient identities, account details, transaction amounts, and receipt references on the phone. The existing separately scoped `GET /balances/latest` route still returns only Bank of Abyssinia to its original read-token holders. The web reads through the authenticated profile session. It stores no Shortcut token.
 
 ## Copyable sample SMS
 
@@ -33,7 +49,7 @@ In **Shortcuts → Shortcuts**, tap **+**, tap the name, and select **Rename**. 
 
 4. Add **If → Matches does not have any value**, then **Show Alert** with **Unsupported Bank of Abyssinia debit message**, followed by **Stop This Shortcut**. After **End If**, add **Get Group from Matched Text → Group 1**. Use **Replace Text** with **Regular Expression** on, replace <code>[,.]</code> with nothing, then **Get Numbers from Input** and **Get Item from List → First Item**. Set variable <code>MinorAmount</code> to that Number.
 5. Add another **Get Group from Matched Text → Group 2** using the original **Matches**. Add **Text** with <code>bank_of_abyssinia:</code> immediately followed by the group variable. Add **Generate Hash** with **SHA-256** on that text. Set variable <code>SubmissionId</code> to the hash. Use the original reference only as hash input on the iPhone.
-6. Add **Current Date**, then **Format Date** set to **Custom** with <code>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</code>. Set variable <code>ObservedAt</code> to that result. If your Messages automation exposes a received date, use that date in **Format Date**. Otherwise the first run time is the observation time.
+6. Add **Current Date**, then **Format Date** set to **Custom** with <code>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</code>. Set variable <code>ObservedAt</code> to that result. If your Messages automation exposes a received date, use that date in **Format Date**. Use the first run time for the synthetic manual test or a fresh message processed immediately. An older message without a trustworthy observation time is not eligible for a live update.
 7. Add **Dictionary** with the fields below, then **Set Variable** <code>Submission</code> to the Dictionary. Use **Get Text from Input** on <code>Submission</code>, **Set Name** to <code>pending.json</code>, and **Save File** to **On My iPhone → Bank Track** with **Ask Where to Save** off and **Overwrite If File Exists** on.
 
    | Key | Type | Value |
@@ -48,36 +64,20 @@ In **Shortcuts → Shortcuts**, tap **+**, tap the name, and select **Rename**. 
 9. After **End Menu**, add five **Get Dictionary Value** actions on <code>Submission</code>, one per key. Add **Ask for Input**, type **Text**, with prompt **Enter Bank Track write token**. Add **URL** with <code>https://bank-backend-anhp.onrender.com/balances</code>, then **Get Contents of URL → Show More → Method: POST**. Add headers <code>Authorization: Bearer [Provided Input]</code> and <code>Content-Type: application/json</code>. Set **Request Body → JSON**. Add the five keys from the table with the corresponding dictionary values and types. Set <code>amount_minor</code> to **Number**.
 10. Add **Get Dictionary from Input**, then **Get Dictionary Value** for <code>status</code>. Use **Show Result** to show the status. The first send returns <code>accepted</code>. An exact retry returns <code>duplicate</code>. iOS may show HTTP failures directly. If the network fails, run **Retry last submission**. If a message was already accepted, pasting it again as a new observation can return <code>409</code> because its reference hash stays the same.
 
-## Build Bank Track – Show Abyssinia Balance
+## Configure the multi-bank Shortcut later
 
-1. Add **Ask for Input** (Text) with prompt **Enter Bank Track read token**, then **URL** with <code>https://bank-backend-anhp.onrender.com/balances/latest</code>. Add **Get Contents of URL** set to **GET**, header <code>Authorization: Bearer [Provided Input]</code>, with no body.
-2. Add **Get Dictionary from Input** and **Get Dictionary Value** for <code>balances</code>. If empty, show **No Bank of Abyssinia balance yet** and stop. If the response contains an <code>error</code>, show **Could not read Bank Track balance** and stop.
-3. Add **Get Item from List → First Item**. From that dictionary, read <code>amount_minor</code> and <code>observed_at</code>. **Calculate** the amount divided by **100**. Use **Format Number** with **2** decimals. In **Show Result**, display <code>Bank of Abyssinia · ETB [formatted amount]</code> followed by the observation time. ETB 0.00 is a valid balance.
-4. Optional tap-to-view Home Screen shortcut. Touch and hold the Home Screen, tap **Edit → Add Widget → Shortcuts**, add the small widget, then long-press it and choose **Edit Widget → Shortcut → Bank Track – Show Abyssinia Balance**.
-
-## Run the test and optionally enable Messages automation
-
-1. Run **Send Abyssinia Balance → Paste SMS** with the synthetic message. Check **accepted**, then run **Show Abyssinia Balance** and check **ETB 19,876.54**. Run **Send Abyssinia Balance → Retry last submission** and check **duplicate**. You can then manually paste a real received Bank of Abyssinia debit message. The raw text remains on the phone.
-2. For automation, duplicate the sender shortcut. In the copy, remove the **Choose from Menu** wrapper, its **Retry last submission** branch, and the **Ask for Input** for the SMS while retaining the **Paste SMS** actions. Set **Match Text** to use the **Shortcut Input**, selecting the message body when Shortcuts offers that field. Keep the validation and normalized JSON fields. Keep the write-token prompt for the first automation run.
-3. In **Shortcuts → Automation → + → Message**, select the verified **Sender** and set **Message Contains** to <code>Available Balance:</code>. Choose **Run After Confirmation** initially. Add **Run Shortcut** using your automation copy and pass the received **Shortcut Input**. On the first run, check that it receives the body and matches the supported format. If the iPhone doesn't offer the message body or verified sender, use the manual paste shortcut instead.
-4. For unattended operation only after the prompted test works, keep the write token in a text file on **On My iPhone → Bank Track**. Replace the token prompt in the automation copy with **Get File from Folder** for that file, **Get Text from Input**, and use its result in the Authorization header. Leave the file out of iCloud and shortcut exports. Choose **Run Immediately** if your iOS version offers it, and verify the behavior with your screen locked using a new legitimate message. The manual **Retry last submission** remains available if delivery fails.
-5. To remove access, delete the automation and shortcuts, remove the widget, delete the token file and <code>pending.json</code> from Files, and have the operator revoke the token digests.
+1. Duplicate the existing working sender for an isolated test. Verify each bank's actual Messages sender against the redacted samples and implement one local parser per supported format. Leave unknown or ambiguous messages unsent.
+2. Use the explicitly labeled available balance, the message's observation time, and a stable local ID namespaced by bank and observation. Keep a pending normalized snapshot with its original timestamp and ID until it is accepted or recognized as an exact retry. Keep any token or pending file out of iCloud and exports.
+3. Start with manual runs using synthetic inputs. In the test environment, send one snapshot per bank and verify the corresponding card and timestamp on the web. Send a duplicate, send an older value, and run a hold, release, and posted debit sequence. Confirm that a transaction-only message sends nothing, a second owner's token cannot populate Enku's cards, and selecting Enku while signed in as someone else reveals no amounts.
+4. When sender identities and formats are confirmed, test a copy with the Messages trigger using **Run After Confirmation** if available. After the prompted run works, verify **Run Immediately** with a controlled test send and the screen locked. Keep the current Bank of Abyssinia locked-phone path as a regression case. If iOS does not expose the sender or message body, use the manual path. No automation changes are needed for this first pass.
 
 [Apple communication triggers](https://support.apple.com/guide/shortcuts/apdd711f9dff/ios)
 
-## API and activation
+## Activate the backend
 
-| Request | Authentication and behavior |
-|---|---|
-| <code>POST /balances</code> | Write bearer token. JSON with the five fields listed above. Accepts only <code>bank_of_abyssinia</code> and <code>ETB</code>. Returns <code>201</code> for new submissions, <code>200</code> for an exact retry, or <code>409</code> for a changed submission using an existing ID. |
-| <code>GET /balances/latest</code> | Read bearer token. Returns <code>{"balances":[]}</code> until there is a snapshot. Then returns one row with the bank, currency, minor-unit amount, and observation timestamp. |
+1. Verify the existing Bank Track Supabase project has the profile schema and the two balance migrations. For a fresh test database, apply [app_profiles.sql](../backend/sql/app_profiles.sql), [20261207163142_mock_balances.sql](../backend/sql/20261207163142_mock_balances.sql), and [20261207174201_bank_of_abyssinia_balances.sql](../backend/sql/20261207174201_bank_of_abyssinia_balances.sql) in that order. Then apply [20261209144640_enku_bank_balances.sql](../backend/sql/20261209144640_enku_bank_balances.sql) as the database owner. This migration does not create a profile or issue a credential.
+2. Link the verified Enku-only owner UUID in `bank_profiles.enku_balance_owner (username, owner_id)` with username `enku`. Reuse a UUID only after verifying ownership and the access held by its existing tokens. For a new test owner, provision a dedicated random UUID and a write token of 32 random bytes encoded as 64 lowercase hex characters. Store only the token's SHA-256 digest in `public.mock_balance_credentials` with scope `write`. Provision a separate read token only if the existing Bank of Abyssinia verification path needs it. Revoke tokens by setting `revoked_at` on the corresponding digest. Share any token privately.
+3. Keep the existing Render `backend/server.js` service and `main` deploy branch. Point the receiver and the web profile RPC at the same database. After the SQL upgrade, deploy the updated receiver with `ENABLE_MOCK_BALANCE_ROUTES=1`, `MOCK_BALANCE_ALLOW_BANK_TRACK_DATABASE=1`, `MOCK_BALANCE_PROJECT_REF`, and `MOCK_BALANCE_SUPABASE_URL` as appropriate for the intended environment. Keep the existing server-side `SUPABASE_SERVICE_ROLE_KEY` or explicitly configured `MOCK_BALANCE_SUPABASE_SERVICE_KEY`. Deploy the web app from `main` and verify in an isolated environment before sending family data.
+4. Check that an unauthenticated GET to `/balances/latest` returns `401` and that the original Bank of Abyssinia sender still works. After linking the test UUID, sign in to the synthetic Enku profile on the web and verify snapshots with the page open. Record submission-to-display latency and environment. Poll timing can vary with network latency, browser scheduling, and whether the page is visible.
 
-Missing, revoked, and unknown tokens return <code>401</code>. Wrong-scope tokens return <code>403</code>. The payload excludes the SMS, the sender and recipient identities, the masked account number, the debit amount, and the raw receipt reference.
-
-For the existing Render service, apply <code>backend/sql/20261207163142_mock_balances.sql</code> if the original balance schema is absent, then apply <code>backend/sql/20261207174201_bank_of_abyssinia_balances.sql</code>. The upgrade preserves older demo rows and excludes them from the receiver. It does not change ledger or BOA SMS tables.
-
-Provision two independent random 32-byte tokens encoded as 64 lowercase hex characters. Insert only the SHA-256 digests of the token text into <code>public.mock_balance_credentials (token_digest, owner_id, scope)</code>, using the same dedicated UUID with <code>read</code> and <code>write</code> scopes. Revoke by setting <code>revoked_at = now()</code> on the old digest. Share tokens privately.
-
-Keep the existing Render <code>backend/server.js</code> service and <code>main</code> deploy branch. After migrating the intended Bank Track database, set <code>ENABLE_MOCK_BALANCE_ROUTES=1</code>, <code>MOCK_BALANCE_ALLOW_BANK_TRACK_DATABASE=1</code>, and the matching <code>MOCK_BALANCE_PROJECT_REF</code> and <code>MOCK_BALANCE_SUPABASE_URL</code>. The router uses the protected <code>SUPABASE_SERVICE_ROLE_KEY</code> if present, or <code>MOCK_BALANCE_SUPABASE_SERVICE_KEY</code> when explicitly configured. Render must terminate HTTPS at its trusted proxy. Verify the status codes above and use a dedicated test owner to check the synthetic message through both routes before sharing the live setup.
-
-For local verification, run <code>node --test backend/balanceRoutes.test.js</code> after installing backend dependencies. The tests run both migrations in disposable Postgres and use synthetic data.
+The migration and normalized flow can be exercised with `node --test backend/balanceRoutes.test.js` after installing backend dependencies. Run `npm test -- --watchAll=false --runInBand src/BalanceAccounts.test.js src/ProfileSession.test.js` for the web entry point, profile binding, and observed refresh timing with synthetic data.

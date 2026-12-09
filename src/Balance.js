@@ -35,7 +35,7 @@ import {
 import Construction3D from "./Construction3D";
 import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
-import { ENKU_BALANCE } from "./BalanceAccounts";
+import { EnkuCardArtwork, EnkuObservation, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -1123,7 +1123,8 @@ function Balance({
   visibleCards = { primary: true, apollo: true, telebirr: true },
   isEnku = false
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { balances: enkuBalances, unavailable: enkuUnavailable } = useEnkuBalances(isEnku);
   const [activePanel, setActivePanel] = useState("summary");
   const [smsCheckRequest, setSmsCheckRequest] = useState(0);
 
@@ -1147,7 +1148,8 @@ function Balance({
   ], []);
 
   const effectiveCards = useMemo(() => {
-    const list = allCards.filter(card => isEnku ? card.id !== "apollo" : visibleCards?.[card.id] !== false);
+    if (isEnku) return enkuCards;
+    const list = allCards.filter(card => visibleCards?.[card.id] !== false);
     return list.length > 0 ? list : [allCards[0]];
   }, [allCards, isEnku, visibleCards]);
 
@@ -1155,6 +1157,7 @@ function Balance({
   const currentCard = effectiveCards[activeCardIndex] || effectiveCards[0];
   const isApollo = currentCard.id === "apollo";
   const isTelebirr = currentCard.id === "telebirr";
+  const enkuSnapshot = enkuBalances[currentCard.bank];
 
   useEffect(() => {
     if (isApollo && (activePanel === "people" || activePanel === "construction")) {
@@ -1489,8 +1492,10 @@ function Balance({
   const hiddenSkeleton = <span className="money-skeleton" aria-label={t("Hidden value")}></span>;
   const isSmsNumberLoading = isFlipped && (boaSmsLoading || !boaSmsState);
   const apolloLocked = isFlipped && !apolloUnlocked;
-  const displayedBalance = isEnku || isTelebirr
-    ? ENKU_BALANCE
+  const displayedBalance = isEnku
+    ? enkuSnapshot ? formatEnkuAmount(enkuSnapshot, language) : t("No balance yet")
+    : isTelebirr
+    ? "300.00"
     : isFlipped
     ? formatSmsMoney(boaSmsState?.current_balance)
     : money(balance);
@@ -1610,7 +1615,9 @@ function Balance({
                 }
               }}
             >
-              <img src={card.image} className="card" alt={t(card.alt)} />
+              {isEnku ? <EnkuCardArtwork card={card} className="card" /> : (
+                <img src={card.image} className="card" alt={t(card.alt)} />
+              )}
             </div>
           ))}
         </div>
@@ -1621,7 +1628,7 @@ function Balance({
               <div className="account-identity">
                 <span className="account-identity-mark" aria-hidden="true" />
                 <div>
-                  <span>{t(isTelebirr ? "Telebirr account" : isApollo ? "Apollo account" : "Primary account")}</span>
+                  <span>{t(isEnku ? currentCard.title : isTelebirr ? "Telebirr account" : isApollo ? "Apollo account" : "Primary account")}</span>
                   <strong>{t("Balance")}</strong>
                 </div>
               </div>
@@ -1631,10 +1638,10 @@ function Balance({
             <div className="account-balance-block">
               <span className="account-balance-caption">{t("Available balance")}</span>
               <div className="account-balance-value-row">
-                <h1 className={isSmsNumberLoading || apolloLocked ? "money-updating" : ""}>
-                  {t(apolloLocked ? hiddenCardMoney : isSmsNumberLoading ? "..." : showBalance ? displayedBalance : hiddenCardMoney)}
+                <h1 className={isSmsNumberLoading || apolloLocked ? "money-updating" : isEnku && !enkuSnapshot ? "enku-empty-balance" : ""}>
+                  {t(apolloLocked ? hiddenCardMoney : isSmsNumberLoading ? "..." : showBalance || (isEnku && !enkuSnapshot) ? displayedBalance : hiddenCardMoney)}
                 </h1>
-                <button
+                {(!isEnku || enkuSnapshot) && <button
                   className="balance-visibility-btn"
                   onClick={apolloLocked ? undefined : requestVisibility}
                   type="button"
@@ -1642,15 +1649,15 @@ function Balance({
                   style={apolloLocked ? { opacity: 0, pointerEvents: "none" } : {}}
                 >
                   {showBalance ? <FaEye /> : <FaEyeSlash />}
-                </button>
+                </button>}
               </div>
-              {isFlipped ? <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance} loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} /> : isTelebirr ? (
+              {isEnku ? <EnkuObservation snapshot={enkuSnapshot} unavailable={enkuUnavailable} /> : isFlipped ? <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance} loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} /> : isTelebirr ? (
                 <div className="account-activity-row">
                   <span>{t("Account status")}</span>
                   <strong>{t("Active")}</strong>
                   <time>{t("Electronic money")}</time>
                 </div>
-              ) : !isEnku && (
+              ) : (
                 <div className="account-activity-row">
                   <span>{t(balanceMeta.label)}</span>
                   <strong>{balanceMeta.amount}</strong>

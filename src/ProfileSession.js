@@ -136,6 +136,12 @@ export function ProfileProvider({ children }) {
       await revokePending();
     }
   };
+  const readEnkuBalances = useCallback(async () => {
+    const previousToken = token.current;
+    if (!previousToken) return null;
+    const data = await rpc("app_enku_balances", { p_token: previousToken });
+    return previousToken === token.current ? data : null;
+  }, []);
   const updateProfile = async details => {
     const previousToken = token.current;
     const data = await rpc("app_profile_update", { p_token: previousToken, p_name: details.name, p_email: details.email, p_avatar: details.avatar });
@@ -146,5 +152,5 @@ export function ProfileProvider({ children }) {
     if (!install(data)) throw new Error("Sign in again to edit your profile.");
     setChecking(false);
   };
-  return <ProfileContext.Provider value={{ profile, checking, remembered, signIn, signOut, updateProfile }}>{children}</ProfileContext.Provider>;
+  return <ProfileContext.Provider value={{ profile, checking, remembered, signIn, signOut, updateProfile, readEnkuBalances }}>{children}</ProfileContext.Provider>;
 }

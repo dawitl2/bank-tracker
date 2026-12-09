@@ -1,0 +1,7 @@
+[
+  { "id": "primary", "bank": "bank_of_abyssinia", "name": "Bank of Abyssinia", "image": "/card.png" },
+  { "id": "dashen", "bank": "dashen", "name": "Dashen", "accent": "#264d53" },
+  { "id": "cbe", "bank": "cbe", "name": "CBE", "accent": "#624b67" },
+  { "id": "abay", "bank": "abay", "name": "Abay", "accent": "#345778" },
+  { "id": "telebirr", "bank": "telebirr", "name": "Telebirr", "image": "/card3.png" }
+]

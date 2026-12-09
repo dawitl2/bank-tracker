@@ -1,0 +1,81 @@
+.enku-card-artwork {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  aspect-ratio: 1.586;
+  border: 1px solid #ffffff30;
+  background: radial-gradient(ellipse at top right, #ffffff33, transparent 62%), var(--enku-card-accent, #345778);
+  color: #fff;
+  padding: 16px 22px;
+  font-size: clamp(20px, 5vw, 30px);
+  font-weight: 750;
+}
+
+.balance-card-slide .enku-card-artwork.card {
+  display: flex;
+}
+
+.enku-desktop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  padding: 28px;
+}
+
+.enku-desktop-card .desktop-card-image-display {
+  margin-bottom: 12px;
+}
+
+.enku-desktop-card-caption,
+.enku-observation {
+  color: var(--desktop-dark-muted, #74796e);
+  font-size: 12px;
+}
+
+.enku-desktop-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.enku-desktop-value button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--desktop-dark-muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.enku-observation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  padding-top: 4px;
+}
+
+.enku-desktop-card .enku-observation {
+  justify-content: center;
+}
+
+.enku-observation small {
+  flex-basis: 100%;
+}
+
+.balance-account-value-row h1.enku-empty-balance {
+  font-size: clamp(19px, 5vw, 26px);
+}
+
+[data-app-theme="dark"] .enku-observation {
+  color: var(--app-header-muted);
+}

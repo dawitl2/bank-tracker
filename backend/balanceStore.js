@@ -1,4 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
+const { BALANCE_BANK } = require("./balanceRoutes");
+
+const submitBalanceFunction = (bank) => bank === BALANCE_BANK ? "submit_mock_balance" : "submit_enku_bank_balance";
 
 function createBalanceStore(db) {
   function requireData({ data, error }) {
@@ -12,7 +15,7 @@ function createBalanceStore(db) {
       return credential;
     },
     async submit(ownerId, snapshot) {
-      const result = requireData(await db.rpc("submit_mock_balance", {
+      const result = requireData(await db.rpc(submitBalanceFunction(snapshot.bank), {
         p_owner: ownerId,
         p_bank: snapshot.bank,
         p_currency: snapshot.currency,
@@ -20,7 +23,7 @@ function createBalanceStore(db) {
         p_observed_at: snapshot.observed_at,
         p_submission_id: snapshot.submission_id,
       }));
-      if (!["accepted", "duplicate", "conflict"].includes(result)) {
+      if (!["accepted", "duplicate", "conflict", "unsupported_bank"].includes(result)) {
         throw new Error("Unknown balance submission result");
       }
       return result;
@@ -48,4 +51,4 @@ function createMockBalanceStore(env = process.env) {
   return createBalanceStore(db);
 }
 
-module.exports = { createBalanceStore, createMockBalanceStore };
+module.exports = { createBalanceStore, createMockBalanceStore, submitBalanceFunction };

@@ -83,6 +83,10 @@ test("the account form reveals and conceals Enku's password and restores his res
   await waitFor(() => expect(reopened.result.current.profile).toEqual(restricted.profile));
   expect(profileAccess(reopened.result.current.profile, "apollo_access")).toBe(false);
   expect(profileAccess(reopened.result.current.profile, "interest_access")).toBe(false);
+  global.fetch.mockResolvedValueOnce(response({ balances: [] }));
+  await expect(reopened.result.current.readEnkuBalances()).resolves.toEqual({ balances: [] });
+  expect(global.fetch).toHaveBeenLastCalledWith(expect.stringContaining("app_enku_balances"),
+    expect.objectContaining({ body: JSON.stringify({ p_token: token }) }));
 });
 
 test("an older session-storage token is moved to persistent device storage", async () => {

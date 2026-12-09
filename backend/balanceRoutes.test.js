@@ -210,6 +210,89 @@ test("Express and disposable Postgres isolate owners, apply retries and preserve
   assert.deepEqual((await db.query("select * from public.transactions")).rows, [{ note: "ledger canary" }]);
 });
 
+test("Enku's web session reads only linked snapshots across banks while the legacy read stays Abyssinia-only", async (t) => {
+  const db = await openDisposablePostgres();
+  t.after(() => db.close());
+  const sql = (file) => readFileSync(path.join(__dirname, "sql", file), "utf8");
+  await db.exec(sql("app_profiles.sql"));
+  await db.query(
+    "insert into bank_profiles.accounts (username, display_name, password_hash) values ('enku', 'Synthetic owner', extensions.crypt($1, extensions.gen_salt('bf', 4)))",
+    ["synthetic-password"]);
+  const dawitSession = "a".repeat(64);
+  const enkuSession = "b".repeat(64);
+  const expired = "c".repeat(64);
+  for (const [session, user, expiry] of [
+    [dawitSession, "dawit", "infinity"], [enkuSession, "enku", "infinity"], [expired, "enku", "2000-01-01T00:00:00Z"]
+  ]) {
+    await db.query("insert into bank_profiles.sessions (token_hash, username, expires_at) values ($1, $2, $3)",
+      [digest(session), user, expiry]);
+  }
+  await db.exec(sql("20261209144640_enku_bank_balances.sql"));
+  for (const [token, id, scope, revokedAt] of credentials) {
+    await db.query("insert into public.mock_balance_credentials values ($1, $2, $3, $4)",
+      [digest(token), id, scope, revokedAt]);
+  }
+
+  const useRole = async (role, action) => {
+    await db.exec(`set role ${role}`);
+    try { return await action(); } finally { await db.exec("reset role"); }
+  };
+  const webRead = (token) => useRole("anon", async () =>
+    (await db.query("select public.app_enku_balances($1) as result", [token])).rows[0].result);
+  const api = await start(t, createDisposableBalanceStore(db));
+  const send = (token, snapshot) => useRole("service_role", () => api.post(token, snapshot));
+  const legacyRead = (token) => useRole("service_role", () => api.get(token));
+
+  assert.deepEqual(await webRead(enkuSession), { balances: [] });
+  const dashen = { ...abyssinia, bank: "dashen", submission_id: "dashen-test" };
+  assert.equal((await send(write, dashen)).status, 403);
+  await db.query("insert into bank_profiles.enku_balance_owner values ('enku', $1)", [owner]);
+  await useRole("anon", async () => {
+    await assert.rejects(db.query("select * from bank_profiles.enku_balance_owner"), { code: "42501" });
+    await assert.rejects(db.query("select public.submit_enku_bank_balance(null,null,null,null,null,null)"), { code: "42501" });
+  });
+  assert.equal(await webRead(dawitSession), null);
+  assert.equal(await webRead(expired), null);
+  assert.equal(await webRead(read), null);
+  assert.equal(await webRead("invalid-session"), null);
+  assert.equal((await send(otherWrite, dashen)).status, 403);
+  assert.equal((await send(read, dashen)).status, 403);
+  assert.equal((await send(write, { ...dashen, owner_id: other })).status, 400);
+
+  assert.equal((await send(otherWrite, { ...abyssinia, amount_minor: 1 })).status, 201);
+  assert.deepEqual(await webRead(enkuSession), { balances: [] });
+  assert.equal((await send(write, abyssinia)).status, 201);
+
+  const hold = { ...dashen, amount_minor: 9200, observed_at: "2026-12-07T14:57:00.000Z", submission_id: "dashen-hold" };
+  const release = { ...hold, amount_minor: 10000, observed_at: "2026-12-07T14:58:00.000Z", submission_id: "dashen-release" };
+  const posted = { ...hold, amount_minor: 9200, observed_at: "2026-12-07T14:59:00.000Z", submission_id: "dashen-post" };
+  const latestFor = async (bank) => (await webRead(enkuSession)).balances.find(row => row.bank === bank);
+  assert.equal((await send(write, hold)).status, 201);
+  assert.equal((await latestFor("dashen")).amount_minor, 9200);
+  assert.equal((await send(write, release)).status, 201);
+  assert.equal((await latestFor("dashen")).amount_minor, 10000);
+  const { amount_minor: _missing, ...withoutBalance } = posted;
+  assert.equal((await send(write, { ...withoutBalance, transaction_amount_minor: 800 })).status, 400);
+  assert.equal((await latestFor("dashen")).amount_minor, 10000);
+  assert.equal((await send(write, posted)).status, 201);
+  assert.deepEqual(await send(write, posted), { status: 200, body: { status: "duplicate" } });
+  assert.equal((await send(write, { ...posted, amount_minor: 8400 })).status, 409);
+  assert.equal((await send(write, { ...release, submission_id: "dashen-older-observation" })).status, 201);
+  assert.equal((await latestFor("dashen")).amount_minor, 9200);
+  assert.equal(Date.parse((await latestFor("dashen")).observed_at), Date.parse(posted.observed_at));
+
+  for (const bank of ["cbe", "abay", "telebirr"]) {
+    assert.equal((await send(write, { ...abyssinia, bank, amount_minor: 0, submission_id: bank + "-zero" })).status, 201);
+  }
+  assert.equal((await webRead(enkuSession)).balances.length, 5);
+  assert.equal((await latestFor("telebirr")).amount_minor, 0);
+  assert.deepEqual((await legacyRead(read)).body, { balances: [responseSnapshot(abyssinia)] });
+  assert.deepEqual((await legacyRead(otherRead)).body, { balances: [responseSnapshot({ ...abyssinia, amount_minor: 1 })] });
+
+  await useRole("anon", () => db.query("select public.app_profile_sign_out($1)", [enkuSession]));
+  assert.equal(await webRead(enkuSession), null);
+});
+
 test("the guide and public fixture agree on the Bank of Abyssinia debit SMS pattern", () => {
   const guide = readFileSync(path.join(__dirname, "../docs/iphone-balance-setup.md"), "utf8");
   assert.equal(fixtures.length, 1);

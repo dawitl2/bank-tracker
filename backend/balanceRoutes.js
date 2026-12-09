@@ -2,6 +2,7 @@ const { createHash } = require("node:crypto");
 const express = require("express");
 
 const BALANCE_BANK = "bank_of_abyssinia";
+const SUPPORTED_BANKS = new Set([BALANCE_BANK, "dashen", "cbe", "abay", "telebirr"]);
 const SNAPSHOT_FIELDS = ["bank", "currency", "amount_minor", "observed_at", "submission_id"];
 const ISO_TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 const MAX_FUTURE_MS = 5 * 60 * 1000;
@@ -14,7 +15,7 @@ function normalizeSnapshot(body, now) {
   }
 
   const { bank, currency, amount_minor, observed_at, submission_id } = body;
-  if (bank !== BALANCE_BANK || currency !== "ETB" ||
+  if (!SUPPORTED_BANKS.has(bank) || currency !== "ETB" ||
       !Number.isSafeInteger(amount_minor) || amount_minor < 0 || amount_minor > MAX_AMOUNT_MINOR ||
       typeof submission_id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(?![\s\S])/.test(submission_id) ||
       typeof observed_at !== "string") {
@@ -78,6 +79,7 @@ function createBalanceRouter(store, { now = Date.now, requireHttps = false, requ
     const snapshot = normalizeSnapshot(req.body, now());
     if (!snapshot) return res.status(400).json({ error: "invalid_snapshot" });
     const result = await store.submit(req.balanceOwnerId, snapshot);
+    if (result === "unsupported_bank") return res.status(403).json({ error: "unsupported_bank" });
     if (result === "conflict") return res.status(409).json({ error: "submission_conflict" });
     res.status(result === "accepted" ? 201 : 200).json({ status: result });
   });
@@ -98,4 +100,4 @@ function createBalanceRouter(store, { now = Date.now, requireHttps = false, requ
   return router;
 }
 
-module.exports = { createBalanceRouter };
+module.exports = { createBalanceRouter, BALANCE_BANK };

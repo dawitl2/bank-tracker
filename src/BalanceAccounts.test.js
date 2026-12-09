@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "./App";
 import { ProfilePhoto } from "./AccountSettings";
 import { useProfile } from "./ProfileSession";
@@ -32,8 +32,10 @@ test("Yiss has a profile photo without a signed-in profile", () => {
   expect(screen.getByAltText("Profile photo")).toHaveAttribute("src", "/profiles/yiss.jpg");
 });
 
-test("mobile lands on Balance and switches from Dawit to Enku's two cards", async () => {
+test("mobile shows Dawit's original cards and previews Enku's five cards without a private read", async () => {
   window.innerWidth = 390;
+  const readEnkuBalances = jest.fn();
+  useProfile.mockReturnValue({ profile: { username: "dawit" }, checking: false, readEnkuBalances });
   await act(async () => render(<App />));
 
   expect(screen.getByRole("button", { name: "Balance" })).toHaveAttribute("aria-current", "page");
@@ -50,8 +52,11 @@ test("mobile lands on Balance and switches from Dawit to Enku's two cards", asyn
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
   const enku = accountMenu().getByRole("button", { name: "Enku Atnafu" });
   expect(enku).toHaveAttribute("aria-expanded", "false");
-  expect(screen.getByText("300.00")).toBeInTheDocument();
-  expect(screen.getByAltText("Telebirr card")).toBeInTheDocument();
+  expect(screen.getByText("No balance yet")).toBeInTheDocument();
+  const enkuCards = screen.getAllByRole("img", { name: /^(Bank of Abyssinia|Dashen|CBE|Abay|Telebirr) card$/ });
+  expect(enkuCards.map(card => card.getAttribute("alt") || card.getAttribute("aria-label")))
+    .toEqual(["Bank of Abyssinia card", "Dashen card", "CBE card", "Abay card", "Telebirr card"]);
+  expect(readEnkuBalances).not.toHaveBeenCalled();
   expect(screen.queryByAltText("Apollo bank card")).not.toBeInTheDocument();
   expect(screen.queryByText("Bank Account Number")).not.toBeInTheDocument();
 
@@ -89,20 +94,37 @@ test("mobile headers follow the page and the theme survives reopening", async ()
   expect(document.documentElement).toHaveAttribute("data-app-theme", "light");
 });
 
-test("desktop puts signed-in Enku first and shows both mock balances", async () => {
+test("desktop shows only Enku's observed bank balances and updates without reloading", async () => {
   window.innerWidth = 1280;
   localStorage.removeItem("authenticated");
-  useProfile.mockReturnValue({ profile: { username: "enku", name: "Enku Atnafu" }, checking: false });
+  const observed_at = "2026-12-07T15:00:00.000Z";
+  let balances = [];
+  const readEnkuBalances = jest.fn(async () => ({ balances }));
+  useProfile.mockReturnValue({ profile: { username: "enku", name: "Enku Atnafu" }, checking: false, readEnkuBalances });
   await act(async () => render(<App />));
 
   const enku = accountMenu().getByRole("button", { name: "Enku Atnafu" });
   expect(within(enku).getByAltText("Profile photo")).toHaveAttribute("src", "/profiles/enku.jpg");
   expect(enku).toHaveAttribute("aria-expanded", "false");
-  expect(screen.getAllByText("ETB 300.00")).toHaveLength(2);
+  expect(screen.getAllByText("No balance yet")).toHaveLength(5);
   expect(screen.queryByText("Live Bank State (Apollo)")).not.toBeInTheDocument();
+  expect(readEnkuBalances).toHaveBeenCalledTimes(1);
+  const submittedAt = performance.now();
+  balances = [
+    { bank: "dashen", currency: "ETB", amount_minor: 654321, observed_at },
+    { bank: "telebirr", currency: "ETB", amount_minor: 0, observed_at }
+  ];
+  const dashen = within(screen.getByRole("article", { name: "Dashen" }));
+  const telebirr = within(screen.getByRole("article", { name: "Telebirr" }));
+  await waitFor(() => expect(dashen.getByText("ETB 6,543.21")).toBeInTheDocument(), { timeout: 7500 });
+  console.info(`Observed synthetic Balance update after ${Math.round(performance.now() - submittedAt)} ms`);
+  expect(dashen.getByText("Observed").nextSibling).toHaveAttribute("datetime", observed_at);
+  expect(telebirr.getByText("ETB 0.00")).toBeInTheDocument();
+  expect(within(screen.getByRole("article", { name: "CBE" })).getByText("No balance yet")).toBeInTheDocument();
 
   fireEvent.click(enku);
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
   const cards = screen.getAllByRole("img", { name: /^(Bank Card Front|Telebirr Card|Bank Card Back)$/ });
   expect(cards.map(card => card.alt)).toEqual(["Bank Card Front", "Telebirr Card", "Bank Card Back"]);
-});
+  expect(screen.queryByText("ETB 6,543.21")).not.toBeInTheDocument();
+}, 10000);

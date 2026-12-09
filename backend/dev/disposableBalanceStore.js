@@ -1,9 +1,11 @@
 const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const { PGlite } = require("@electric-sql/pglite");
+const { pgcrypto } = require("@electric-sql/pglite/contrib/pgcrypto");
+const { submitBalanceFunction } = require("../balanceStore");
 
 async function openDisposablePostgres(beforeBankMigration = async () => {}) {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pgcrypto } });
   try {
     await db.exec("create role anon; create role authenticated; create role service_role bypassrls;");
     await db.exec(readFileSync(path.join(__dirname, "../sql/20261207163142_mock_balances.sql"), "utf8"));
@@ -23,7 +25,7 @@ function createDisposableBalanceStore(db) {
       return result.rows[0];
     },
     async submit(ownerId, snapshot) {
-      const result = await db.query("select public.submit_mock_balance($1, $2, $3, $4, $5, $6) as status",
+      const result = await db.query(`select public.${submitBalanceFunction(snapshot.bank)}($1, $2, $3, $4, $5, $6) as status`,
         [ownerId, snapshot.bank, snapshot.currency, snapshot.amount_minor, snapshot.observed_at, snapshot.submission_id]);
       return result.rows[0].status;
     },
