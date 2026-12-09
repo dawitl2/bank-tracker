@@ -171,6 +171,8 @@ const amharic = {
   "Connect to verify your saved account.": "የተቀመጠውን መለያ ለማረጋገጥ ከበይነመረብ ጋር ይገናኙ።",
   "Add your account to sign in on this device.": "በዚህ መሣሪያ ለመግባት መለያዎን ያክሉ።",
   "Add account": "መለያ አክል",
+  "Show password": "የይለፍ ቃል አሳይ",
+  "Hide password": "የይለፍ ቃል ደብቅ",
   "Sign in to an existing account. This device will remember you.": "ባለው መለያዎ ይግቡ። ይህ መሣሪያ መግባትዎን ያስታውሳል።",
   "Your display details. Your username and transactions stay the same.": "የሚታዩ ዝርዝሮችዎ። የተጠቃሚ ስምዎና ግብይቶችዎ አይቀየሩም።",
   "Reading photo…": "ፎቶውን በማንበብ ላይ…",

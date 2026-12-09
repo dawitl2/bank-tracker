@@ -63,8 +63,11 @@ export function ProfileProvider({ children }) {
   }, []);
   const install = useCallback(data => {
     const expires = Date.parse(data?.expires_at);
-    if (!profileAccess(data?.profile, "apollo_access") || (data?.persistent !== true && (!Number.isFinite(expires) || expires <= Date.now()))) { clear(); return false; }
-    setProfile(data.profile);
+    const profile = data?.profile;
+    const supportedProfile = profile?.username === "enku" || profileAccess(profile, "apollo_access");
+    const validExpiry = data?.persistent === true || (Number.isFinite(expires) && expires > Date.now());
+    if (!supportedProfile || !validExpiry) { clear(); return false; }
+    setProfile(profile);
     setRemembered(true);
     window.clearTimeout(expiryTimer.current);
     if (data.persistent !== true) expiryTimer.current = window.setTimeout(clear, Math.min(expires - Date.now(), 2147483647));

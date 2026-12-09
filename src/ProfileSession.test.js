@@ -1,5 +1,6 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { ProfileProvider, useProfile } from "./ProfileSession";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import AccountSettings from "./AccountSettings";
+import { ProfileProvider, profileAccess, useProfile } from "./ProfileSession";
 
 const STORAGE_KEY = "bank-tracker:profile-session:v1";
 const REVOCATION_KEY = "bank-tracker:profile-revocations:v1";
@@ -42,6 +43,46 @@ test("device login survives years, tab closure and a fresh app start without a p
   expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("app_profile_session"),
     expect.objectContaining({ body: JSON.stringify({ p_token: token }) }));
+});
+
+test("the account form reveals and conceals Enku's password and restores his restricted session", async () => {
+  const restricted = {
+    ...session,
+    profile: { username: "enku", name: "Enku Atnafu", apollo_access: false, interest_access: false }
+  };
+  global.fetch.mockResolvedValue(response(restricted));
+  const dialog = HTMLDialogElement.prototype;
+  const originalShowModal = dialog.showModal;
+  const originalClose = dialog.close;
+  dialog.showModal = function () { this.setAttribute("open", ""); };
+  dialog.close = function () { this.removeAttribute("open"); };
+  const view = render(<ProfileProvider><AccountSettings /></ProfileProvider>);
+
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
+    const form = within(screen.getByRole("dialog"));
+    const password = form.getByLabelText("Password");
+    fireEvent.change(form.getByLabelText("Username"), { target: { value: "enku" } });
+    fireEvent.change(password, { target: { value: "test-password" } });
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(form.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(password).toHaveValue("test-password");
+    fireEvent.click(form.getByRole("button", { name: "Hide password" }));
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(form.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("heading", { name: "Enku Atnafu" })).toBeInTheDocument();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(token);
+  } finally {
+    view.unmount();
+    dialog.showModal = originalShowModal;
+    dialog.close = originalClose;
+  }
+
+  const reopened = mount();
+  await waitFor(() => expect(reopened.result.current.profile).toEqual(restricted.profile));
+  expect(profileAccess(reopened.result.current.profile, "apollo_access")).toBe(false);
+  expect(profileAccess(reopened.result.current.profile, "interest_access")).toBe(false);
 });
 
 test("an older session-storage token is moved to persistent device storage", async () => {

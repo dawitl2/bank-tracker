@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiArrowLeft, FiCamera, FiChevronRight, FiLogOut, FiShield, FiUser, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiCamera, FiChevronRight, FiEye, FiEyeOff, FiLogOut, FiShield, FiUser, FiX } from "react-icons/fi";
 import { useLanguage, LocalizedTextInput } from "./Language";
-import { useProfile } from "./ProfileSession";
+import { profileAccess, useProfile } from "./ProfileSession";
 import "./AccountSettings.css";
 
 const PEOPLE_CUSTOM_KEY = "bank-tracker:people-customizations:v1";
@@ -130,6 +130,7 @@ export default function AccountSettings({ onBack }) {
   const [dialog, setDialog] = useState(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "", avatar: "/profiles/dawit.jpg" });
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -141,7 +142,7 @@ export default function AccountSettings({ onBack }) {
     if (!profile && (dialog === "edit" || dialog === "save" || dialog === "signout")) { setDialog(null); setPassword(""); }
   }, [profile, dialog]);
   const close = () => { photoVersion.current += 1; setPhotoBusy(false); setDialog(null); setPassword(""); setError(""); };
-  const open = action => { setError(""); setNotice(""); setPassword(""); setUsername(""); setDialog(action); };
+  const open = action => { setError(""); setNotice(""); setPassword(""); setShowPassword(false); setUsername(""); setDialog(action); };
   const login = async event => {
     event.preventDefault(); if (busy || checking) return;
     setBusy(true); setError("");
@@ -177,14 +178,27 @@ export default function AccountSettings({ onBack }) {
       <section className="profile-identity"><ProfilePhoto personId={profile.username} name={profile.name} avatar={profile.avatar} /><h2>{t(profile.name)}</h2><p>@{profile.username}</p><span className="account-status">{t("Signed in on this device")}</span></section>
       <section className="account-details"><div><span>{t("Username")}</span><strong>{profile.username}</strong></div><div><span>{t("Display name")}</span><strong>{t(profile.name)}</strong></div><div><span>{t("Email")}</span><strong>{profile.email || t("Not added")}</strong></div>
         <button type="button" className="account-row-button" onClick={edit}><span>{t("Edit profile")}</span><FiChevronRight aria-hidden="true" /></button></section>
-      <p className="account-access"><FiShield aria-hidden="true" /><span>{t("Apollo and Interest are available while signed in.")}<small>{t("This device stays signed in until you sign out.")}</small></span></p>
+      <p className="account-access"><FiShield aria-hidden="true" /><span>
+        {profileAccess(profile, "apollo_access") && profileAccess(profile, "interest_access") ? <>
+          {t("Apollo and Interest are available while signed in.")}
+          <small>{t("This device stays signed in until you sign out.")}</small>
+        </> : t("This device stays signed in until you sign out.")}
+      </span></p>
       <button type="button" className="account-signout" disabled={busy} onClick={() => open("signout")}><FiLogOut aria-hidden="true" />{t("Sign out")}</button>
     </> : <section className="account-empty"><span className="account-empty-avatar"><FiUser /></span><h2>{t(checking ? "Checking session…" : remembered ? "Account offline" : "No account")}</h2><p>{t(remembered ? "Connect to verify your saved account." : "Add your account to sign in on this device.")}</p><button type="button" className="account-primary" disabled={checking || busy} onClick={() => open("signin")}>{t("Add account")}</button></section>}
     {notice && <p className="account-notice" role="status">{t(notice)}</p>}
     {dialog === "signin" && <AccountDialog title="Add account" description="Sign in to an existing account. This device will remember you." busy={busy} onClose={close}>
       <form className="account-form" onSubmit={login}>
         <label htmlFor="account-username">{t("Username")}</label><input id="account-username" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" value={username} onChange={event => setUsername(event.target.value)} required maxLength={60} autoFocus disabled={busy} />
-        <label htmlFor="account-password">{t("Password")}</label><input id="account-password" name="password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required maxLength={72} disabled={busy} />
+        <label htmlFor="account-password">{t("Password")}</label>
+        <div className="account-password-field">
+          <input id="account-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password"
+            autoCapitalize="none" spellCheck={false} value={password} onChange={event => setPassword(event.target.value)} required maxLength={72} disabled={busy} />
+          <button type="button" className="account-icon-button" onClick={() => setShowPassword(value => !value)}
+            aria-controls="account-password" aria-label={t(showPassword ? "Hide password" : "Show password")} disabled={busy}>
+            {showPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+          </button>
+        </div>
         {error && <p className="account-error" role="alert">{t(error)}</p>}
         <button type="submit" className="account-primary" disabled={busy}>{t(busy ? "Signing in…" : "Sign in")}</button>
       </form>

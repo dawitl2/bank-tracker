@@ -41,7 +41,10 @@
 .account-form { display: grid; gap: 9px; }
 .account-form > label { font-size: 12px; font-weight: 600; margin-top: 8px; }
 .account-form label > span { font-weight: 400; color: #747970; }
-.account-form > input { box-sizing: border-box; width: 100%; min-width: 0; padding: 13px; border: 1px solid #d9ded1; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #20231f; }
+.account-form > input, .account-password-field > input { box-sizing: border-box; width: 100%; min-width: 0; padding: 13px; border: 1px solid #d9ded1; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #20231f; }
+.account-password-field { position: relative; }
+.account-password-field > input { padding-inline-end: 52px; }
+.account-password-field > .account-icon-button { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); background: transparent; }
 .account-form > .account-primary { margin-top: 16px; width: 100%; }
 .account-error { color: #a83b30; font-size: 12px; line-height: 1.6; margin: 8px 0; }
 .account-notice { color: #48744f; font-size: 12px; line-height: 1.6; }
