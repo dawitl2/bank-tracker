@@ -1,21 +1,3 @@
-.enku-card-artwork {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  box-sizing: border-box;
-  aspect-ratio: 1.586;
-  border: 1px solid #ffffff30;
-  background: radial-gradient(ellipse at top right, #ffffff33, transparent 62%), var(--enku-card-accent, #345778);
-  color: #fff;
-  padding: 16px 22px;
-  font-size: clamp(20px, 5vw, 30px);
-  font-weight: 750;
-}
-
-.balance-card-slide .enku-card-artwork.card {
-  display: flex;
-}
-
 .enku-desktop-card {
   display: flex;
   flex-direction: column;

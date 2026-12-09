@@ -2,7 +2,7 @@ const { createHash } = require("node:crypto");
 const express = require("express");
 
 const BALANCE_BANK = "bank_of_abyssinia";
-const SUPPORTED_BANKS = new Set([BALANCE_BANK, "dashen", "cbe", "abay", "telebirr"]);
+const SUPPORTED_BANKS = new Set([BALANCE_BANK, "dashen", "cbe", "amhara", "abay", "telebirr"]);
 const SNAPSHOT_FIELDS = ["bank", "currency", "amount_minor", "observed_at", "submission_id"];
 const ISO_TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 const MAX_FUTURE_MS = 5 * 60 * 1000;

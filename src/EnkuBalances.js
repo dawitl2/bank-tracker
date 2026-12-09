@@ -60,11 +60,7 @@ export function useEnkuBalances(selected) {
 
 export function EnkuCardArtwork({ card, className }) {
   const { t } = useLanguage();
-  return card.image ? <img src={card.image} className={className} alt={t(card.alt)} /> : (
-    <div className={`${className} enku-card-artwork`} role="img" aria-label={t(card.alt)} style={{ "--enku-card-accent": card.accent }}>
-      <span aria-hidden="true">{t(card.name)}</span>
-    </div>
-  );
+  return <img src={card.image} className={className} alt={t(card.alt)} decoding="async" />;
 }
 
 export function formatEnkuAmount(snapshot, locale) {

@@ -1,7 +1,8 @@
 [
-  { "id": "primary", "bank": "bank_of_abyssinia", "name": "Bank of Abyssinia", "image": "/card.png" },
-  { "id": "dashen", "bank": "dashen", "name": "Dashen", "accent": "#264d53" },
-  { "id": "cbe", "bank": "cbe", "name": "CBE", "accent": "#624b67" },
-  { "id": "abay", "bank": "abay", "name": "Abay", "accent": "#345778" },
-  { "id": "telebirr", "bank": "telebirr", "name": "Telebirr", "image": "/card3.png" }
+  {"id": "primary", "bank": "bank_of_abyssinia", "name": "Bank of Abyssinia", "image": "/cards/enku/bank-of-abyssinia.webp"},
+  {"id": "dashen", "bank": "dashen", "name": "Dashen Bank", "image": "/cards/enku/dashen.webp"},
+  {"id": "cbe", "bank": "cbe", "name": "Commercial Bank of Ethiopia", "image": "/cards/enku/cbe.webp"},
+  {"id": "amhara", "bank": "amhara", "name": "Amhara Bank", "image": "/cards/enku/amhara.webp"},
+  {"id": "abay", "bank": "abay", "name": "Abay Bank", "image": "/cards/enku/abay.webp"},
+  {"id": "telebirr", "bank": "telebirr", "name": "Telebirr", "image": "/cards/enku/telebirr.webp"}
 ]

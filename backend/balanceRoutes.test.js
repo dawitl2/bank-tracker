@@ -269,6 +269,15 @@ test("Enku's web session reads only linked snapshots across banks while the lega
   const latestFor = async (bank) => (await webRead(enkuSession)).balances.find(row => row.bank === bank);
   assert.equal((await send(write, hold)).status, 201);
   assert.equal((await latestFor("dashen")).amount_minor, 9200);
+
+  const amhara = { ...abyssinia, bank: "amhara", amount_minor: 1234, submission_id: "amhara-test" };
+  assert.equal((await send(write, amhara)).status, 403);
+  await db.exec(sql("20261209155249_enku_amhara_bank.sql"));
+  assert.equal((await latestFor("dashen")).amount_minor, 9200);
+  assert.equal((await send(otherWrite, amhara)).status, 403);
+  assert.equal((await send(write, amhara)).status, 201);
+  assert.equal((await latestFor("amhara")).amount_minor, 1234);
+
   assert.equal((await send(write, release)).status, 201);
   assert.equal((await latestFor("dashen")).amount_minor, 10000);
   const { amount_minor: _missing, ...withoutBalance } = posted;
@@ -284,7 +293,7 @@ test("Enku's web session reads only linked snapshots across banks while the lega
   for (const bank of ["cbe", "abay", "telebirr"]) {
     assert.equal((await send(write, { ...abyssinia, bank, amount_minor: 0, submission_id: bank + "-zero" })).status, 201);
   }
-  assert.equal((await webRead(enkuSession)).balances.length, 5);
+  assert.equal((await webRead(enkuSession)).balances.length, 6);
   assert.equal((await latestFor("telebirr")).amount_minor, 0);
   assert.deepEqual((await legacyRead(read)).body, { balances: [responseSnapshot(abyssinia)] });
   assert.deepEqual((await legacyRead(otherRead)).body, { balances: [responseSnapshot({ ...abyssinia, amount_minor: 1 })] });
