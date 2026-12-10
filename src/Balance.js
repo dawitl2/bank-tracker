@@ -35,7 +35,7 @@ import {
 import Construction3D from "./Construction3D";
 import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
-import { EnkuCardArtwork, EnkuObservation, enkuBalanceTint, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
+import { EnkuCardArtwork, EnkuObservation, EnkuOverview, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -1124,7 +1124,8 @@ function Balance({
   isEnku = false
 }) {
   const { t, language } = useLanguage();
-  const { balances: enkuBalances, unavailable: enkuUnavailable } = useEnkuBalances(isEnku);
+  const enkuResult = useEnkuBalances(isEnku);
+  const { balances: enkuBalances, unavailable: enkuUnavailable } = enkuResult;
   const [activePanel, setActivePanel] = useState("summary");
   const [smsCheckRequest, setSmsCheckRequest] = useState(0);
 
@@ -1589,7 +1590,8 @@ function Balance({
   }
 
   return (
-    <div className={`balance-page balance-dashboard ${isFlipped ? "theme-apollo" : isTelebirr ? "theme-telebirr" : "theme-primary"}`}>
+    <div className={`balance-page balance-dashboard ${isFlipped ? "theme-apollo" : isTelebirr ? "theme-telebirr" : "theme-primary"}`}
+      data-enku-theme={isEnku ? currentCard.bank : undefined}>
       <ApolloTransactionPrompt
         requestId={smsCheckRequest}
         enabled={isFlipped && apolloUnlocked && activePanel !== "interest"}
@@ -1622,6 +1624,16 @@ function Balance({
           ))}
         </div>
 
+        {isEnku && <div className="enku-card-pagination" role="group" aria-label={t("Select a card")}>
+          {effectiveCards.map((card, index) => (
+            <button key={card.bank} type="button" aria-label={t(`Select ${card.title}`)} aria-pressed={index === activeCardIndex}
+              onClick={() => cardRailRef.current?.children[index]?.scrollIntoView({
+                behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                inline: "center", block: "nearest"
+              })} />
+          ))}
+        </div>}
+
         <div className="balance-grid balance-account-grid">
           <section className={`balance-account-overview${isFlipped ? " is-apollo" : ""}${isTelebirr ? " is-telebirr" : ""}${apolloLocked ? " is-locked" : ""}`}>
             <div className="account-overview-head">
@@ -1632,10 +1644,10 @@ function Balance({
                   <strong>{t("Balance")}</strong>
                 </div>
               </div>
-              {isFlipped && apolloUnlocked && activePanel !== "interest" ? <button className="apollo-check-latest" type="button" onClick={() => setSmsCheckRequest(value => value + 1)} aria-label={t("Check latest BOA SMS from Apollo")}>{t("Check latest")}</button> : <span className="account-currency">{t("ETB")}</span>}
+              {isFlipped && apolloUnlocked && activePanel !== "interest" ? <button className="apollo-check-latest" type="button" onClick={() => setSmsCheckRequest(value => value + 1)} aria-label={t("Check latest BOA SMS from Apollo")}>{t("Check latest")}</button> : <span className="account-currency">{t(isEnku ? enkuSnapshot?.currency || "ETB" : "ETB")}</span>}
             </div>
 
-            <div className="account-balance-block" {...(isEnku ? enkuBalanceTint(currentCard) : {})}>
+            <div className="account-balance-block">
               <span className="account-balance-caption">{t("Available balance")}</span>
               <div className="account-balance-value-row">
                 <h1 className={isSmsNumberLoading || apolloLocked ? "money-updating" : isEnku && !enkuSnapshot ? "enku-empty-balance" : ""}>
@@ -1680,6 +1692,8 @@ function Balance({
           </section>
         </div>
       </section>
+
+      {isEnku && <EnkuOverview result={enkuResult} hidden={!showBalance} onToggle={requestVisibility} />}
 
       {!isEnku && currentCard.id === "primary" && (
         <div className="primary-account-external-bar">

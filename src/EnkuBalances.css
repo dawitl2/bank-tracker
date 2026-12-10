@@ -1,40 +1,229 @@
-.enku-desktop-card {
+[data-enku-theme="bank_of_abyssinia"] {
+  --enku-light-accent: #785500;
+  --enku-light-surface: #fffbef;
+  --enku-light-inset: #f9f0d7;
+  --enku-dark-accent: #f1c96b;
+  --enku-dark-surface: #28241a;
+  --enku-dark-inset: #332b1b;
+}
+
+[data-enku-theme="dashen"] {
+  --enku-light-accent: #2f5282;
+  --enku-light-surface: #f5f8fd;
+  --enku-light-inset: #e9f0fa;
+  --enku-dark-accent: #a7c3ed;
+  --enku-dark-surface: #192433;
+  --enku-dark-inset: #233148;
+}
+
+[data-enku-theme="cbe"] {
+  --enku-light-accent: #715c16;
+  --enku-light-surface: #fbf8ec;
+  --enku-light-inset: #f3eccf;
+  --enku-dark-accent: #dac774;
+  --enku-dark-surface: #28261b;
+  --enku-dark-inset: #35301e;
+}
+
+[data-enku-theme="amhara"] {
+  --enku-light-accent: #235db0;
+  --enku-light-surface: #f3f7ff;
+  --enku-light-inset: #e7efff;
+  --enku-dark-accent: #91b9ff;
+  --enku-dark-surface: #17263d;
+  --enku-dark-inset: #203454;
+}
+
+[data-enku-theme="abay"] {
+  --enku-light-accent: #12645f;
+  --enku-light-surface: #f0f8f7;
+  --enku-light-inset: #e1f1ee;
+  --enku-dark-accent: #83cfc4;
+  --enku-dark-surface: #172b2c;
+  --enku-dark-inset: #203a3b;
+}
+
+[data-enku-theme="telebirr"] {
+  --enku-light-accent: #096c8b;
+  --enku-light-surface: #f0fafc;
+  --enku-light-inset: #e2f4f9;
+  --enku-dark-accent: #87d4eb;
+  --enku-dark-surface: #172a32;
+  --enku-dark-inset: #213943;
+}
+
+[data-enku-theme] {
+  --enku-accent: var(--enku-light-accent);
+  --enku-surface: var(--enku-light-surface);
+  --enku-inset: var(--enku-light-inset);
+  --enku-ink: #202625;
+  --enku-muted: #465551;
+  --enku-border: color-mix(in srgb, var(--enku-accent) 25%, var(--enku-surface));
+}
+
+[data-app-theme="dark"] [data-enku-theme] {
+  --enku-accent: var(--enku-dark-accent);
+  --enku-surface: var(--enku-dark-surface);
+  --enku-inset: var(--enku-dark-inset);
+  --enku-ink: #f4f7f5;
+  --enku-muted: #c0cdca;
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-grid .balance-account-overview,
+.desktop-bank-card-container .desktop-card.enku-desktop-card,
+.enku-overview {
+  border: 1px solid var(--enku-border);
+  background: var(--enku-surface);
+  color: var(--enku-ink);
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-grid {
+  margin-bottom: 0;
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-grid .balance-account-overview {
+  transition: none;
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-grid .balance-account-overview::before {
+  background: var(--enku-accent);
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-overview .account-balance-block,
+.enku-desktop-card .enku-desktop-balance {
+  border: 1px solid var(--enku-border);
+  background: var(--enku-inset);
+  box-shadow: none;
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-overview :is(h1, strong),
+.enku-desktop-card .desktop-card-balance-lbl {
+  color: var(--enku-ink);
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-overview :is(.account-identity > div > span, .account-balance-caption),
+.enku-desktop-card-caption,
+.enku-observation,
+.enku-overview-data p {
+  color: var(--enku-muted);
+}
+
+.balance-dashboard[data-enku-theme] .balance-account-overview :is(.account-currency, .balance-visibility-btn),
+.enku-desktop-value button,
+.enku-overview-head button {
+  border: 1px solid var(--enku-border);
+  background: var(--enku-inset);
+  color: var(--enku-accent);
+  box-shadow: none;
+}
+
+.balance-dashboard[data-enku-theme] .account-overview-head .account-identity-mark {
+  border-color: var(--enku-border);
+  background: radial-gradient(circle, var(--enku-accent) 0 23%, var(--enku-inset) 26%);
+}
+
+.balance-dashboard[data-enku-theme] .account-balance-block h1.enku-empty-balance {
+  font-size: clamp(19px, 5vw, 26px);
+}
+
+.enku-card-pagination {
   display: flex;
+  justify-content: center;
+  margin: -13px 0 2px;
+}
+
+.enku-card-pagination button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.enku-card-pagination button::before {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--enku-accent);
+  border-radius: 999px;
+  content: "";
+}
+
+.enku-card-pagination button[aria-pressed="true"]::before {
+  width: 17px;
+  background: var(--enku-accent);
+}
+
+[data-enku-theme] button:focus-visible {
+  outline: 2px solid var(--enku-accent);
+  outline-offset: 2px;
+}
+
+.desktop-bank-card-container .enku-desktop-card {
+  display: flex;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 7px;
-  padding: 28px;
+  gap: 10px;
 }
 
-.enku-desktop-card .desktop-card-image-display {
-  margin-bottom: 12px;
+.enku-desktop-artwork {
+  width: 100%;
+  max-width: 320px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.enku-desktop-artwork[aria-pressed="true"] {
+  outline: 2px solid var(--enku-accent);
+  outline-offset: 3px;
+}
+
+.enku-desktop-artwork .desktop-card-image-display {
+  margin: 0;
+}
+
+.enku-desktop-balance {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
 }
 
 .enku-desktop-card-caption,
 .enku-observation {
-  color: var(--desktop-dark-muted, #74796e);
   font-size: 12px;
 }
 
 .enku-desktop-value {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
-  font-size: 24px;
+  gap: 8px;
+  font-size: clamp(17px, 2vw, 24px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.enku-desktop-value button {
+.enku-desktop-value button,
+.enku-overview-head button {
   display: grid;
+  flex: 0 0 32px;
   place-items: center;
-  min-width: 32px;
-  min-height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--desktop-dark-muted);
-  font-size: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -54,44 +243,112 @@
   flex-basis: 100%;
 }
 
-.balance-account-value-row h1.enku-empty-balance {
-  font-size: clamp(19px, 5vw, 26px);
-}
-
-[data-app-theme="dark"] .enku-observation {
-  color: var(--app-header-muted);
-}
-
-[data-enku-bank-tint] {
-  --enku-current-tint: var(--enku-tint-light);
-  --enku-tint-muted: #49575e;
-}
-
-[data-app-theme="dark"] [data-enku-bank-tint] {
-  --enku-current-tint: var(--enku-tint-dark);
-  --enku-tint-muted: #c1cdd1;
-}
-
-.balance-dashboard .balance-account-overview .account-balance-block[data-enku-bank-tint],
-.enku-desktop-balance[data-enku-bank-tint] {
-  background: var(--enku-current-tint);
-}
-
-.enku-desktop-balance {
-  display: contents;
-}
-
-.enku-desktop-balance[data-enku-bank-tint] {
+.enku-overview {
   display: grid;
-  justify-items: center;
-  gap: 7px;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--app-header-border);
-  border-radius: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 11px;
+  border-radius: 21px;
 }
 
-[data-enku-bank-tint] :is(.enku-desktop-card-caption, .enku-observation, .enku-desktop-value button, .account-balance-caption) {
-  color: var(--enku-tint-muted);
+.desktop-bank-card-container .enku-overview {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 1.3fr);
+  align-items: stretch;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+}
+
+.enku-fayda-placeholder,
+.enku-overview-summary {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--enku-border);
+  border-radius: 15px;
+  background: var(--enku-inset);
+}
+
+.enku-fayda-placeholder {
+  min-height: 90px;
+  align-content: end;
+  color: var(--enku-ink);
+  background:
+    radial-gradient(ellipse at 102% -9%, transparent 0 24%, var(--enku-border) 24.5% 25%, transparent 25.5% 35%, var(--enku-border) 35.5% 36%, transparent 36.5% 46%, var(--enku-border) 46.5% 47%, transparent 47.5%),
+    var(--enku-inset);
+}
+
+.enku-fayda-placeholder span {
+  color: var(--enku-accent);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.enku-fayda-placeholder strong {
+  font-size: 17px;
+}
+
+.enku-overview-summary {
+  align-content: center;
+}
+
+.enku-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.enku-overview-head h2,
+.enku-overview-data p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.enku-overview-head h2 {
+  color: var(--enku-ink);
+  font-size: 14px;
+}
+
+.enku-overview-data {
+  display: grid;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.enku-overview-total {
+  color: var(--enku-ink);
+  font-size: clamp(22px, 5vw, 34px);
+  overflow-wrap: anywhere;
+}
+
+.enku-overview-data p {
+  font-size: 12px;
+}
+
+.enku-overview-counts {
+  display: block;
+}
+
+.enku-other-balances {
+  margin: 0;
+  font-size: 13px;
+}
+
+.enku-other-balances div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.enku-other-balances dt {
+  color: var(--enku-muted);
+}
+
+.enku-other-balances dd {
+  margin: 0;
+  font-weight: 750;
 }

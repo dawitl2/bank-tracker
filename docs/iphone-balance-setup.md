@@ -1,13 +1,29 @@
-# Bank Track 1.4.8.3 · iPhone balance delivery to the web
+# Bank Track 1.5.9.3 · iPhone balance delivery to the web
 
 An iPhone Shortcut can send available-balance snapshots to Bank Track. In the web app, sign in as Enku and open **Balance**. His cards appear in this order: Bank of Abyssinia, Dashen Bank, Commercial Bank of Ethiopia, Amhara Bank, Abay Bank, and Telebirr. Each shows the latest stored ETB balance and when it was observed, or **No balance yet**. The page checks on open, about five seconds after each request finishes while visible, and when it becomes visible again or the connection returns. The timestamp is shown in the browser's local time.
 
-## First pass and prerequisites
+## Next step for the iPhone
 
-- Enku’s artwork and the six issuer names are configured in [src/enkuBanks.json](../src/enkuBanks.json). Adding an institution also requires adding its stable identifier to the API validation and database allowlist.
-- The existing Bank of Abyssinia sender and locked-phone test can continue using their original write token, request shape, and endpoint. Leave the installed automation in place for this release. In a synthetic run, use an isolated test owner and test endpoint.
-- Use [Bank Track on the web](https://bank-tracker-three.vercel.app/) to check Enku’s balances. Selecting Enku in the account picker while signed in as someone else only shows the card layout. The database checks the signed-in Enku session before returning an amount.
-- We still need redacted examples and verified sender identities for the final institutions. Include debit, deposit, hold, release, posted debit, reversal if available, and messages without an explicit available balance. Keep message structure and field labels and replace names, account identifiers, receipt references, links, and actual amounts. Keep these examples separate from the supplied card artwork.
+Duplicate **BankBalance Auto** and run the Bank of Abyssinia sample below manually while the iPhone is unlocked. Use an isolated HTTPS test receiver, a disposable write token, and a separate local pending file in the copy. The receiver needs to be reachable from the iPhone. A server listening only on the development machine's loopback cannot receive the request. Leave the installed shortcut and production settings in place.
+
+The December 10 read-only check reached the live web app and Render. Unauthenticated GET and POST requests to the balance routes each returned `401` in about 0.53 seconds. The configured Supabase web RPC returned `404 PGRST202`. Production schema, owner linkage, authenticated writes, and locked-iPhone delivery still need verification.
+
+## Issuer checklist
+
+Record the exact Messages sender displayed on the device, the account alias it maps to, the explicit available-balance field in each format, and the reliable source of observation time. Keep names, account details, links, real amounts, and receipt references out of shared samples. Provide separate redacted examples for debits, deposits, holds, releases, posted debits, reversals and messages with no available balance when those formats exist.
+
+| Issuer | Bank identifier | Needed before enabling a live trigger |
+|---|---|---|
+| Bank of Abyssinia | `bank_of_abyssinia` | Keep the original trigger in place. Use the existing synthetic debit fixture first. Confirm sender and supported formats for Enku. |
+| Dashen Bank | `dashen` | Verify sender and available-balance field from redacted samples. |
+| Commercial Bank of Ethiopia | `cbe` | Verify sender and available-balance field from redacted samples. |
+| Amhara Bank | `amhara` | Verify sender and available-balance field from redacted samples. |
+| Abay Bank | `abay` | Verify sender and available-balance field from redacted samples. |
+| Telebirr | `telebirr` | Verify sender and available-balance field from redacted samples. |
+
+The web cards use [src/enkuBanks.json](../src/enkuBanks.json). The receiver currently uses one bank identifier per configured account under Enku's owner ID. An additional bank requires a client card definition and matching server and database allowlists. Supporting multiple accounts from one bank needs distinct stable account aliases. Selecting Enku while signed in as another person only previews the card layout.
+
+The overview combines observations from the last 24 hours. It reports recent, missing and older account counts. It separates currencies and continues to show the individual card's observation time if its snapshot is older. The receiver currently accepts ETB.
 
 ## Snapshot contract
 
@@ -64,16 +80,19 @@ In **Shortcuts → Shortcuts**, tap **+**, tap the name, and select **Rename**. 
 9. After **End Menu**, add five **Get Dictionary Value** actions on <code>Submission</code>, one per key. Add **Ask for Input**, type **Text**, with prompt **Enter Bank Track write token**. Add **URL** with <code>https://bank-backend-anhp.onrender.com/balances</code>, then **Get Contents of URL → Show More → Method: POST**. Add headers <code>Authorization: Bearer [Provided Input]</code> and <code>Content-Type: application/json</code>. Set **Request Body → JSON**. Add the five keys from the table with the corresponding dictionary values and types. Set <code>amount_minor</code> to **Number**.
 10. Add **Get Dictionary from Input**, then **Get Dictionary Value** for <code>status</code>. Use **Show Result** to show the status. The first send returns <code>accepted</code>. An exact retry returns <code>duplicate</code>. iOS may show HTTP failures directly. If the network fails, run **Retry last submission**. If a message was already accepted, pasting it again as a new observation can return <code>409</code> because its reference hash stays the same.
 
-## Configure the multi-bank Shortcut later
+## Verify one bank with the phone locked
 
-1. Duplicate the existing working sender for an isolated test. Verify each bank's actual Messages sender against the redacted samples and implement one local parser per supported format. Leave unknown or ambiguous messages unsent.
-2. Use the explicitly labeled available balance, the message's observation time, and a stable local ID namespaced by bank and observation. Keep a pending normalized snapshot with its original timestamp and ID until it is accepted or recognized as an exact retry. Keep any token or pending file out of iCloud and exports.
-3. Start with manual runs using synthetic inputs. In the test environment, send one snapshot per bank and verify the corresponding card and timestamp on the web. Send a duplicate, send an older value, and run a hold, release, and posted debit sequence. Confirm that a transaction-only message sends nothing, a second owner's token cannot populate Enku's cards, and selecting Enku while signed in as someone else reveals no amounts.
-4. When sender identities and formats are confirmed, test a copy with the Messages trigger using **Run After Confirmation** if available. After the prompted run works, verify **Run Immediately** with a controlled test send and the screen locked. Keep the current Bank of Abyssinia locked-phone path as a regression case. If iOS does not expose the sender or message body, use the manual path. No automation changes are needed for this first pass.
+1. After the unlocked manual run, confirm that the isolated Bank of Abyssinia card shows **ETB 19,876.54** and its observation time. Use the synthetic Enku profile on the test web app and keep the Balance tab visible. Check **Retry last submission** before sending another message. It should reuse the timestamp and ID and return `duplicate`.
+2. In the copy, replace interactive menus, prompts, and result alerts with the received message as input and a pre-authorized local test token file. Use a test-only sender you control. In **Shortcuts → Automation → Message**, select that sender, set the trigger to run the copy, and choose **Run Immediately** if offered. On versions that offer **Ask Before Running**, turn it off. Disable **Notify When Run** where offered and remove custom notifications. Run the actions unlocked once to grant any URL and file permissions.
+3. Lock the phone and send one new synthetic fixture from the selected sender. Replace the synthetic receipt reference `FTEXAMPLEONLY` with a new synthetic reference such as `FTLOCKEDTEST01` so the preflight cannot mask the result. Confirm whether the run completed without unlocking, prompts, or custom notifications. If the trigger or an action needs confirmation while locked, record that and keep the manual test path.
+4. Record the message receipt, the receiver arrival, the HTTP acknowledgement, and the first visible web update. Report receipt-to-arrival, request-to-acknowledgement, and acknowledgement-to-display separately. Keep raw message text, tokens, and identifiers out of logs. Render cold starts, network conditions, and browser background scheduling can add time. The visible web poll starts about five seconds after each request completes.
+5. In the isolated test, resend the exact pending JSON, then submit a distinct older snapshot. Confirm neither changes the displayed value or observation time. Try a message with no explicit available balance and confirm it produces no request. Before expanding beyond the first bank, test independent updates for every account, the second-owner boundary, and a hold, release, and posted debit sequence. Provide explicit balances in the fixtures and compare each displayed amount directly with the newest balance.
 
-[Apple communication triggers](https://support.apple.com/guide/shortcuts/apdd711f9dff/ios)
+Keep each pending observation's original timestamp and ID on network failure or an unknown outcome. Retry that payload after connectivity returns. A locally recognized exact replay can skip sending after a prior acknowledgement. A newly observed identical amount still needs to advance the observation timestamp so an intervening delayed message cannot replace it. The current SQL uses submission ID as a tiebreaker for distinct observations with identical timestamps. Verify strict newer-only handling before wider live rollout.
 
-## Activate the backend
+[Apple Shortcuts automation settings](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios)
+
+## Activate the backend after production approval
 
 1. Verify the existing Bank Track Supabase project has the profile schema and the two balance migrations. For a fresh test database, apply [app_profiles.sql](../backend/sql/app_profiles.sql), [20261207163142_mock_balances.sql](../backend/sql/20261207163142_mock_balances.sql), and [20261207174201_bank_of_abyssinia_balances.sql](../backend/sql/20261207174201_bank_of_abyssinia_balances.sql) in that order. Then apply [20261209144640_enku_bank_balances.sql](../backend/sql/20261209144640_enku_bank_balances.sql) and [20261209155249_enku_amhara_bank.sql](../backend/sql/20261209155249_enku_amhara_bank.sql) as the database owner. These migrations do not create a profile or issue a credential.
 2. Link the verified Enku-only owner UUID in `bank_profiles.enku_balance_owner (username, owner_id)` with username `enku`. Reuse a UUID only after verifying ownership and the access held by its existing tokens. For a new test owner, provision a dedicated random UUID and a write token of 32 random bytes encoded as 64 lowercase hex characters. Store only the token's SHA-256 digest in `public.mock_balance_credentials` with scope `write`. Provision a separate read token only if the existing Bank of Abyssinia verification path needs it. Revoke tokens by setting `revoked_at` on the corresponding digest. Share any token privately.

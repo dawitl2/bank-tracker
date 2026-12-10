@@ -122,8 +122,13 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   expect(screen.getAllByText("No balance yet")).toHaveLength(6);
   expectEnkuArtwork();
   const tints = screen.getAllByRole("article").map(card =>
-    within(card).getByText("Available balance").closest(".enku-desktop-balance")?.dataset.enkuBankTint);
-  expect(tints).toEqual([undefined, "dashen", "cbe", "amhara", "abay", undefined]);
+    card.dataset.enkuTheme);
+  expect(tints).toEqual(["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"]);
+  const overview = screen.getByRole("region", { name: "Balance overview" });
+  expect(overview).toHaveAttribute("data-enku-theme", "bank_of_abyssinia");
+  expect(within(overview).getByText("No recent ETB balances")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Select Commercial Bank of Ethiopia" }));
+  expect(overview).toHaveAttribute("data-enku-theme", "cbe");
   expect(screen.queryByText("Live Bank State (Apollo)")).not.toBeInTheDocument();
   expect(readEnkuBalances).toHaveBeenCalledTimes(1);
   const submittedAt = performance.now();
@@ -229,29 +234,84 @@ test.each([390, 1280])("a stored preference cannot open a restricted route or by
   expect(screen.queryByRole("combobox", { name: "Start page" })).not.toBeInTheDocument();
 });
 
-test("the mobile balance tint follows Enku's active card, with its original end cards and Dawit styling", async () => {
+test("the mobile balance section and its pagination follow Enku’s active card", async () => {
   window.innerWidth = 390;
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
   const { container } = await openEntry("/");
   const rail = container.querySelector(".balance-card-rail");
-  const panel = container.querySelector(".account-balance-block");
+  const dashboard = container.querySelector(".balance-dashboard");
+  const dots = within(screen.getByRole("group", { name: "Select a card" })).getAllByRole("button");
   Object.defineProperty(rail, "clientWidth", { value: 300 });
   Array.from(rail.children).forEach((slide, index) => {
     Object.defineProperty(slide, "clientWidth", { value: 300 });
     Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
   });
 
-  expect(panel).not.toHaveAttribute("data-enku-bank-tint");
-  ["dashen", "cbe", "amhara", "abay"].forEach((bank, index) => {
-    fireEvent.scroll(rail, { target: { scrollLeft: (index + 1) * 300 } });
-    expect(panel).toHaveAttribute("data-enku-bank-tint", bank);
-    expect(panel.style.getPropertyValue("--enku-tint-light")).toMatch(/^#[a-f0-9]{6}$/);
-    expect(panel.style.getPropertyValue("--enku-tint-dark")).toMatch(/^#[a-f0-9]{6}$/);
+  rail.children[2].scrollIntoView = jest.fn();
+  fireEvent.click(dots[2]);
+  expect(rail.children[2].scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ inline: "center" }));
+
+  ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"].forEach((bank, index) => {
+    fireEvent.scroll(rail, { target: { scrollLeft: index * 300 } });
+    expect(dashboard).toHaveAttribute("data-enku-theme", bank);
+    expect(dots[index]).toHaveAttribute("aria-pressed", "true");
   });
-  fireEvent.scroll(rail, { target: { scrollLeft: 1500 } });
-  expect(panel).not.toHaveAttribute("data-enku-bank-tint");
-  expect(panel.closest(".balance-account-overview")).toHaveClass("is-telebirr");
+  expect(container.querySelector(".balance-account-overview")).toHaveClass("is-telebirr");
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
-  expect(container.querySelector(".account-balance-block")).not.toHaveAttribute("data-enku-bank-tint");
+  expect(container.querySelector(".balance-dashboard")).not.toHaveAttribute("data-enku-theme");
+  expect(screen.queryByRole("region", { name: "Balance overview" })).not.toBeInTheDocument();
+});
+
+test.each([390, 1280])("the overview counts each configured account once and separates currencies at %s px", async (width) => {
+  window.innerWidth = width;
+  const fresh = new Date(Date.now() - 60_000).toISOString();
+  const older = new Date(Date.now() - 120_000).toISOString();
+  const stale = new Date(Date.now() - 25 * 3_600_000).toISOString();
+  const snapshot = (bank, currency, amount_minor, observed_at = fresh) => ({ bank, currency, amount_minor, observed_at });
+  const balances = [
+    snapshot("bank_of_abyssinia", "ETB", 12550),
+    snapshot("bank_of_abyssinia", "ETB", 17499, older),
+    snapshot("dashen", "ETB", 2350),
+    snapshot("cbe", "USD", 789),
+    snapshot("amhara", "JPY", 500),
+    snapshot("abay", "ETB", 65000, stale),
+    snapshot("unknown", "ETB", 50),
+    snapshot("telebirr", "ETB", 100, "invalid")
+  ];
+  const readEnkuBalances = jest.fn(async () => ({ balances }));
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
+  await openEntry("/");
+  const overview = within(screen.getByRole("region", { name: "Balance overview" }));
+  expect(overview.getByText("149.00")).toBeInTheDocument();
+  expect(overview.getByText("USD").nextSibling).toHaveTextContent("7.89");
+  expect(overview.getByText("JPY").nextSibling).toHaveTextContent("500");
+  expect(overview.getByText("4 / 6 accounts updated in the last 24 hours")).toBeInTheDocument();
+  expect(overview.getByText("1 missing · 1 older than 24 hours")).toBeInTheDocument();
+  expect(overview.getByText("Design placeholder")).toBeInTheDocument();
+  fireEvent.click(overview.getByRole("button", { name: "Hide overview totals" }));
+  expect(overview.queryByText("149.00")).not.toBeInTheDocument();
+  expect(overview.queryByText("7.89")).not.toBeInTheDocument();
+  fireEvent.click(overview.getByRole("button", { name: "Show overview totals" }));
+  expect(overview.getByText("149.00")).toBeInTheDocument();
+});
+
+test("the overview displays a stored zero and clears private values on sign-out", async () => {
+  window.innerWidth = 1280;
+  const readEnkuBalances = jest.fn(async () => ({ balances: [
+    { bank: "telebirr", currency: "ETB", amount_minor: 0, observed_at: new Date().toISOString() }
+  ] }));
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
+  const view = await openEntry("/");
+  expect(within(screen.getByRole("region", { name: "Balance overview" })).getByText("0.00")).toBeInTheDocument();
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false, readEnkuBalances });
+  await act(async () => view.rerender(appEntry()));
+  if (!screen.queryByRole("region", { name: "Balance overview" })) {
+    fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
+    fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
+  }
+  const preview = within(screen.getByRole("region", { name: "Balance overview" }));
+  expect(preview.getByText("Sign in as Enku to see balances")).toBeInTheDocument();
+  expect(preview.queryByText("0.00")).not.toBeInTheDocument();
+  expect(readEnkuBalances).toHaveBeenCalledTimes(1);
 });

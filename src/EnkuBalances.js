@@ -8,20 +8,44 @@ import "./EnkuBalances.css";
 export const enkuCards = banks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
 const ENKU_BALANCE_REFRESH_MS = 5000;
 
-export function enkuBalanceTint(card) {
-  const tint = card.balanceTint;
-  if (!tint) return {};
-  return {
-    "data-enku-bank-tint": card.bank,
-    style: {
-      "--enku-tint-light": tint.light,
-      "--enku-tint-dark": tint.dark
+const RECENT_BALANCE_MS = 24 * 60 * 60 * 1000;
+const MAX_BALANCE_MINOR = 99_999_999_999;
+const empty = { balances: {}, unavailable: false, hasLoaded: false };
+const validBanks = new Set(enkuCards.map(card => card.bank));
+
+function latestByBank(rows) {
+  const balances = {};
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!validBanks.has(row?.bank) || typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency) ||
+        !Number.isSafeInteger(row.amount_minor) || row.amount_minor < 0 || row.amount_minor > MAX_BALANCE_MINOR ||
+        typeof row.observed_at !== "string" || !Number.isFinite(Date.parse(row.observed_at))) continue;
+    const current = balances[row.bank];
+    if (!current || Date.parse(row.observed_at) > Date.parse(current.observed_at)) {
+      balances[row.bank] = row;
     }
-  };
+  }
+  return balances;
 }
 
-const empty = { balances: {}, unavailable: false };
-const validBanks = new Set(enkuCards.map(card => card.bank));
+function summarizeBalances(balances, now) {
+  const totals = new Map();
+  let recent = 0;
+  let stale = 0;
+  let missing = 0;
+  for (const bank of validBanks) {
+    const snapshot = balances[bank];
+    if (!snapshot) {
+      missing++;
+    } else if (now - Date.parse(snapshot.observed_at) >= RECENT_BALANCE_MS) {
+      stale++;
+    } else {
+      recent++;
+      const { currency, amount_minor } = snapshot;
+      totals.set(currency, (totals.get(currency) ?? 0) + amount_minor);
+    }
+  }
+  return { totals, recent, stale, missing };
+}
 
 export function useEnkuBalances(selected) {
   const { profile, readEnkuBalances } = useProfile();
@@ -42,12 +66,7 @@ export function useEnkuBalances(selected) {
       try {
         const data = await readEnkuBalances();
         if (stopped) return;
-        const rows = data?.balances;
-        const balances = (Array.isArray(rows) ? rows : []).filter(row =>
-          validBanks.has(row?.bank) && row.currency === "ETB" &&
-          Number.isSafeInteger(row.amount_minor) && row.amount_minor >= 0 &&
-          Number.isFinite(Date.parse(row.observed_at)));
-        setResult({ balances: Object.fromEntries(balances.map(row => [row.bank, row])), unavailable: false });
+        setResult({ balances: latestByBank(data?.balances), unavailable: false, hasLoaded: true });
       } catch {
         if (!stopped) setResult(previous => ({ ...previous, unavailable: true }));
       } finally {
@@ -67,7 +86,7 @@ export function useEnkuBalances(selected) {
     };
   }, [enabled, profile?.username, readEnkuBalances]);
 
-  return enabled ? result : empty;
+  return { ...(enabled ? result : empty), enabled };
 }
 
 export function EnkuCardArtwork({ card, className }) {
@@ -76,8 +95,11 @@ export function EnkuCardArtwork({ card, className }) {
 }
 
 export function formatEnkuAmount(snapshot, locale) {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    .format(snapshot.amount_minor / 100);
+  const { maximumFractionDigits: digits } = new Intl.NumberFormat(locale, {
+    style: "currency", currency: snapshot.currency
+  }).resolvedOptions();
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    .format(snapshot.amount_minor / 10 ** digits);
 }
 
 export function EnkuObservation({ snapshot, unavailable }) {
@@ -95,15 +117,65 @@ export function EnkuObservation({ snapshot, unavailable }) {
   </div>;
 }
 
-function EnkuDesktopCard({ card, snapshot, unavailable }) {
+export function EnkuOverview({ result, bank, hidden, onToggle }) {
+  const { t, language } = useLanguage();
+  const { balances, enabled, hasLoaded, unavailable } = result;
+  const { totals, recent, stale, missing } = summarizeBalances(balances, Date.now());
+  const etb = totals.get("ETB");
+  const otherTotals = Array.from(totals).filter(([currency]) => currency !== "ETB");
+  const display = (currency, amount_minor) =>
+    hidden ? "••••" : formatEnkuAmount({ currency, amount_minor }, language);
+
+  return (
+    <section className="enku-overview" aria-label={t("Balance overview")} data-enku-theme={bank}>
+      <div className="enku-fayda-placeholder">
+        <span>{t("Fayda-inspired card")}</span>
+        <strong>{t("Design placeholder")}</strong>
+      </div>
+      <div className="enku-overview-summary">
+        <div className="enku-overview-head">
+          <h2>{t("Available ETB balance")}</h2>
+          {totals.size > 0 && <button type="button" onClick={onToggle}
+            aria-label={t(hidden ? "Show overview totals" : "Hide overview totals")}>
+            {hidden ? <FaEye aria-hidden="true" /> : <FaEyeSlash aria-hidden="true" />}
+          </button>}
+        </div>
+        <div className="enku-overview-data" aria-live="polite">
+          {etb !== undefined && <strong className="enku-overview-total">{display("ETB", etb)}</strong>}
+          {enabled && hasLoaded && etb === undefined && <p>{t("No recent ETB balances")}</p>}
+          {otherTotals.length > 0 && <dl className="enku-other-balances">
+            {otherTotals.map(([currency, amount]) => (
+              <div key={currency}><dt>{currency}</dt><dd>{display(currency, amount)}</dd></div>
+            ))}
+          </dl>}
+          {enabled && hasLoaded && (
+            <p>{recent} / {validBanks.size} {t("accounts updated in the last 24 hours")}
+              {(missing > 0 || stale > 0) && <span className="enku-overview-counts">
+                {missing} {t("missing")} · {stale} {t("older than 24 hours")}
+              </span>}
+            </p>
+          )}
+          {!enabled && <p>{t("Sign in as Enku to see balances")}</p>}
+          {enabled && !hasLoaded && !unavailable && <p>{t("Checking balances…")}</p>}
+          {unavailable && <p>{t(hasLoaded ? "Balance refresh unavailable. Showing the last successful check." : "Balance update unavailable")}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
   const { t, language } = useLanguage();
   const [hidden, setHidden] = useState(false);
   const balance = snapshot ? `${snapshot.currency} ${formatEnkuAmount(snapshot, language)}` : t("No balance yet");
   return (
-    <article className="desktop-card enku-desktop-card" aria-label={t(card.name)}>
-      <EnkuCardArtwork card={card} className="desktop-card-image-display" />
+    <article className="desktop-card enku-desktop-card" aria-label={t(card.name)} data-enku-theme={card.bank}>
+      <button type="button" className="enku-desktop-artwork" aria-pressed={selected}
+        aria-label={t(`Select ${card.name}`)} onClick={onSelect}>
+        <EnkuCardArtwork card={card} className="desktop-card-image-display" />
+      </button>
       <div className="desktop-card-balance-lbl">{t(card.name)}</div>
-      <div className="enku-desktop-balance" {...enkuBalanceTint(card)}>
+      <div className="enku-desktop-balance">
         <div className="enku-desktop-card-caption">{t("Available balance")}</div>
         <div className="enku-desktop-value">
           <strong>{hidden && snapshot ? "*****" : balance}</strong>
@@ -119,8 +191,15 @@ function EnkuDesktopCard({ card, snapshot, unavailable }) {
 }
 
 export function EnkuDesktopCards() {
-  const { balances, unavailable } = useEnkuBalances(true);
-  return enkuCards.map(card => (
-    <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable} />
-  ));
+  const result = useEnkuBalances(true);
+  const { balances, unavailable } = result;
+  const [selectedBank, setSelectedBank] = useState(enkuCards[0].bank);
+  const [hidden, setHidden] = useState(false);
+  return <>
+    {enkuCards.map(card => (
+      <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable}
+        selected={card.bank === selectedBank} onSelect={() => setSelectedBank(card.bank)} />
+    ))}
+    <EnkuOverview result={result} bank={selectedBank} hidden={hidden} onToggle={() => setHidden(value => !value)} />
+  </>;
 }
