@@ -1624,16 +1624,6 @@ function Balance({
           ))}
         </div>
 
-        {isEnku && <div className="enku-card-pagination" role="group" aria-label={t("Select a card")}>
-          {effectiveCards.map((card, index) => (
-            <button key={card.bank} type="button" aria-label={t(`Select ${card.title}`)} aria-pressed={index === activeCardIndex}
-              onClick={() => cardRailRef.current?.children[index]?.scrollIntoView({
-                behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-                inline: "center", block: "nearest"
-              })} />
-          ))}
-        </div>}
-
         <div className="balance-grid balance-account-grid">
           <section className={`balance-account-overview${isFlipped ? " is-apollo" : ""}${isTelebirr ? " is-telebirr" : ""}${apolloLocked ? " is-locked" : ""}`}>
             <div className="account-overview-head">
@@ -1663,7 +1653,7 @@ function Balance({
                   {showBalance ? <FaEye /> : <FaEyeSlash />}
                 </button>}
               </div>
-              {isEnku ? <EnkuObservation snapshot={enkuSnapshot} unavailable={enkuUnavailable} /> : isFlipped ? <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance} loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} /> : isTelebirr ? (
+              {isEnku ? <EnkuObservation snapshot={enkuSnapshot} unavailable={enkuUnavailable} activityRow /> : isFlipped ? <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance} loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} /> : isTelebirr ? (
                 <div className="account-activity-row">
                   <span>{t("Account status")}</span>
                   <strong>{t("Active")}</strong>

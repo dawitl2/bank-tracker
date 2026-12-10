@@ -102,16 +102,27 @@ export function formatEnkuAmount(snapshot, locale) {
     .format(snapshot.amount_minor / 10 ** digits);
 }
 
-export function EnkuObservation({ snapshot, unavailable }) {
+export function EnkuObservation({ snapshot, unavailable, activityRow = false }) {
   const { t, language } = useLanguage();
-  if (!snapshot && !unavailable) return null;
+  const timestamp = snapshot?.observed_at;
+  const date = timestamp ? new Date(timestamp) : null;
+  const locale = language === "am" ? "am-ET" : "en-ET";
+  const formatDate = options => new Intl.DateTimeFormat(locale, options).format(date);
 
-  return <div className="enku-observation" aria-live="polite">
-    {snapshot && <>
+  if (activityRow) {
+    return <div className="account-activity-row" aria-live="polite">
       <span>{t("Observed")}</span>
-      <time dateTime={snapshot.observed_at}>{new Intl.DateTimeFormat(language === "am" ? "am-ET" : "en-ET", {
-        dateStyle: "medium", timeStyle: "medium"
-      }).format(new Date(snapshot.observed_at))}</time>
+      <strong>{date ? formatDate({ timeStyle: "short" }) : "—"}</strong>
+      {date && <time dateTime={timestamp}>{formatDate({ dateStyle: "medium" })}</time>}
+      {unavailable && <small>{t("Balance update unavailable")}</small>}
+    </div>;
+  }
+
+  if (!date && !unavailable) return null;
+  return <div className="enku-observation" aria-live="polite">
+    {date && <>
+      <span>{t("Observed")}</span>
+      <time dateTime={timestamp}>{formatDate({ dateStyle: "medium", timeStyle: "medium" })}</time>
     </>}
     {unavailable && <small>{t("Balance update unavailable")}</small>}
   </div>;
@@ -128,10 +139,8 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
 
   return (
     <section className="enku-overview" aria-label={t("Balance overview")} data-enku-theme={bank}>
-      <div className="enku-fayda-placeholder">
-        <span>{t("Fayda-inspired card")}</span>
-        <strong>{t("Design placeholder")}</strong>
-      </div>
+      <img className="enku-fayda-image" src="/cards/enku/fayda-specimen.webp" width="720" height="454"
+        alt={t("Fayda card specimen")} loading="lazy" decoding="async" />
       <div className="enku-overview-summary">
         <div className="enku-overview-head">
           <h2>{t("Available ETB balance")}</h2>

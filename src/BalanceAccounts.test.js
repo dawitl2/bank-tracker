@@ -234,27 +234,26 @@ test.each([390, 1280])("a stored preference cannot open a restricted route or by
   expect(screen.queryByRole("combobox", { name: "Start page" })).not.toBeInTheDocument();
 });
 
-test("the mobile balance section and its pagination follow Enku’s active card", async () => {
+test("the original mobile panel follows Enku's swipe selection without dots", async () => {
   window.innerWidth = 390;
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
   const { container } = await openEntry("/");
   const rail = container.querySelector(".balance-card-rail");
   const dashboard = container.querySelector(".balance-dashboard");
-  const dots = within(screen.getByRole("group", { name: "Select a card" })).getAllByRole("button");
+  expect(screen.queryByRole("group", { name: "Select a card" })).not.toBeInTheDocument();
+  const panel = within(container.querySelector(".balance-account-overview"));
+  expect(panel.getByText("Available balance")).toBeInTheDocument();
+  expect(panel.getByText("Observed").parentElement).toHaveClass("account-activity-row");
   Object.defineProperty(rail, "clientWidth", { value: 300 });
   Array.from(rail.children).forEach((slide, index) => {
     Object.defineProperty(slide, "clientWidth", { value: 300 });
     Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
   });
 
-  rail.children[2].scrollIntoView = jest.fn();
-  fireEvent.click(dots[2]);
-  expect(rail.children[2].scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ inline: "center" }));
-
   ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"].forEach((bank, index) => {
     fireEvent.scroll(rail, { target: { scrollLeft: index * 300 } });
     expect(dashboard).toHaveAttribute("data-enku-theme", bank);
-    expect(dots[index]).toHaveAttribute("aria-pressed", "true");
+    expect(rail.children[index]).toHaveClass("is-active");
   });
   expect(container.querySelector(".balance-account-overview")).toHaveClass("is-telebirr");
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
@@ -288,7 +287,8 @@ test.each([390, 1280])("the overview counts each configured account once and sep
   expect(overview.getByText("JPY").nextSibling).toHaveTextContent("500");
   expect(overview.getByText("4 / 6 accounts updated in the last 24 hours")).toBeInTheDocument();
   expect(overview.getByText("1 missing · 1 older than 24 hours")).toBeInTheDocument();
-  expect(overview.getByText("Design placeholder")).toBeInTheDocument();
+  expect(overview.getByRole("img", { name: "Fayda card specimen" }))
+    .toHaveAttribute("src", "/cards/enku/fayda-specimen.webp");
   fireEvent.click(overview.getByRole("button", { name: "Hide overview totals" }));
   expect(overview.queryByText("149.00")).not.toBeInTheDocument();
   expect(overview.queryByText("7.89")).not.toBeInTheDocument();
