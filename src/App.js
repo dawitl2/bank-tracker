@@ -11,7 +11,7 @@ import MobileNavigation from "./MobileNavigation";
 import AppSettings from "./AppSettings";
 import StartPageSetting, { readStartPage } from "./StartPageSetting";
 import AppPageHeader from "./AppPageHeader";
-import AccountSettings from "./AccountSettings";
+import AccountSettings, { AccountSummary } from "./AccountSettings";
 import { BalanceAccountSwitcher } from "./BalanceAccounts";
 import useAppPreferences from "./useAppPreferences";
 import { FaCalculator } from "react-icons/fa";
@@ -23,7 +23,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.6.9.3"; // html.css.sys.db
+const VERSION = "1.7.10.4"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -1456,6 +1456,7 @@ function App() {
           settingsContent={currentPath === "/settings" && (
             <section className="desktop-card desktop-start-page-settings">
               <h1>{t("Settings")}</h1>
+              <AccountSummary onOpen={() => navigate("/settings/accounts")} />
               {startPageSetting}
             </section>
           )}

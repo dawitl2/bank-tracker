@@ -15,7 +15,7 @@ const validBanks = new Set(enkuCards.map(card => card.bank));
 
 function latestByBank(rows) {
   const balances = {};
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of rows) {
     if (!validBanks.has(row?.bank) || typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency) ||
         !Number.isSafeInteger(row.amount_minor) || row.amount_minor < 0 || row.amount_minor > MAX_BALANCE_MINOR ||
         typeof row.observed_at !== "string" || !Number.isFinite(Date.parse(row.observed_at))) continue;
@@ -49,7 +49,8 @@ function summarizeBalances(balances, now) {
 
 export function useEnkuBalances(selected) {
   const { profile, readEnkuBalances } = useProfile();
-  const enabled = selected && profile?.username === "enku" && Boolean(readEnkuBalances);
+  const viewer = profile?.username;
+  const enabled = selected && (viewer === "enku" || viewer === "dawit") && Boolean(readEnkuBalances);
   const [result, setResult] = useState(empty);
 
   useEffect(() => {
@@ -66,7 +67,11 @@ export function useEnkuBalances(selected) {
       try {
         const data = await readEnkuBalances();
         if (stopped) return;
-        setResult({ balances: latestByBank(data?.balances), unavailable: false, hasLoaded: true });
+        if (!Array.isArray(data?.balances)) {
+          setResult({ ...empty, unavailable: true });
+          return;
+        }
+        setResult({ balances: latestByBank(data.balances), unavailable: false, hasLoaded: true });
       } catch {
         if (!stopped) setResult(previous => ({ ...previous, unavailable: true }));
       } finally {
@@ -84,7 +89,7 @@ export function useEnkuBalances(selected) {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
-  }, [enabled, profile?.username, readEnkuBalances]);
+  }, [enabled, viewer, readEnkuBalances]);
 
   return { ...(enabled ? result : empty), enabled };
 }
@@ -102,21 +107,12 @@ export function formatEnkuAmount(snapshot, locale) {
     .format(snapshot.amount_minor / 10 ** digits);
 }
 
-export function EnkuObservation({ snapshot, unavailable, activityRow = false }) {
+function EnkuObservation({ snapshot, unavailable }) {
   const { t, language } = useLanguage();
   const timestamp = snapshot?.observed_at;
   const date = timestamp ? new Date(timestamp) : null;
   const locale = language === "am" ? "am-ET" : "en-ET";
   const formatDate = options => new Intl.DateTimeFormat(locale, options).format(date);
-
-  if (activityRow) {
-    return <div className="account-activity-row" aria-live="polite">
-      <span>{t("Observed")}</span>
-      <strong>{date ? formatDate({ timeStyle: "short" }) : "—"}</strong>
-      {date && <time dateTime={timestamp}>{formatDate({ dateStyle: "medium" })}</time>}
-      {unavailable && <small>{t("Balance update unavailable")}</small>}
-    </div>;
-  }
 
   if (!date && !unavailable) return null;
   return <div className="enku-observation" aria-live="polite">
@@ -164,7 +160,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
               </span>}
             </p>
           )}
-          {!enabled && <p>{t("Sign in as Enku to see balances")}</p>}
+          {!enabled && <p>{t("Sign in as Dawit or Enku to see balances")}</p>}
           {enabled && !hasLoaded && !unavailable && <p>{t("Checking balances…")}</p>}
           {unavailable && <p>{t(hasLoaded ? "Balance refresh unavailable. Showing the last successful check." : "Balance update unavailable")}</p>}
         </div>

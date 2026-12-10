@@ -210,7 +210,7 @@ test("Express and disposable Postgres isolate owners, apply retries and preserve
   assert.deepEqual((await db.query("select * from public.transactions")).rows, [{ note: "ledger canary" }]);
 });
 
-test("Enku's web session reads only linked snapshots across banks while the legacy read stays Abyssinia-only", async (t) => {
+test("Enku and Dawit can read the linked snapshots while the legacy read stays Abyssinia-only", async (t) => {
   const db = await openDisposablePostgres();
   t.after(() => db.close());
   const sql = (file) => readFileSync(path.join(__dirname, "sql", file), "utf8");
@@ -298,6 +298,25 @@ test("Enku's web session reads only linked snapshots across banks while the lega
   assert.deepEqual((await legacyRead(read)).body, { balances: [responseSnapshot(abyssinia)] });
   assert.deepEqual((await legacyRead(otherRead)).body, { balances: [responseSnapshot({ ...abyssinia, amount_minor: 1 })] });
 
+  await db.exec(sql("20261210163424_allow_dawit_enku_balance_read.sql"));
+  assert.deepEqual(await webRead(dawitSession), await webRead(enkuSession));
+  assert.equal((await webRead(dawitSession)).balances.find(row => row.bank === "bank_of_abyssinia").amount_minor,
+    abyssinia.amount_minor);
+  assert.equal(await webRead(expired), null);
+  assert.equal(await webRead(read), null);
+  assert.equal(await webRead(null), null);
+  assert.equal(await webRead("invalid-session"), null);
+
+  // Web read access does not grant the ability to post a snapshot.
+  assert.equal((await send(dawitSession, { ...abyssinia, submission_id: "dawit-web-session" })).status, 401);
+  await db.exec("update bank_profiles.accounts set enabled = false where username = 'enku'");
+  assert.deepEqual(await webRead(dawitSession), { balances: [] });
+  await db.exec("update bank_profiles.accounts set enabled = true where username = 'enku'");
+  await db.exec("update bank_profiles.accounts set enabled = false where username = 'dawit'");
+  assert.equal(await webRead(dawitSession), null);
+  await db.exec("update bank_profiles.accounts set enabled = true where username = 'dawit'");
+  await useRole("anon", () => db.query("select public.app_profile_sign_out($1)", [dawitSession]));
+  assert.equal(await webRead(dawitSession), null);
   await useRole("anon", () => db.query("select public.app_profile_sign_out($1)", [enkuSession]));
   assert.equal(await webRead(enkuSession), null);
 });

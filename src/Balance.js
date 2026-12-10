@@ -35,7 +35,7 @@ import {
 import Construction3D from "./Construction3D";
 import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
-import { EnkuCardArtwork, EnkuObservation, EnkuOverview, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
+import { EnkuCardArtwork, EnkuOverview, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -1102,6 +1102,16 @@ export function ConstructionPanel({ currentPath = "", navigate = () => {} }) {
   );
 }
 
+function AccountActivity({ label, value, detail, timestamp, live }) {
+  return (
+    <div className="account-activity-row" aria-live={live ? "polite" : undefined}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <time dateTime={timestamp}>{detail}</time>
+    </div>
+  );
+}
+
 function Balance({
   balance,
   boaSmsState,
@@ -1500,11 +1510,11 @@ function Balance({
     : isFlipped
     ? formatSmsMoney(boaSmsState?.current_balance)
     : money(balance);
-  const balanceMeta = {
-        label: "Last deposit",
-        amount: analytics.lastDeposit?.amount || "-",
-        date: analytics.lastDeposit?.date || "No deposit yet"
-      };
+  const observedAt = enkuSnapshot?.observed_at;
+  const observation = observedAt && new Date(observedAt);
+  const locale = language === "am" ? "am-ET" : "en-ET";
+  const observationTime = observation && new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(observation);
+  const observationDate = observation && new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(observation);
 
   const requestVisibility = () => { setShowBalance(current => !current); };
 
@@ -1643,7 +1653,7 @@ function Balance({
                 <h1 className={isSmsNumberLoading || apolloLocked ? "money-updating" : isEnku && !enkuSnapshot ? "enku-empty-balance" : ""}>
                   {t(apolloLocked ? hiddenCardMoney : isSmsNumberLoading ? "..." : showBalance || (isEnku && !enkuSnapshot) ? displayedBalance : hiddenCardMoney)}
                 </h1>
-                {(!isEnku || enkuSnapshot) && <button
+                <button
                   className="balance-visibility-btn"
                   onClick={apolloLocked ? undefined : requestVisibility}
                   type="button"
@@ -1651,20 +1661,21 @@ function Balance({
                   style={apolloLocked ? { opacity: 0, pointerEvents: "none" } : {}}
                 >
                   {showBalance ? <FaEye /> : <FaEyeSlash />}
-                </button>}
+                </button>
               </div>
-              {isEnku ? <EnkuObservation snapshot={enkuSnapshot} unavailable={enkuUnavailable} activityRow /> : isFlipped ? <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance} loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} /> : isTelebirr ? (
-                <div className="account-activity-row">
-                  <span>{t("Account status")}</span>
-                  <strong>{t("Active")}</strong>
-                  <time>{t("Electronic money")}</time>
-                </div>
+              {isEnku ? (
+                <AccountActivity label={t("Observed")} value={observationTime || "—"} timestamp={observedAt} live
+                  detail={enkuUnavailable
+                    ? [observationDate, t("Balance update unavailable")].filter(Boolean).join(" · ")
+                    : observationDate || t("No observation yet")} />
+              ) : isFlipped ? (
+                <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance}
+                  loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} />
+              ) : isTelebirr ? (
+                <AccountActivity label={t("Account status")} value={t("Active")} detail={t("Electronic money")} />
               ) : (
-                <div className="account-activity-row">
-                  <span>{t(balanceMeta.label)}</span>
-                  <strong>{balanceMeta.amount}</strong>
-                  <time>{balanceMeta.date}</time>
-                </div>
+                <AccountActivity label={t("Last deposit")} value={analytics.lastDeposit?.amount || "-"}
+                  detail={analytics.lastDeposit?.date || "No deposit yet"} />
               )}
             </div>
 

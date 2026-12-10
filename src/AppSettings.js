@@ -298,7 +298,6 @@ export default function AppSettings({
   return (
     <section className="app-settings" aria-labelledby="settings-heading">
       <header className="settings-heading"><h1 id="settings-heading">{t("Settings")}</h1></header>
-      {startPageSetting}
       <AccountSummary onOpen={onOpenAccounts} />
 
       {/* Choose which cards to display on balance */}
@@ -344,6 +343,8 @@ export default function AppSettings({
           <option value="en">{t("English")}</option><option value="am">{t("አማርኛ")}</option>
         </select>
       </section>
+
+      {startPageSetting}
 
       <details className="settings-card settings-people" open>
         <summary><span><FiUsers aria-hidden="true" />{t(" People ")}<small>{t(people.length)}</small></span><span className="settings-chevron" aria-hidden="true"><FiChevronDown /></span></summary>

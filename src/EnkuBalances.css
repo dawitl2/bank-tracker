@@ -92,7 +92,7 @@
   color: var(--enku-ink);
 }
 
-.balance-dashboard[data-enku-theme] .balance-account-overview :is(.account-identity > div > span, .account-balance-caption, .account-activity-row > span, .account-activity-row time, .account-activity-row small),
+.balance-dashboard[data-enku-theme] .balance-account-overview :is(.account-identity > div > span, .account-balance-caption, .account-activity-row > span, .account-activity-row time),
 .enku-desktop-card-caption,
 .enku-observation,
 .enku-overview-data p {
@@ -107,11 +107,6 @@
 
 .balance-dashboard[data-enku-theme] .account-activity-row {
   border-color: var(--enku-border);
-}
-
-.balance-dashboard[data-enku-theme] .account-activity-row small {
-  grid-column: 1 / -1;
-  font-size: 9px;
 }
 
 .balance-dashboard[data-enku-theme] .account-overview-head .account-identity-mark {
