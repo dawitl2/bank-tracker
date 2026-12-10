@@ -1,4 +1,4 @@
-# Bank Track 1.7.10.4 · iPhone balance delivery to the web
+# Bank Track 1.8.10.4 · iPhone balance delivery to the web
 
 An iPhone Shortcut can send available-balance snapshots to Bank Track. In the web app, sign in as Enku and open **Balance**. Dawit can also sign in with his own profile, open **Balance**, and choose **Enku Atnafu** from the account selector. His cards appear in this order: Bank of Abyssinia, Dashen Bank, Commercial Bank of Ethiopia, Amhara Bank, Abay Bank, and Telebirr. Each shows the latest stored ETB balance and when it was observed, or **No balance yet**. The page checks on open, about five seconds after each request finishes while visible, and when it becomes visible again or the connection returns. The timestamp is shown in the browser's local time.
 

@@ -4861,11 +4861,11 @@ a {
     min-width: 0;
     overflow: hidden;
     padding: 11px;
-    border: 1px solid rgba(41, 45, 39, 0.07);
+    border: 1px solid var(--account-panel-border, rgba(41, 45, 39, 0.07));
     border-radius: 21px;
     background:
-      radial-gradient(circle at 97% 0%, rgba(244, 163, 0, 0.13), transparent 32%),
-      linear-gradient(145deg, #fff 0%, #fafaf6 100%);
+      radial-gradient(circle at 97% 0%, var(--account-panel-glow, rgba(244, 163, 0, 0.13)), transparent 32%),
+      linear-gradient(145deg, #fff 0%, var(--account-panel-end, #fafaf6) 100%);
     box-shadow: 0 14px 32px rgba(34, 39, 34, 0.075);
     transition: border-color 0.22s ease, background 0.22s ease;
   }
@@ -4877,7 +4877,7 @@ a {
     width: 44px;
     height: 3px;
     border-radius: 0 0 8px 8px;
-    background: #f4a300;
+    background: var(--account-panel-accent, #f4a300);
     content: "";
   }
 
@@ -4927,11 +4927,11 @@ a {
     flex: 0 0 32px;
     width: 32px;
     height: 32px;
-    border: 1px solid rgba(244, 163, 0, 0.15);
+    border: 1px solid var(--account-mark-border, rgba(244, 163, 0, 0.15));
     border-radius: 11px;
     background:
-      radial-gradient(circle at 50% 50%, #f4a300 0 24%, transparent 26%),
-      rgba(244, 163, 0, 0.09);
+      radial-gradient(circle at 50% 50%, var(--account-panel-accent, #f4a300) 0 24%, transparent 26%),
+      var(--account-mark-fill, rgba(244, 163, 0, 0.09));
   }
 
     .is-telebirr .account-identity-mark {
@@ -4974,9 +4974,9 @@ a {
     min-width: 0;
     margin-top: 9px;
     padding: 11px;
-    border: 1px solid rgba(32, 35, 31, 0.06);
+    border: 1px solid var(--account-inset-border, rgba(32, 35, 31, 0.06));
     border-radius: 17px;
-    background: rgba(247, 248, 243, 0.86);
+    background: var(--account-inset-fill, rgba(247, 248, 243, 0.86));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
   }
 

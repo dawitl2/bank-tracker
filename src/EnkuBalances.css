@@ -1,124 +1,70 @@
 [data-enku-theme="bank_of_abyssinia"] {
   --enku-light-accent: #785500;
-  --enku-light-surface: #fffbef;
-  --enku-light-inset: #f9f0d7;
   --enku-dark-accent: #f1c96b;
-  --enku-dark-surface: #28241a;
-  --enku-dark-inset: #332b1b;
 }
 
 [data-enku-theme="dashen"] {
   --enku-light-accent: #2f5282;
-  --enku-light-surface: #f5f8fd;
-  --enku-light-inset: #e9f0fa;
   --enku-dark-accent: #a7c3ed;
-  --enku-dark-surface: #192433;
-  --enku-dark-inset: #233148;
 }
 
 [data-enku-theme="cbe"] {
   --enku-light-accent: #715c16;
-  --enku-light-surface: #fbf8ec;
-  --enku-light-inset: #f3eccf;
   --enku-dark-accent: #dac774;
-  --enku-dark-surface: #28261b;
-  --enku-dark-inset: #35301e;
 }
 
 [data-enku-theme="amhara"] {
   --enku-light-accent: #235db0;
-  --enku-light-surface: #f3f7ff;
-  --enku-light-inset: #e7efff;
   --enku-dark-accent: #91b9ff;
-  --enku-dark-surface: #17263d;
-  --enku-dark-inset: #203454;
 }
 
 [data-enku-theme="abay"] {
   --enku-light-accent: #12645f;
-  --enku-light-surface: #f0f8f7;
-  --enku-light-inset: #e1f1ee;
   --enku-dark-accent: #83cfc4;
-  --enku-dark-surface: #172b2c;
-  --enku-dark-inset: #203a3b;
 }
 
 [data-enku-theme="telebirr"] {
   --enku-light-accent: #096c8b;
-  --enku-light-surface: #f0fafc;
-  --enku-light-inset: #e2f4f9;
   --enku-dark-accent: #87d4eb;
-  --enku-dark-surface: #172a32;
-  --enku-dark-inset: #213943;
 }
 
 [data-enku-theme] {
   --enku-accent: var(--enku-light-accent);
-  --enku-surface: var(--enku-light-surface);
-  --enku-inset: var(--enku-light-inset);
+  --enku-overview-base: #fff;
   --enku-ink: #202625;
   --enku-muted: #465551;
-  --enku-border: color-mix(in srgb, var(--enku-accent) 25%, var(--enku-surface));
 }
 
 [data-app-theme="dark"] [data-enku-theme] {
   --enku-accent: var(--enku-dark-accent);
-  --enku-surface: var(--enku-dark-surface);
-  --enku-inset: var(--enku-dark-inset);
+  --enku-overview-base: var(--app-surface);
   --enku-ink: #f4f7f5;
   --enku-muted: #c0cdca;
 }
 
-.balance-dashboard[data-enku-theme] .balance-account-grid .balance-account-overview,
-.desktop-bank-card-container .desktop-card.enku-desktop-card,
-.enku-overview {
-  border-color: var(--enku-border);
-  background: var(--enku-surface);
-  color: var(--enku-ink);
+.balance-dashboard[data-enku-theme]:not([data-enku-theme="bank_of_abyssinia"], [data-enku-theme="telebirr"]) {
+  --account-panel-accent: var(--enku-accent);
+  --account-panel-glow: color-mix(in srgb, var(--enku-accent) 11%, transparent);
+  --account-panel-end: color-mix(in srgb, var(--enku-accent) 4%, white);
+  --account-panel-border: color-mix(in srgb, var(--enku-accent) 13%, transparent);
+  --account-mark-border: color-mix(in srgb, var(--enku-accent) 15%, transparent);
+  --account-mark-fill: color-mix(in srgb, var(--enku-accent) 8%, transparent);
+  --account-inset-border: color-mix(in srgb, var(--enku-accent) 8%, transparent);
+  --account-inset-fill: color-mix(in srgb, var(--enku-accent) 5%, #f7f8f5);
 }
 
-.balance-dashboard[data-enku-theme] .balance-account-grid .balance-account-overview::before {
-  background: var(--enku-accent);
-}
-
-.balance-dashboard[data-enku-theme] .balance-account-overview .account-balance-block,
-.enku-desktop-card .enku-desktop-balance {
-  border-color: var(--enku-border);
-  background: var(--enku-inset);
-}
-
-.balance-dashboard[data-enku-theme] .balance-account-overview :is(h1, strong),
-.enku-desktop-card .desktop-card-balance-lbl {
-  color: var(--enku-ink);
-}
-
-.balance-dashboard[data-enku-theme] .balance-account-overview :is(.account-identity > div > span, .account-balance-caption, .account-activity-row > span, .account-activity-row time),
-.enku-desktop-card-caption,
-.enku-observation,
-.enku-overview-data p {
-  color: var(--enku-muted);
-}
-
-.balance-dashboard[data-enku-theme] .balance-account-overview :is(.account-currency, .balance-visibility-btn) {
-  border-color: var(--enku-border);
-  background: var(--enku-inset);
-  color: var(--enku-accent);
-}
-
-.balance-dashboard[data-enku-theme] .account-activity-row {
-  border-color: var(--enku-border);
-}
-
-.balance-dashboard[data-enku-theme] .account-overview-head .account-identity-mark {
-  border-color: var(--enku-border);
-  background: radial-gradient(circle, var(--enku-accent) 0 23%, var(--enku-inset) 26%);
+[data-app-theme="dark"] .balance-dashboard[data-enku-theme]:not([data-enku-theme="bank_of_abyssinia"], [data-enku-theme="telebirr"]) {
+  --balance-accent: var(--enku-accent);
+  --balance-tint: color-mix(in srgb, var(--enku-accent) 15%, var(--app-surface));
+  --balance-inset: color-mix(in srgb, var(--enku-accent) 6%, var(--app-surface));
 }
 
 .balance-dashboard[data-enku-theme] .account-balance-block h1.enku-empty-balance {
   font-size: clamp(19px, 5vw, 26px);
 }
 
-[data-enku-theme] button:focus-visible {
+.enku-overview button:focus-visible,
+.enku-desktop-card button:focus-visible {
   outline: 2px solid var(--enku-accent);
   outline-offset: 2px;
 }
@@ -131,6 +77,10 @@
   text-align: center;
   gap: 7px;
   padding: 28px;
+}
+
+.desktop-bank-card-container .enku-desktop-card[data-enku-theme]:not([data-enku-theme="bank_of_abyssinia"], [data-enku-theme="telebirr"]) {
+  border-top: 3px solid var(--enku-accent);
 }
 
 .enku-desktop-artwork {
@@ -154,12 +104,11 @@
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid var(--enku-border);
-  border-radius: 12px;
 }
 
 .enku-desktop-card-caption,
 .enku-observation {
+  color: var(--desktop-dark-muted);
   font-size: 12px;
 }
 
@@ -184,9 +133,13 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--enku-accent);
+  color: var(--desktop-dark-muted);
   font-size: 16px;
   cursor: pointer;
+}
+
+.enku-overview-head button {
+  color: var(--enku-accent);
 }
 
 .enku-observation {
@@ -212,8 +165,12 @@
   gap: clamp(10px, 3vw, 20px);
   margin: 0 0 18px;
   padding: clamp(10px, 3vw, 16px);
-  border: 1px solid var(--enku-border);
+  border: 1px solid color-mix(in srgb, var(--enku-accent) 13%, transparent);
   border-radius: 21px;
+  color: var(--enku-ink);
+  background:
+    radial-gradient(circle at 97% 0%, color-mix(in srgb, var(--enku-accent) 10%, transparent), transparent 32%),
+    linear-gradient(145deg, var(--enku-overview-base) 0%, color-mix(in srgb, var(--enku-accent) 4%, var(--enku-overview-base)) 100%);
 }
 
 .desktop-bank-card-container .enku-overview {
@@ -265,6 +222,7 @@
 }
 
 .enku-overview-data p {
+  color: var(--enku-muted);
   font-size: 12px;
 }
 

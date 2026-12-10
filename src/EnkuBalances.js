@@ -174,7 +174,8 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
   const [hidden, setHidden] = useState(false);
   const balance = snapshot ? `${snapshot.currency} ${formatEnkuAmount(snapshot, language)}` : t("No balance yet");
   return (
-    <article className="desktop-card enku-desktop-card" aria-label={t(card.name)} data-enku-theme={card.bank}>
+    <article className={`desktop-card enku-desktop-card${card.bank === "telebirr" ? " desktop-card-telebirr" : ""}`}
+      aria-label={t(card.name)} data-enku-theme={card.bank}>
       <button type="button" className="enku-desktop-artwork" aria-pressed={selected}
         aria-label={t(`Select ${card.name}`)} onClick={onSelect}>
         <EnkuCardArtwork card={card} className="desktop-card-image-display" />
