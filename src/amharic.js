@@ -190,6 +190,7 @@ const amharic = {
   "Bank cards": "የባንክ ካርዶች",
   "Sign in to manage your bank cards.": "የባንክ ካርዶችዎን ለማስተዳደር ይግቡ።",
   "Change the order or hide cards on this device.": "በዚህ መሣሪያ ላይ የካርዶችን ቅደም ተከተል ይቀይሩ ወይም ካርዶችን ይደብቁ።",
+  "Show card": "ካርድ አሳይ",
   "Move up": "ወደ ላይ አንቀሳቅስ",
   "Move down": "ወደ ታች አንቀሳቅስ",
   "Your card choices could not be saved on this device.": "የካርድ ምርጫዎችዎ በዚህ መሣሪያ ላይ ሊቀመጡ አልቻሉም።",

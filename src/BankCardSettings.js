@@ -1,4 +1,4 @@
-import { FiArrowDown, FiArrowUp, FiCreditCard } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiCreditCard, FiEye, FiEyeOff } from "react-icons/fi";
 import { useLanguage } from "./Language";
 import "./BankCardSettings.css";
 
@@ -20,12 +20,15 @@ export default function BankCardSettings({ cards, save, storageFailed }) {
         <ol>
           {cards.map((card, index) => (
             <li key={card.bank}>
-              <label>
+              <div className="bank-card-label">
+                <button type="button" className="bank-card-visibility"
+                  aria-label={`${t("Show card")} ${t(card.name)}`} aria-pressed={card.visible}
+                  onClick={() => save(cards.map(entry => entry.bank === card.bank
+                    ? { ...entry, visible: !entry.visible } : entry))}>
+                  {card.visible ? <FiEye aria-hidden="true" /> : <FiEyeOff aria-hidden="true" />}
+                </button>
                 <span>{t(card.name)}</span>
-                <input type="checkbox" role="switch" checked={card.visible}
-                  onChange={event => save(cards.map(entry => entry.bank === card.bank
-                    ? { ...entry, visible: event.target.checked } : entry))} />
-              </label>
+              </div>
               <div className="bank-card-order">
                 <button type="button" aria-label={`${t("Move up")} ${t(card.name)}`} disabled={index === 0}
                   onClick={() => move(index, index - 1)}><FiArrowUp aria-hidden="true" /></button>

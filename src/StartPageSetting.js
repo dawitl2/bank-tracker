@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { FiChevronDown } from "react-icons/fi";
 import { useLanguage } from "./Language";
 import "./StartPageSetting.css";
 
@@ -47,9 +48,14 @@ export default function StartPageSetting({ username }) {
           : "Sign in to choose a start page on this device.")}</p>
         {failed && <p className="settings-error" role="alert">{t("Could not save your start page.")}</p>}
       </div>
-      {username && <select id={id} value={selected} onChange={save} aria-describedby={`${id}-description`}>
-        {startPages.map(page => <option key={page.id} value={page.id}>{t(page.label)}</option>)}
-      </select>}
+      {username && (
+        <div className="start-page-control">
+          <select id={id} value={selected} onChange={save} aria-describedby={`${id}-description`}>
+            {startPages.map(page => <option key={page.id} value={page.id}>{t(page.label)}</option>)}
+          </select>
+          <FiChevronDown aria-hidden="true" />
+        </div>
+      )}
     </section>
   );
 }

@@ -286,8 +286,6 @@ export default function AppSettings({
       <header className="settings-heading"><h1 id="settings-heading">{t("Settings")}</h1></header>
       <AccountSummary onOpen={onOpenAccounts} />
 
-      {bankCardSettings}
-
       <section className="settings-card" aria-labelledby="preferences-heading">
         <h2 id="preferences-heading"><FiSliders aria-hidden="true" />{t(" App preferences")}</h2>
         <p className="settings-caption">{t("For this device’s mobile app. Desktop stays the same.")}</p>
@@ -312,6 +310,7 @@ export default function AppSettings({
       </section>
 
       {startPageSetting}
+      {bankCardSettings}
 
       <details className="settings-card settings-people" open>
         <summary><span><FiUsers aria-hidden="true" />{t(" People ")}<small>{t(people.length)}</small></span><span className="settings-chevron" aria-hidden="true"><FiChevronDown /></span></summary>

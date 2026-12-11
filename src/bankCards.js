@@ -32,6 +32,14 @@ function orderedCards(owner, saved, legacyVisibility) {
   return ordered;
 }
 
+export function cardsForBalance(owner, viewer, preferences) {
+  const canSeeCustomOrder = owner === viewer || (owner === "enku" && viewer === "dawit");
+  if (canSeeCustomOrder) return preferences.filter(card => card.visible);
+
+  const hiddenBanks = new Set(preferences.filter(card => !card.visible).map(card => card.bank));
+  return catalogues[owner].filter(card => !hiddenBanks.has(card.bank));
+}
+
 export default function useBankCards(owner, legacyVisibility) {
   const [saved, setSaved] = useState(() => ({ dawit: readCards("dawit"), enku: readCards("enku") }));
   const [storageFailed, setStorageFailed] = useState(false);

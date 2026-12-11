@@ -1,10 +1,15 @@
 .start-page-setting {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   color: var(--app-header-ink);
+}
+
+.desktop-start-page-settings .start-page-setting {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--app-header-border);
 }
 
 .start-page-setting h2 {
@@ -29,15 +34,34 @@
   color: #f3a29a;
 }
 
-.start-page-setting select {
-  max-width: 100%;
-  padding: 9px 12px;
+.start-page-control {
+  position: relative;
+  justify-self: end;
+}
+
+.start-page-control select {
+  appearance: none;
+  box-sizing: border-box;
+  width: clamp(124px, 36vw, 152px);
+  min-height: 40px;
+  padding: 8px 29px 8px 11px;
   border: 1px solid var(--app-header-border);
   border-radius: 10px;
   background: var(--app-control, #fffdf8);
   color: var(--app-header-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.start-page-control svg {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  color: var(--app-header-muted);
+  pointer-events: none;
 }
 
 .desktop-start-page-settings {
