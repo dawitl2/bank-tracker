@@ -351,3 +351,74 @@ test("the overview displays a stored zero and clears private values on sign-out"
   expect(preview.queryByText("0.00")).not.toBeInTheDocument();
   expect(readEnkuBalances).toHaveBeenCalledTimes(1);
 });
+
+test.each([390, 1280])("signed-in profiles keep independent card orders and visibility at %s px", async width => {
+  window.innerWidth = width;
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
+  const bankSettings = () => within(screen.getByRole("region", { name: "Bank cards" }));
+  const cardNames = () => bankSettings().getAllByRole("switch").map(toggle => toggle.labels[0].textContent);
+  let entry = await openEntry("/settings");
+  expect(cardNames()).toEqual(["Bank of Abyssinia", "Telebirr", "Apollo"]);
+  fireEvent.click(bankSettings().getByRole("button", { name: "Move up Telebirr" }));
+  fireEvent.click(bankSettings().getByRole("switch", { name: "Apollo" }));
+  expect(cardNames()).toEqual(["Telebirr", "Bank of Abyssinia", "Apollo"]);
+  expect(bankSettings().getByRole("switch", { name: "Apollo" })).not.toBeChecked();
+  entry.unmount();
+
+  entry = await openEntry("/");
+  expect(screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Bank Card Front|Bank Card Back|Apollo bank card)$/i })
+    .map(card => card.getAttribute("src"))).toEqual(["/card3.png", "/card.png"]);
+  entry.unmount();
+
+  const observed_at = new Date().toISOString();
+  const readEnkuBalances = jest.fn(async () => ({ balances: [
+    { bank: "bank_of_abyssinia", currency: "ETB", amount_minor: 12500, observed_at },
+    { bank: "telebirr", currency: "ETB", amount_minor: 3000, observed_at }
+  ] }));
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
+  entry = await openEntry("/settings");
+  expect(cardNames()).toEqual(["Bank of Abyssinia", "Dashen Bank", "Commercial Bank of Ethiopia", "Amhara Bank", "Abay Bank", "Telebirr"]);
+  fireEvent.click(bankSettings().getByRole("button", { name: "Move up Telebirr" }));
+  expect(cardNames().slice(-2)).toEqual(["Telebirr", "Abay Bank"]);
+  bankSettings().getAllByRole("switch").forEach(toggle => fireEvent.click(toggle));
+  expect(bankSettings().getAllByRole("switch")).toHaveLength(6);
+  entry.unmount();
+
+  entry = await openEntry("/");
+  expect(screen.getByText("No bank cards are shown.")).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "Bank of Abyssinia card" })).not.toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Balance overview" })).getByText("155.00")).toBeInTheDocument();
+  expect(readEnkuBalances).toHaveBeenCalled();
+  entry.unmount();
+
+  entry = await openEntry("/settings");
+  expect(bankSettings().getByRole("switch", { name: "Telebirr" })).not.toBeChecked();
+  fireEvent.click(bankSettings().getByRole("switch", { name: "Telebirr" }));
+  entry.unmount();
+
+  entry = await openEntry("/");
+  expect(screen.getByRole("img", { name: "Telebirr card" })).toHaveAttribute("src", "/cards/enku/telebirr.webp");
+  expect(screen.queryByRole("img", { name: "Bank of Abyssinia card" })).not.toBeInTheDocument();
+  entry.unmount();
+
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
+  await openEntry("/settings");
+  expect(cardNames()).toEqual(["Telebirr", "Bank of Abyssinia", "Apollo"]);
+  expect(bankSettings().getByRole("switch", { name: "Apollo" })).not.toBeChecked();
+  expect(bankSettings().queryByRole("switch", { name: "Dashen Bank" })).not.toBeInTheDocument();
+});
+
+test("Dawit's old card visibility carries forward, and guests cannot edit card choices", async () => {
+  window.innerWidth = 390;
+  localStorage.setItem("bank-tracker:pwa-preferences:v1", JSON.stringify({ visibleCards: { apollo: false } }));
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
+  let entry = await openEntry("/settings");
+  expect(within(screen.getByRole("region", { name: "Bank cards" })).getByRole("switch", { name: "Apollo" })).not.toBeChecked();
+  entry.unmount();
+
+  useProfile.mockReturnValue({ profile: null, checking: false });
+  await openEntry("/settings");
+  const settings = within(screen.getByRole("region", { name: "Bank cards" }));
+  expect(settings.getByText("Sign in to manage your bank cards.")).toBeInTheDocument();
+  expect(settings.queryByRole("switch")).not.toBeInTheDocument();
+});

@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import enkuBanks from "./enkuBanks.json";
+
+export const dawitCards = [
+  { id: "primary", bank: "bank_of_abyssinia", name: "Bank of Abyssinia", image: "/card.png", alt: "Main bank card" },
+  { id: "telebirr", bank: "telebirr", name: "Telebirr", image: "/card3.png", alt: "Telebirr card" },
+  { id: "apollo", bank: "apollo", name: "Apollo", image: "/card2.png", alt: "Apollo bank card" }
+];
+export const enkuCards = enkuBanks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
+
+const catalogues = { dawit: dawitCards, enku: enkuCards };
+const storageKey = owner => `bank-tracker:bank-cards:v1:${owner}`;
+
+function readCards(owner) {
+  try { return JSON.parse(localStorage.getItem(storageKey(owner))); }
+  catch { return null; }
+}
+
+function orderedCards(owner, saved, legacyVisibility) {
+  const remaining = new Map(catalogues[owner].map(card => [card.bank, card]));
+  const ordered = [];
+  for (const entry of Array.isArray(saved) ? saved : []) {
+    const card = remaining.get(entry?.bank);
+    if (!card) continue;
+    ordered.push({ ...card, visible: entry.visible !== false });
+    remaining.delete(card.bank);
+  }
+  for (const card of remaining.values()) {
+    const visible = owner !== "dawit" || Array.isArray(saved) || legacyVisibility?.[card.id] !== false;
+    ordered.push({ ...card, visible });
+  }
+  return ordered;
+}
+
+export default function useBankCards(owner, legacyVisibility) {
+  const [saved, setSaved] = useState(() => ({ dawit: readCards("dawit"), enku: readCards("enku") }));
+  const [storageFailed, setStorageFailed] = useState(false);
+  const cards = {
+    dawit: orderedCards("dawit", saved.dawit, legacyVisibility),
+    enku: orderedCards("enku", saved.enku)
+  };
+
+  useEffect(() => {
+    const onStorage = event => {
+      if (event.key === null || Object.keys(catalogues).some(name => event.key === storageKey(name))) {
+        setSaved({ dawit: readCards("dawit"), enku: readCards("enku") });
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const save = entries => {
+    if (!Object.hasOwn(catalogues, owner)) return;
+    const ownCards = entries.map(({ bank, visible }) => ({ bank, visible }));
+    setSaved(previous => ({ ...previous, [owner]: ownCards }));
+    try {
+      localStorage.setItem(storageKey(owner), JSON.stringify(ownCards));
+      setStorageFailed(false);
+    } catch {
+      setStorageFailed(true);
+    }
+  };
+  return { cards, save, storageFailed };
+}

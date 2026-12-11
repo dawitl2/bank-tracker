@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useLanguage } from "./Language";
 import { useProfile } from "./ProfileSession";
-import banks from "./enkuBanks.json";
+import { enkuCards } from "./bankCards";
+import { EmptyBankCards } from "./BankCardSettings";
 import "./EnkuBalances.css";
 
-export const enkuCards = banks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
 const ENKU_BALANCE_REFRESH_MS = 5000;
 
 const RECENT_BALANCE_MS = 24 * 60 * 60 * 1000;
@@ -196,16 +196,17 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
   );
 }
 
-export function EnkuDesktopCards() {
+export function EnkuDesktopCards({ cards = enkuCards }) {
   const result = useEnkuBalances(true);
   const { balances, unavailable } = result;
-  const [selectedBank, setSelectedBank] = useState(enkuCards[0].bank);
+  const [selectedBank, setSelectedBank] = useState(cards[0]?.bank);
   const [hidden, setHidden] = useState(false);
   return <>
-    {enkuCards.map(card => (
+    {!cards.length && <EmptyBankCards />}
+    {cards.map(card => (
       <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable}
         selected={card.bank === selectedBank} onSelect={() => setSelectedBank(card.bank)} />
     ))}
-    <EnkuOverview result={result} bank={selectedBank} hidden={hidden} onToggle={() => setHidden(value => !value)} />
+    <EnkuOverview result={result} bank={selectedBank || enkuCards[0].bank} hidden={hidden} onToggle={() => setHidden(value => !value)} />
   </>;
 }

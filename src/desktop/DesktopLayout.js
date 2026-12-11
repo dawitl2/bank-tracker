@@ -109,7 +109,7 @@ export default function DesktopLayout(props) {
   const renderContent = () => {
     switch (activeTab) {
       case "dashboard":
-        return <DesktopDashboard key={props.balanceOwner} {...props} />;
+        return <DesktopDashboard key={props.balanceLayoutKey || props.balanceOwner} {...props} />;
       case "transactions":
         return <DesktopTransactions {...props} />;
       case "people":

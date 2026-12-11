@@ -35,8 +35,10 @@ import {
 import Construction3D from "./Construction3D";
 import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
-import { EnkuCardArtwork, EnkuOverview, enkuCards, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
+import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
+import { dawitCards, enkuCards } from "./bankCards";
+import { EmptyBankCards } from "./BankCardSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
@@ -1130,8 +1132,8 @@ function Balance({
   ledgerTransactions = [],
   personOptions = [],
   onSmsTransactionAdded,
-  visibleCards = { primary: true, apollo: true, telebirr: true },
-  isEnku = false
+  isEnku = false,
+  cards = isEnku ? enkuCards : dawitCards
 }) {
   const { t, language } = useLanguage();
   const enkuResult = useEnkuBalances(isEnku);
@@ -1152,23 +1154,12 @@ function Balance({
       }
     }
   }, [currentPath]);
-  const allCards = useMemo(() => [
-    { id: "primary", image: "/card.png", title: "Primary account", alt: "Main bank card" },
-    { id: "telebirr", image: "/card3.png", title: "Telebirr account", alt: "Telebirr card" },
-    { id: "apollo", image: "/card2.png", title: "Apollo account", alt: "Apollo bank card" }
-  ], []);
-
-  const effectiveCards = useMemo(() => {
-    if (isEnku) return enkuCards;
-    const list = allCards.filter(card => visibleCards?.[card.id] !== false);
-    return list.length > 0 ? list : [allCards[0]];
-  }, [allCards, isEnku, visibleCards]);
-
   const [activeCardIndex, setActiveCardIndex] = useState(0);
-  const currentCard = effectiveCards[activeCardIndex] || effectiveCards[0];
-  const isApollo = currentCard.id === "apollo";
-  const isTelebirr = currentCard.id === "telebirr";
-  const enkuSnapshot = enkuBalances[currentCard.bank];
+  const currentCard = cards[activeCardIndex] || cards[0];
+  const isApollo = currentCard?.id === "apollo";
+  const isFlipped = isApollo;
+  const isTelebirr = currentCard?.id === "telebirr";
+  const enkuSnapshot = enkuBalances[currentCard?.bank];
 
   useEffect(() => {
     if (isApollo && (activePanel === "people" || activePanel === "construction")) {
@@ -1211,7 +1202,6 @@ function Balance({
   const apolloOverlayRef = useApolloViewport(apolloPromptOpen);
   const [apolloPassword, setApolloPassword] = useState("");
   const [apolloError, setApolloError] = useState(false);
-  const [isFlipped, setIsFlipped] = useState(false);
   const cardRailRef = useRef(null);
   const apolloPromptTimerRef = useRef(null);
   const cardRailScrollTimeout = useRef(null);
@@ -1541,13 +1531,12 @@ function Balance({
       }
     }
 
-    const idx = Math.min(effectiveCards.length - 1, Math.max(0, closestIdx));
+    const idx = Math.min(cards.length - 1, Math.max(0, closestIdx));
 
     if (idx !== activeCardIndex) {
       setActiveCardIndex(idx);
-      const nextCard = effectiveCards[idx];
+      const nextCard = cards[idx];
       const nextIsApollo = nextCard?.id === "apollo";
-      setIsFlipped(nextIsApollo);
       window.clearTimeout(apolloPromptTimerRef.current);
       if (nextIsApollo && !apolloUnlocked) {
         apolloPromptTimerRef.current = window.setTimeout(() => setApolloPromptOpen(true), 320);
@@ -1601,7 +1590,7 @@ function Balance({
 
   return (
     <div className={`balance-page balance-dashboard ${isFlipped ? "theme-apollo" : isTelebirr ? "theme-telebirr" : "theme-primary"}`}
-      data-enku-theme={isEnku ? currentCard.bank : undefined}>
+      data-enku-theme={isEnku ? currentCard?.bank : undefined}>
       <ApolloTransactionPrompt
         requestId={smsCheckRequest}
         enabled={isFlipped && apolloUnlocked && activePanel !== "interest"}
@@ -1610,14 +1599,14 @@ function Balance({
         onAdded={onSmsTransactionAdded}
       />
 
-      <section className="balance-hero">
+      {currentCard ? <section className="balance-hero">
         <div
           className="balance-card-rail"
           ref={cardRailRef}
           onScroll={handleCardRailScroll}
           aria-label={t("Bank accounts")}
         >
-          {effectiveCards.map((card, idx) => (
+          {cards.map((card, idx) => (
             <div
               className={`balance-card-slide${idx === activeCardIndex ? " is-active" : ""}`}
               key={card.id}
@@ -1692,11 +1681,11 @@ function Balance({
             )}
           </section>
         </div>
-      </section>
+      </section> : <EmptyBankCards />}
 
-      {isEnku && <EnkuOverview result={enkuResult} hidden={!showBalance} onToggle={requestVisibility} />}
+      {isEnku && <EnkuOverview result={enkuResult} bank={currentCard?.bank || enkuCards[0].bank} hidden={!showBalance} onToggle={requestVisibility} />}
 
-      {!isEnku && currentCard.id === "primary" && (
+      {!isEnku && currentCard?.id === "primary" && (
         <div className="primary-account-external-bar">
           <div className="account-external-content">
             <span className="account-external-caption">{t("Bank Account Number")}</span>

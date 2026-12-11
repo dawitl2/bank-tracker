@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { Fragment, useState, useMemo, useEffect } from "react";
 import { useProfile, profileAccess, PROFILE_SIGNED_OUT } from "../ProfileSession";
 import { 
   FaEye, 
@@ -10,6 +10,8 @@ import "./DesktopStyles.css";
 import { FiCopy, FiCheck } from "react-icons/fi";
 import ApolloTransactionPrompt from "../ApolloTransactionPrompt";
 import { EnkuDesktopCards } from "../EnkuBalances";
+import { dawitCards, enkuCards } from "../bankCards";
+import { EmptyBankCards } from "../BankCardSettings";
 import ApolloBalanceComparison from "../ApolloBalanceComparison";
 import { formatTransactionAmount } from "../transactionAmount";
 
@@ -96,9 +98,10 @@ export default function DesktopDashboard({
   onSmsTransactionAdded,
   balanceOwner,
   balanceAccountSwitcher,
-  visibleCards = { primary: true, apollo: true, telebirr: true }
+  cards = balanceOwner === "enku" ? enkuCards : dawitCards
 }) {
   const isEnku = balanceOwner === "enku";
+  const apolloShown = cards.some(card => card.id === "apollo");
   const getVisibilityDayKey = () => new Date().toISOString().slice(0, 10);
   
   // Independent card visibility states
@@ -229,7 +232,7 @@ export default function DesktopDashboard({
     <div className="desktop-main-content" style={{ padding: 0, height: "auto", minHeight: "100%" }}>
       <ApolloTransactionPrompt
         requestId={smsCheckRequest}
-        enabled={!isEnku && apolloUnlocked && (currentPath === "/balance" || currentPath === "/balance/summary")}
+        enabled={apolloShown && apolloUnlocked && (currentPath === "/balance" || currentPath === "/balance/summary")}
         transactions={transactions}
         personOptions={personOptions}
         onAdded={onSmsTransactionAdded}
@@ -245,7 +248,7 @@ export default function DesktopDashboard({
         </div>
 
         {/* Lock/Unlock Apollo Trigger on top header - styled light orange */}
-        {!isEnku && <button
+        {apolloShown && <button
           className="desktop-pill"
           style={{
             background: "rgba(244, 163, 0, 0.08)",
@@ -273,8 +276,9 @@ export default function DesktopDashboard({
 
       {/* Cards Grid */}
       <div className="desktop-bank-card-container">
-        {isEnku ? <EnkuDesktopCards /> : <>
-        {visibleCards.primary !== false && (<>
+        {isEnku ? <EnkuDesktopCards cards={cards} /> : cards.length === 0 ? <EmptyBankCards /> : cards.map(card => (
+          <Fragment key={card.bank}>
+        {card.id === "primary" && (<>
         {/* Regular Receipts-based Card */}
         <div className="desktop-card" style={{ padding: "28px" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
@@ -329,7 +333,7 @@ export default function DesktopDashboard({
         </>)}
 
         {/* Telebirr Card */}
-        {visibleCards.telebirr !== false && (
+        {card.id === "telebirr" && (
           <div className="desktop-card desktop-card-telebirr" style={{ padding: "28px" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
               <img
@@ -365,7 +369,7 @@ export default function DesktopDashboard({
           </div>
         )}
 
-        {visibleCards.apollo !== false && (<>
+        {card.id === "apollo" && (<>
         {/* Apollo SMS-based Card */}
         <div className="desktop-card" style={{ padding: "28px" }}>
           {apolloUnlocked && <div className="apollo-check-card-head"><button type="button" className="apollo-check-latest" aria-label="Check latest BOA SMS from Apollo" onClick={() => setSmsCheckRequest(value => value + 1)}>Check latest</button></div>}
@@ -418,7 +422,8 @@ export default function DesktopDashboard({
           </div>
         </div>
 </>)}
-        </>}
+          </Fragment>
+        ))}
       </div>
 
       {/* Split Lists Grid */}

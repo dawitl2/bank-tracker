@@ -202,7 +202,11 @@ test("Express and disposable Postgres isolate owners, apply retries and preserve
   const tied = { ...abyssinia, amount_minor: 50, submission_id: "z-tie" };
   assert.equal((await api.post(write, tied)).status, 201);
   assert.equal((await api.post(write, { ...tied, submission_id: "a-tie", amount_minor: 60 })).status, 201);
-  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(tied)] });
+  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(abyssinia)] });
+  const newest = { ...abyssinia, observed_at: "2026-12-07T15:02:00.000Z", submission_id: "same-amount-newer-time" };
+  assert.equal((await api.post(write, newest)).status, 201);
+  assert.equal((await api.post(write, { ...tied, observed_at: "2026-12-07T15:01:00Z", submission_id: "delayed-change" })).status, 201);
+  assert.deepEqual((await api.get(read)).body, { balances: [responseSnapshot(newest)] });
   await db.exec("reset role");
   await db.query("update public.mock_balance_credentials set revoked_at = now() where token_digest = $1",
     [digest(write)]);

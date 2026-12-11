@@ -11,6 +11,7 @@ async function openDisposablePostgres(beforeBankMigration = async () => {}) {
     await db.exec(readFileSync(path.join(__dirname, "../sql/20261207163142_mock_balances.sql"), "utf8"));
     await beforeBankMigration(db);
     await db.exec(readFileSync(path.join(__dirname, "../sql/20261207174201_bank_of_abyssinia_balances.sql"), "utf8"));
+    await db.exec(readFileSync(path.join(__dirname, "../sql/20261211091041_require_newer_balance_observation.sql"), "utf8"));
     return db;
   } catch (error) {
     await db.close();

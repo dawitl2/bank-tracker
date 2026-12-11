@@ -10,7 +10,6 @@ import {
   FiTrash2,
   FiChevronDown,
   FiGlobe,
-  FiCreditCard,
   FiEdit2,
   FiCamera,
   FiCheck
@@ -197,6 +196,7 @@ export default function AppSettings({
   preferences,
   onPreferenceChange,
   startPageSetting,
+  bankCardSettings,
   storageError,
   people,
   peopleError,
@@ -281,45 +281,12 @@ export default function AppSettings({
     finally { setRefreshing(false); }
   };
 
-  const visibleCards = preferences.visibleCards || { primary: true, apollo: true, telebirr: true };
-  const handleCardToggle = (cardKey, nextChecked) => {
-    const isCurrentlyChecked = visibleCards[cardKey] !== false;
-    const currentActiveCount = ["primary", "apollo", "telebirr"].filter(k => visibleCards[k] !== false).length;
-
-    if (!nextChecked && isCurrentlyChecked && currentActiveCount <= 1) {
-      setError("At least one card must stay enabled.");
-      return;
-    }
-    setError("");
-    const nextCards = { ...visibleCards, [cardKey]: nextChecked };
-    onPreferenceChange("visibleCards", nextCards);
-  };
-
   return (
     <section className="app-settings" aria-labelledby="settings-heading">
       <header className="settings-heading"><h1 id="settings-heading">{t("Settings")}</h1></header>
       <AccountSummary onOpen={onOpenAccounts} />
 
-      {/* Choose which cards to display on balance */}
-      <section className="settings-card settings-cards-display">
-        <h2><FiCreditCard aria-hidden="true" />{t(" Cards to display")}</h2>
-        <p className="settings-caption">{t("Choose which cards to display on your balance screen.")}</p>
-        {[
-          ["primary", "Primary bank card", "Show the main Bank of Abyssinia receipt ledger balance."],
-          ["apollo", "Apollo SMS card", "Show the live SMS balance and sync state."],
-          ["telebirr", "Telebirr card", "Show your Telebirr balance card (300 ETB)."]
-        ].map(([key, label, description]) => (
-          <label className="settings-toggle-row" key={key}>
-            <span><strong>{t(label)}</strong><small>{t(description)}</small></span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={visibleCards[key] !== false}
-              onChange={(e) => handleCardToggle(key, e.target.checked)}
-            />
-          </label>
-        ))}
-      </section>
+      {bankCardSettings}
 
       <section className="settings-card" aria-labelledby="preferences-heading">
         <h2 id="preferences-heading"><FiSliders aria-hidden="true" />{t(" App preferences")}</h2>
