@@ -39,16 +39,11 @@ const cardArtwork = [
 function expectIssuerMark(mark, filename) {
   expect(mark).toHaveAttribute("aria-hidden", "true");
   const image = mark.querySelector("img");
-  if (filename) {
-    expect(image).toHaveAttribute("src", `/bank-logos/${filename}.webp`);
-    expect(image).toHaveAttribute("alt", "");
-  } else {
-    expect(image).not.toBeInTheDocument();
-    expect(mark).toHaveClass("is-placeholder");
-  }
+  expect(image).toHaveAttribute("src", `/bank-logos/${filename}.webp`);
+  expect(image).toHaveAttribute("alt", "");
 }
 
-const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", null, "abay", "telebirr"];
+const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"];
 const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "apollo"];
 
 function expectEnkuArtwork() {

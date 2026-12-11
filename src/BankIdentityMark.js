@@ -7,6 +7,7 @@ const logos = {
   apollo: "/bank-logos/apollo.webp",
   dashen: "/bank-logos/dashen.webp",
   cbe: "/bank-logos/cbe.webp",
+  amhara: "/bank-logos/amhara.webp",
   abay: "/bank-logos/abay.webp"
 };
 
