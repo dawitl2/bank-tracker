@@ -36,6 +36,21 @@ const cardArtwork = [
   ["Telebirr card", "/cards/enku/telebirr.webp"]
 ];
 
+function expectIssuerMark(mark, filename) {
+  expect(mark).toHaveAttribute("aria-hidden", "true");
+  const image = mark.querySelector("img");
+  if (filename) {
+    expect(image).toHaveAttribute("src", `/bank-logos/${filename}.webp`);
+    expect(image).toHaveAttribute("alt", "");
+  } else {
+    expect(image).not.toBeInTheDocument();
+    expect(mark).toHaveClass("is-placeholder");
+  }
+}
+
+const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", null, "abay", "telebirr"];
+const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "apollo"];
+
 function expectEnkuArtwork() {
   const images = screen.getAllByRole("img", { name: /^(Bank of Abyssinia|Dashen Bank|Commercial Bank of Ethiopia|Amhara Bank|Abay Bank|Telebirr) card$/ });
   expect(images.map(image => [image.alt, image.getAttribute("src")])).toEqual(cardArtwork);
@@ -128,6 +143,9 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   const tints = screen.getAllByRole("article").map(card =>
     card.dataset.enkuTheme);
   expect(tints).toEqual(["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"]);
+  screen.getAllByRole("article").forEach((card, index) => {
+    expectIssuerMark(card.querySelector(".desktop-balance-identity .account-identity-mark"), enkuMarkFiles[index]);
+  });
   const overview = screen.getByRole("region", { name: "Balance overview" });
   expect(overview).toHaveAttribute("data-enku-theme", "bank_of_abyssinia");
   expect(within(overview).getByText("No recent ETB balances")).toBeInTheDocument();
@@ -157,6 +175,9 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   const cards = screen.getAllByRole("img", { name: /^(Bank Card Front|Telebirr Card|Bank Card Back)$/ });
   expect(cards.map(card => [card.alt, card.getAttribute("src")]))
     .toEqual([["Bank Card Front", "/card.png"], ["Telebirr Card", "/card3.png"], ["Bank Card Back", "/card2.png"]]);
+  Array.from(document.querySelectorAll(".desktop-balance-identity .account-identity-mark"))
+    .forEach((mark, index) => expectIssuerMark(mark, dawitMarkFiles[index]));
+  expect(document.querySelectorAll(".desktop-balance-identity .account-identity-mark")).toHaveLength(3);
   expect(screen.queryByText("ETB 6,543.21")).not.toBeInTheDocument();
 }, 10000);
 
@@ -244,7 +265,7 @@ test.each([390, 1280])("a stored preference cannot open a restricted route or by
   expect(screen.queryByRole("combobox", { name: "Start page" })).not.toBeInTheDocument();
 });
 
-test("the original mobile panel follows Enku's swipe selection without dots", async () => {
+test("the mobile Balance header follows the active issuer in both card rails", async () => {
   window.innerWidth = 390;
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
   const { container } = await openEntry("/");
@@ -254,22 +275,32 @@ test("the original mobile panel follows Enku's swipe selection without dots", as
   const panel = within(container.querySelector(".balance-account-overview"));
   expect(panel.getByText("Available balance")).toBeInTheDocument();
   expect(panel.getByText("Observed").parentElement).toHaveClass("account-activity-row");
-  Object.defineProperty(rail, "clientWidth", { value: 300 });
-  Array.from(rail.children).forEach((slide, index) => {
-    Object.defineProperty(slide, "clientWidth", { value: 300 });
-    Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
-  });
+  const setRailGeometry = element => {
+    Object.defineProperty(element, "clientWidth", { value: 300 });
+    Array.from(element.children).forEach((slide, index) => {
+      Object.defineProperty(slide, "clientWidth", { value: 300 });
+      Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
+    });
+  };
+  setRailGeometry(rail);
 
   ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"].forEach((bank, index) => {
     fireEvent.scroll(rail, { target: { scrollLeft: index * 300 } });
     expect(dashboard).toHaveAttribute("data-enku-theme", bank);
     expect(rail.children[index]).toHaveClass("is-active");
+    expectIssuerMark(container.querySelector(".account-overview-head .account-identity-mark"), enkuMarkFiles[index]);
   });
   expect(container.querySelector(".balance-account-overview")).toHaveClass("is-telebirr");
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
   expect(container.querySelector(".balance-dashboard")).not.toHaveAttribute("data-enku-theme");
   expect(screen.queryByRole("region", { name: "Balance overview" })).not.toBeInTheDocument();
+  const dawitRail = container.querySelector(".balance-card-rail");
+  setRailGeometry(dawitRail);
+  dawitMarkFiles.forEach((filename, index) => {
+    fireEvent.scroll(dawitRail, { target: { scrollLeft: index * 300 } });
+    expectIssuerMark(container.querySelector(".account-overview-head .account-identity-mark"), filename);
+  });
 });
 
 test.each([390, 1280])("the overview counts each configured account once and separates currencies at %s px", async (width) => {

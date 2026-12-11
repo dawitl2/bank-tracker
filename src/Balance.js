@@ -38,6 +38,7 @@ import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react
 import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
 import { dawitCards, enkuCards } from "./bankCards";
+import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -1627,7 +1628,7 @@ function Balance({
           <section className={`balance-account-overview${isFlipped ? " is-apollo" : ""}${isTelebirr ? " is-telebirr" : ""}${apolloLocked ? " is-locked" : ""}`}>
             <div className="account-overview-head">
               <div className="account-identity">
-                <span className="account-identity-mark" aria-hidden="true" />
+                <BankIdentityMark bank={currentCard.bank} />
                 <div>
                   <span>{t(isEnku ? currentCard.title : isTelebirr ? "Telebirr account" : isApollo ? "Apollo account" : "Primary account")}</span>
                   <strong>{t("Balance")}</strong>

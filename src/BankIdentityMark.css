@@ -1,0 +1,32 @@
+.account-identity-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border: 1px solid var(--account-mark-border, rgba(244, 163, 0, 0.15));
+  border-radius: 11px;
+  background: #fff;
+}
+
+.account-identity-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.account-identity-mark.is-placeholder {
+  border-color: var(--app-header-border);
+  background: var(--app-control, #f7f8f5);
+  color: var(--app-header-muted, #676a61);
+  font-size: 16px;
+}
+
+.desktop-balance-identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}

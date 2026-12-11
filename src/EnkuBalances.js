@@ -3,6 +3,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useLanguage } from "./Language";
 import { useProfile } from "./ProfileSession";
 import { enkuCards } from "./bankCards";
+import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
 import "./EnkuBalances.css";
 
@@ -180,7 +181,10 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
         aria-label={t(`Select ${card.name}`)} onClick={onSelect}>
         <EnkuCardArtwork card={card} className="desktop-card-image-display" />
       </button>
-      <div className="desktop-card-balance-lbl">{t(card.name)}</div>
+      <div className="desktop-card-balance-lbl desktop-balance-identity">
+        <BankIdentityMark bank={card.bank} />
+        <span>{t(card.name)}</span>
+      </div>
       <div className="enku-desktop-balance">
         <div className="enku-desktop-card-caption">{t("Available balance")}</div>
         <div className="enku-desktop-value">

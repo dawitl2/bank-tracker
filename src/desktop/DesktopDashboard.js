@@ -11,6 +11,7 @@ import { FiCopy, FiCheck } from "react-icons/fi";
 import ApolloTransactionPrompt from "../ApolloTransactionPrompt";
 import { EnkuDesktopCards } from "../EnkuBalances";
 import { dawitCards, enkuCards } from "../bankCards";
+import BankIdentityMark from "../BankIdentityMark";
 import { EmptyBankCards } from "../BankCardSettings";
 import ApolloBalanceComparison from "../ApolloBalanceComparison";
 import { formatTransactionAmount } from "../transactionAmount";
@@ -291,7 +292,10 @@ export default function DesktopDashboard({
             />
             {/* Details strictly underneath */}
             <div style={{ textAlign: "center", width: "100%" }}>
-              <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>Calculated Balance</div>
+              <div className="desktop-card-balance-lbl desktop-balance-identity" style={{ marginBottom: "2px" }}>
+                <BankIdentityMark bank={card.bank} />
+                <span>Calculated Balance</span>
+              </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
                 <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
                   ETB {showRegularBalance ? money(analytics.currentBalance) : hiddenMask}
@@ -343,7 +347,10 @@ export default function DesktopDashboard({
                 style={{ margin: "0 auto 20px" }}
               />
               <div style={{ textAlign: "center", width: "100%" }}>
-                <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>Telebirr Balance</div>
+                <div className="desktop-card-balance-lbl desktop-balance-identity" style={{ marginBottom: "2px" }}>
+                  <BankIdentityMark bank={card.bank} />
+                  <span>Telebirr Balance</span>
+                </div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
                   <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
                     ETB {showTelebirrBalance ? "300.00" : hiddenMask}
@@ -383,7 +390,10 @@ export default function DesktopDashboard({
             />
             {/* Details strictly underneath */}
             <div style={{ textAlign: "center", width: "100%" }}>
-              <div className="desktop-card-balance-lbl" style={{ marginBottom: "2px" }}>Live Bank State (Apollo)</div>
+              <div className="desktop-card-balance-lbl desktop-balance-identity" style={{ marginBottom: "2px" }}>
+                <BankIdentityMark bank={card.bank} />
+                <span>Live Bank State (Apollo)</span>
+              </div>
               
               {boaSmsLoading ? (
                 <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "center" }}>...</div>

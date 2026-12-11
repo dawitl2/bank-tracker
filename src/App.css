@@ -4923,29 +4923,12 @@ a {
     gap: 2px;
   }
 
-  .account-identity-mark {
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--account-mark-border, rgba(244, 163, 0, 0.15));
-    border-radius: 11px;
-    background:
-      radial-gradient(circle at 50% 50%, var(--account-panel-accent, #f4a300) 0 24%, transparent 26%),
-      var(--account-mark-fill, rgba(244, 163, 0, 0.09));
-  }
-
-    .is-telebirr .account-identity-mark {
+  .is-telebirr .account-identity-mark {
     border-color: rgba(2, 132, 199, 0.14);
-    background:
-      radial-gradient(circle at 50% 50%, #0284c7 0 24%, transparent 26%),
-      rgba(2, 132, 199, 0.07);
   }
 
   .is-apollo .account-identity-mark {
     border-color: rgba(104, 12, 45, 0.12);
-    background:
-      radial-gradient(circle at 50% 50%, #791636 0 24%, transparent 26%),
-      rgba(104, 12, 45, 0.065);
   }
 
   .account-identity > div > span,

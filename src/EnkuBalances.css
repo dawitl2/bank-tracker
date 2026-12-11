@@ -48,7 +48,6 @@
   --account-panel-end: color-mix(in srgb, var(--enku-accent) 4%, white);
   --account-panel-border: color-mix(in srgb, var(--enku-accent) 13%, transparent);
   --account-mark-border: color-mix(in srgb, var(--enku-accent) 15%, transparent);
-  --account-mark-fill: color-mix(in srgb, var(--enku-accent) 8%, transparent);
   --account-inset-border: color-mix(in srgb, var(--enku-accent) 8%, transparent);
   --account-inset-fill: color-mix(in srgb, var(--enku-accent) 5%, #f7f8f5);
 }
