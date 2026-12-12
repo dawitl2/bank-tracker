@@ -6,8 +6,7 @@ const supabase = require("./supabaseClient");
 const { registerReceiptRoutes } = require("./receiptRoutes");
 const { registerBoaSmsImportRoutes } = require("./boaSmsImportRoutes");
 const { receiptLink } = require("./boaSmsImport");
-const { saveBoaSmsState } = require("./boaSmsState");
-const { encodeSmsEvent, decodeSmsEvent } = require("./boaSmsMetadata");
+const { encodeSmsEvent } = require("./boaSmsMetadata");
 
 const app = express();
 
@@ -29,6 +28,16 @@ app.use(cors({ origin: "*" }));
 app.use(express.json());
 
 registerReceiptRoutes(app);
+// The old import handlers predate profile sessions. Only the owner can invoke them.
+app.use(async (req, res, next) => {
+  if (!["/boa-sms/latest-transaction", "/boa-sms/transactions/latest"].includes(req.path.toLowerCase().replace(/\/$/, "")) &&
+      !(req.method === "POST" && Object.hasOwn(req.body || {}, "_boa_sms_message_hash"))) return next();
+  try {
+    const { data } = await supabase.rpc("app_profile_session", { p_token: req.get("x-profile-session") || "" });
+    if (data?.profile?.username !== "dawit") return res.sendStatus(403);
+    next();
+  } catch { res.sendStatus(503); }
+});
 registerBoaSmsImportRoutes(app, supabase);
 
 const PORT = process.env.PORT || 5000;
@@ -36,7 +45,7 @@ const BASE_URL = "https://bank-backend-anhp.onrender.com";
 const GENERATED_TRANSACTION_FIELDS = ["id", "created_at"];
 const BOA_SMS_STATE_ID = 1;
 const BOA_SMS_TOKEN = process.env.BOA_SMS_API_TOKEN || "boa123";
-const BOA_SMS_HISTORY_MONTHS = 1;
+
 
 const cleanTransactionPayload = (payload) => {
   const transaction = { ...payload };
@@ -106,24 +115,6 @@ const requireBoaSmsToken = (req, res, next) => {
   next();
 };
 
-const formatBoaSmsState = (row) => ({
-  delivery_version: 2,
-  current_balance: row?.current_balance ?? null,
-  latest_withdrawal_amount: row?.latest_withdrawal_amount ?? null,
-  latest_deposit_amount: row?.latest_deposit_amount ?? null,
-  balance_updated_at: row?.balance_updated_at ?? null,
-  withdrawal_updated_at: row?.withdrawal_updated_at ?? null,
-  deposit_updated_at: row?.deposit_updated_at ?? null,
-  last_sms_at: row?.last_sms_at ?? null,
-  updated_at: row?.updated_at ?? null
-});
-
-const getBoaSmsCutoffIso = () => {
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - BOA_SMS_HISTORY_MONTHS);
-  return cutoff.toISOString();
-};
-
 const buildBoaSmsEvent = ({
   payload,
   sender,
@@ -158,35 +149,13 @@ const buildBoaSmsEvent = ({
   };
 };
 
-const pruneOldBoaSmsEvents = async () => {
-  const { error } = await supabase
-    .from("boa_sms_events")
-    .delete()
-    .lt("sms_received_at", getBoaSmsCutoffIso());
-
-  if (error) {
-    console.error("BOA SMS PRUNE ERROR:", error);
-  }
-};
-
-const saveBoaSmsEvent = async (event) => {
-  if (!event) {
-    return { skipped: true };
-  }
-
-  const { data, error } = await supabase
-    .from("boa_sms_events")
-    .upsert(encodeSmsEvent(event), { onConflict: "message_hash" })
-    .select()
-    .single();
-
-  if (!error) {
-    pruneOldBoaSmsEvents();
-  }
-
-  return { data: decodeSmsEvent(data), error };
-};
-
+async function deliverSms(res, incoming, event) {
+  const { data, error } = await supabase.rpc("app_apollo_delivery", {
+    p_key: BOA_SMS_TOKEN, incoming, p_event: event ? encodeSmsEvent(event) : null
+  });
+  if (error || data !== true) return res.status(503).json({ error: "Could not store SMS update" });
+  return res.status(201).json({ delivery_version: 2 });
+}
 
 /*
 ========================================
@@ -466,24 +435,8 @@ BOA SMS LATEST ACCOUNT STATE
 ========================================
 */
 
-app.get("/boa-sms/account-state", async (req, res) => {
-
-  const { data, error } = await supabase
-    .from("boa_sms_account_state")
-    .select("*")
-    .eq("id", BOA_SMS_STATE_ID)
-    .maybeSingle();
-
-  if (error) {
-    console.error("BOA SMS FETCH ERROR:", error);
-    return res.status(500).json({
-      error: "BOA SMS state fetch failed",
-      details: error.message
-    });
-  }
-
-  res.json(formatBoaSmsState(data));
-});
+// Existing Android clients use this unauthenticated probe to choose the delivery protocol.
+app.get("/boa-sms/account-state", (req, res) => res.json({ delivery_version: 2 }));
 
 app.post("/boa-sms/account-state", requireBoaSmsToken, async (req, res) => {
 
@@ -538,16 +491,6 @@ app.post("/boa-sms/account-state", requireBoaSmsToken, async (req, res) => {
     });
   }
 
-  const { data, error } = await saveBoaSmsState(supabase, update);
-
-  if (error) {
-    console.error("BOA SMS UPSERT ERROR:", error);
-    return res.status(500).json({
-      error: "BOA SMS state update failed",
-      details: error.message
-    });
-  }
-
   const event = buildBoaSmsEvent({
     payload,
     sender,
@@ -558,16 +501,7 @@ app.post("/boa-sms/account-state", requireBoaSmsToken, async (req, res) => {
     latestDepositAmount
   });
 
-  if (event) {
-    const { error: eventError } = await saveBoaSmsEvent(event);
-
-    if (eventError) {
-      console.error("BOA SMS EVENT UPSERT ERROR:", eventError);
-      return res.status(503).json({ error: "BOA SMS transaction could not be saved; retry this update" });
-    }
-  }
-
-  res.status(201).json(formatBoaSmsState(data));
+  return deliverSms(res, update, event);
 });
 
 app.post("/boa-sms/events", requireBoaSmsToken, async (req, res) => {
@@ -604,85 +538,11 @@ app.post("/boa-sms/events", requireBoaSmsToken, async (req, res) => {
     });
   }
 
-  const { data, error } = await saveBoaSmsEvent(event);
-
-  if (error) {
-    console.error("BOA SMS EVENT UPSERT ERROR:", error);
-    return res.status(500).json({
-      error: "BOA SMS event update failed",
-      details: error.message
-    });
-  }
-
-  res.status(201).json(data);
+  return deliverSms(res, null, event);
 });
 
-app.get("/boa-sms/monthly-summary", async (req, res) => {
-
-  const { data, error } = await supabase
-    .from("boa_sms_events")
-    .select("*")
-    .gte("sms_received_at", getBoaSmsCutoffIso())
-    .order("sms_received_at", { ascending: false });
-
-  if (error) {
-    console.error("BOA SMS SUMMARY ERROR:", error);
-    return res.status(500).json({
-      error: "BOA SMS summary fetch failed",
-      details: error.message
-    });
-  }
-
-  const monthMap = new Map();
-
-  (data || []).forEach((event) => {
-    const parsedDate = new Date(event.sms_received_at);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return;
-    }
-
-    const key = `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, "0")}`;
-
-    if (!monthMap.has(key)) {
-      monthMap.set(key, {
-        key,
-        Withdraw: 0,
-        Deposit: 0,
-        count: 0
-      });
-    }
-
-    const month = monthMap.get(key);
-    const amount = parseMoneyValue(event.amount) || 0;
-
-    if (event.transaction_type === "deposit") {
-      month.Deposit += amount;
-    }
-
-    if (event.transaction_type === "withdrawal") {
-      month.Withdraw += amount;
-    }
-
-    month.count += 1;
-  });
-
-  const summary = [...monthMap.values()]
-    .sort((a, b) => b.key.localeCompare(a.key))
-    .map((month) => ({
-      ...month,
-      Net: month.Deposit - month.Withdraw
-    }));
-
-  res.json({
-    events: (data || []).map(decodeSmsEvent),
-    months: summary,
-    source: "BOA SMS",
-    retention_months: BOA_SMS_HISTORY_MONTHS
-  });
-});
-
-
+// The profile-authenticated history RPC replaces the old public summary.
+app.get("/boa-sms/monthly-summary", (req, res) => res.sendStatus(403));
 
 /*
 ========================================

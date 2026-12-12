@@ -9,6 +9,7 @@ import {
 import "./DesktopStyles.css";
 import { FiCopy, FiCheck } from "react-icons/fi";
 import ApolloTransactionPrompt from "../ApolloTransactionPrompt";
+import BankHistory from "../BankHistory";
 import { EnkuDesktopCards } from "../EnkuBalances";
 import { dawitCards, enkuCards } from "../bankCards";
 import BankIdentityMark from "../BankIdentityMark";
@@ -99,9 +100,10 @@ export default function DesktopDashboard({
   onSmsTransactionAdded,
   balanceOwner,
   balanceHeader,
+  fetchBoaSmsState,
   cards = balanceOwner === "enku" ? enkuCards : dawitCards
 }) {
-  const isEnku = balanceOwner === "enku";
+  const isEnku = ["enku", "yiss"].includes(balanceOwner);
   const apolloShown = cards.some(card => card.id === "apollo");
   const getVisibilityDayKey = () => new Date().toISOString().slice(0, 10);
   
@@ -205,15 +207,7 @@ export default function DesktopDashboard({
     };
   }, [transactions, parkingPayments, suqePayments]);
 
-  const smsRecentRows = useMemo(() => {
-    return boaSmsSummary.map((event, index) => ({
-      key: `${event.sms_received_at || "sms"}-${index}`,
-      label: event.transaction_type === "deposit" ? "Deposit" : "Withdrawal",
-      date: formatSmsDate(event.sms_received_at),
-      amount: parseAmount(event.amount),
-      balanceAfter: parseAmount(event.balance_after)
-    }));
-  }, [boaSmsSummary]);
+
 
   const handleUnlockSubmit = () => {
     if (passInput === VISIBILITY_PASSWORD) {
@@ -277,7 +271,7 @@ export default function DesktopDashboard({
 
       {/* Cards Grid */}
       <div className="desktop-bank-card-container">
-        {isEnku ? <EnkuDesktopCards cards={cards} /> : cards.length === 0 ? <EmptyBankCards /> : cards.map(card => (
+        {isEnku ? <EnkuDesktopCards owner={balanceOwner} cards={cards} /> : cards.length === 0 ? <EmptyBankCards /> : cards.map(card => (
           <Fragment key={card.bank}>
         {card.id === "primary" && (<>
         {/* Regular Receipts-based Card */}
@@ -495,33 +489,9 @@ export default function DesktopDashboard({
                 <FaLock size={28} style={{ marginBottom: "12px", color: "var(--desktop-border)" }} />
                 <span>SMS transactions are locked.</span>
               </div>
-            ) : smsRecentRows.length === 0 ? (
-              <div style={{ textAlign: "center", color: "var(--desktop-dark-muted)", padding: "40px 0" }}>
-                Waiting for SMS events to arrive from the companion app...
-              </div>
             ) : (
-              <table className="desktop-table">
-                <thead>
-                  <tr>
-                    <th>Type</th>
-                    <th>Date</th>
-                    <th style={{ textAlign: "right" }}>Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {smsRecentRows.slice(0, 5).map((event) => (
-                    <tr key={event.key}>
-                      <td>
-                        <span className={`desktop-badge ${event.label === "Deposit" ? "desktop-badge-deposit" : "desktop-badge-withdraw"}`}>
-                          {event.label}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: "12px", color: "var(--desktop-dark-muted)" }}>{event.date}</td>
-                      <td style={{ textAlign: "right", fontWeight: 700 }}>ETB {money(event.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <BankHistory owner="dawit" bank="apollo" events={boaSmsSummary} refresh={fetchBoaSmsState}
+                hidden={profile?.username !== "dawit"} />
             )}
           </div>
         </div>

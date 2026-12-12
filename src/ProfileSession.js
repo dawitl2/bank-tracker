@@ -64,7 +64,7 @@ export function ProfileProvider({ children }) {
   const install = useCallback(data => {
     const expires = Date.parse(data?.expires_at);
     const profile = data?.profile;
-    const supportedProfile = profile?.username === "enku" || profileAccess(profile, "apollo_access");
+    const supportedProfile = ["enku","yiss"].includes(profile?.username) || profileAccess(profile, "apollo_access");
     const validExpiry = data?.persistent === true || (Number.isFinite(expires) && expires > Date.now());
     if (!supportedProfile || !validExpiry) { clear(); return false; }
     setProfile(profile);
@@ -136,6 +136,19 @@ export function ProfileProvider({ children }) {
       await revokePending();
     }
   };
+  const readHistory = useCallback(async owner => {
+    const current = token.current;
+    if (!current) return null;
+    const data = await rpc("app_bank_history", { p_token: current, p_owner: owner });
+    return current === token.current ? data : null;
+  }, []);
+  const removeHistory = useCallback(async (owner, bank, ids) => {
+    const current = token.current;
+    if (!current) throw new Error();
+    const count = await rpc("app_remove_history", { p_token: current, p_owner: owner, p_bank: bank, p_ids: ids });
+    if (current !== token.current || !Number.isInteger(count)) throw new Error();
+    return count;
+  }, []);
   const readEnkuBalances = useCallback(async () => {
     const previousToken = token.current;
     if (!previousToken) return null;
@@ -158,5 +171,5 @@ export function ProfileProvider({ children }) {
     if (!install(data)) throw new Error("Sign in again to edit your profile.");
     setChecking(false);
   };
-  return <ProfileContext.Provider value={{ profile, checking, remembered, signIn, signOut, updateProfile, readEnkuBalances, readEnkuFayda }}>{children}</ProfileContext.Provider>;
+  return <ProfileContext.Provider value={{ profile, checking, remembered, signIn, signOut, updateProfile, readHistory, removeHistory, readEnkuBalances, readEnkuFayda }}>{children}</ProfileContext.Provider>;
 }

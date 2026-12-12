@@ -3,7 +3,7 @@ import { FiChevronDown, FiEye, FiEyeOff, FiUsers } from "react-icons/fi";
 import { ProfilePhoto } from "./AccountSettings";
 import { useLanguage } from "./Language";
 
-const names = { dawit: "Dawit", enku: "Enku Atnafu" };
+const names = { dawit: "Dawit", enku: "Enku Atnafu", yiss: "Yiss" };
 
 const switcherKey = viewer => `bank-tracker:balance-switcher:v1:${viewer}`;
 
@@ -47,8 +47,8 @@ export function useBalanceSwitcher(viewer) {
 
 export function BalanceAccountSetting({ viewer, enabled, toggle, storageFailed }) {
   const { t } = useLanguage();
-  if (!Object.hasOwn(names, viewer)) return null;
-  const label = viewer === "enku" ? "Show Dawit on Balance" : "Show Enku Atnafu on Balance";
+  if (viewer !== "dawit") return null;
+  const label = "Show family accounts on Balance";
   return (
     <section className="settings-card bank-card-settings" aria-label={t("Balance accounts")}>
       <h2><FiUsers aria-hidden="true" />{t("Balance accounts")}</h2>
@@ -78,7 +78,7 @@ function BalanceAccountSwitcher({ owner, onChange }) {
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const optionsId = useId();
-  const otherOwner = owner === "enku" ? "dawit" : "enku";
+  const others = Object.keys(names).filter(name => name !== owner);
 
   useEffect(() => {
     if (!open) return;
@@ -105,10 +105,10 @@ function BalanceAccountSwitcher({ owner, onChange }) {
         <FiChevronDown className="balance-owner-chevron" aria-hidden="true" />
       </button>
       <div id={optionsId} className="balance-owner-options" aria-hidden={!open} inert={!open}>
-        <button type="button" className="balance-owner-option" onClick={() => { onChange(otherOwner); close(); }}>
+        {others.map(otherOwner => <button key={otherOwner} type="button" className="balance-owner-option" onClick={() => { onChange(otherOwner); close(); }}>
           <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={otherOwner} name={names[otherOwner]} /></span>
           <span>{t(names[otherOwner])}</span>
-        </button>
+        </button>)}
       </div>
     </div>
   );

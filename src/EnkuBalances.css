@@ -262,6 +262,7 @@
   text-transform: uppercase;
 }
 
+.enku-overview-summary:only-child { grid-column: 1 / -1; }
 .enku-overview-summary {
   min-width: 0;
 }

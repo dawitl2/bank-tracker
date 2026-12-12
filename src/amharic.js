@@ -1,5 +1,10 @@
 // Display translations only. English IDs and persisted names remain canonical.
 const amharic = {
+  "Show family accounts on Balance": "የቤተሰብ ሂሳቦችን በቀሪ ሂሳብ ገጽ አሳይ",
+  "SMS history": "የአጭር መልዕክት ታሪክ", "No SMS history yet": "እስካሁን የመልዕክት ታሪክ የለም",
+  "Delete selected": "የተመረጡትን ሰርዝ", "Delete selected history?": "የተመረጠውን ታሪክ ይሰርዙ?",
+  "Your latest balance, receipts and phone messages will stay unchanged.": "ቀሪ ሂሳብዎ፣ ደረሰኞችዎና የስልክ መልዕክቶችዎ አይቀየሩም።",
+  "Could not delete history. Try again.": "ታሪኩን መሰረዝ አልተቻለም። እንደገና ይሞክሩ።",
   "English": "English", "Language": "ቋንቋ", "Display only, on this device.": "ለዚህ መሣሪያ ማሳያ ብቻ።",
   "Transactions": "ግብይቶች", "Balance": "ቀሪ ሂሳብ", "Construction": "ግንባታ", "Settings": "ቅንብሮች",
   "Dawit": "ዳዊት", "Mihret": "ምሕረት", "Asnake": "አስናቀ", "Yiss": "ይስ", "Enku": "እንቁ", "Dawit Enku": "ዳዊት እንቁ",

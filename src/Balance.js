@@ -37,6 +37,7 @@ import Users from "./Users";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
 import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
+import BankHistory from "./BankHistory";
 import { dawitCards, enkuCards } from "./bankCards";
 import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
@@ -1133,11 +1134,12 @@ function Balance({
   ledgerTransactions = [],
   personOptions = [],
   onSmsTransactionAdded,
+  owner = "dawit",
   isEnku = false,
   cards = isEnku ? enkuCards : dawitCards
 }) {
   const { t, language } = useLanguage();
-  const enkuResult = useEnkuBalances(isEnku);
+  const enkuResult = useEnkuBalances(isEnku, owner);
   const { balances: enkuBalances, unavailable: enkuUnavailable } = enkuResult;
   const [activePanel, setActivePanel] = useState("summary");
   const [smsCheckRequest, setSmsCheckRequest] = useState(0);
@@ -1686,6 +1688,9 @@ function Balance({
         </div>
       </section> : <EmptyBankCards />}
 
+      {owner === "yiss" && currentCard && enkuResult.hasLoaded &&
+        <BankHistory key={currentCard.bank} owner={owner} bank={currentCard.bank} hidden={!showBalance}
+          events={enkuResult.events} refresh={enkuResult.refresh} />}
       {isEnku && <EnkuOverview result={enkuResult} bank={currentCard?.bank || enkuCards[0].bank} hidden={!showBalance} onToggle={requestVisibility} />}
 
       {!isEnku && currentCard?.id === "primary" && (
@@ -1732,13 +1737,15 @@ function Balance({
             <div className="summary-list">
               {isFlipped && smsRecentRows.length === 0 && (
                 <div className="summary-row">
-                  <div><strong>{t("No BOA SMS transactions yet")}</strong><small>{t("Waiting for last-month sync")}</small></div>
+                  <div><strong>{t("No BOA SMS transactions yet")}</strong><small>{t("Waiting for bank alerts")}</small></div>
                   <div><small>{t("Amount")}</small><strong>{t(hiddenSkeleton)}</strong></div>
                   <div><small>{t("Balance")}</small><strong>{t(hiddenSkeleton)}</strong></div>
                 </div>
               )}
               {isFlipped ? (
-                smsRecentRows.map((event) => {
+                <BankHistory owner="dawit" bank="apollo" events={boaSmsSummary}
+                  refresh={onRefreshBoaSmsState} hidden={!profileApollo}>
+                {smsRecentRows.map((event) => {
                   const gradientId = `apollo-trend-${event.key.replace(/[^a-z0-9]/gi, "-")}`;
                   const trendLabel = apolloLocked ? "Apollo balance trend locked" : event.trendDescription;
 
@@ -1776,7 +1783,8 @@ function Balance({
                       </span>
                     </div>
                   );
-                })
+                })}
+                </BankHistory>
               ) : (
                 receiptSummaryRows.map((m) => {
                   const gradientId = `trend-fill-${m.key.replace(/[^a-z0-9]/gi, "-")}`;

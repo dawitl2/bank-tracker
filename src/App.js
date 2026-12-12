@@ -25,7 +25,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.15.19.8"; // html.css.sys.db
+const VERSION = "1.16.20.9"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -40,10 +40,18 @@ const mobileViewForPath = path => path.startsWith("/balance/construction") ? "co
 
 function App() {
   const { t } = useLanguage();
-  const { profile, checking: checkingProfile } = useProfile();
+  const { profile, checking: checkingProfile, readHistory } = useProfile();
 
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
-  const view = mobileViewForPath(currentPath);
+  const familyOnly = ["enku", "yiss"].includes(profile?.username);
+  const canSwitch = profileAccess(profile, "apollo_access");
+  const view = familyOnly && !currentPath.startsWith("/settings") ? "balance" : mobileViewForPath(currentPath);
+  useLayoutEffect(() => {
+    if (familyOnly && !["/settings","/settings/accounts","/balance"].includes(currentPath)) {
+      window.history.replaceState({}, "", "/balance");
+      setCurrentPath("/balance");
+    }
+  }, [familyOnly, currentPath]);
   const pendingHomeEntry = useRef(atDefaultEntry());
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 900);
   const { preferences, updatePreference, storageError } = useAppPreferences();
@@ -58,9 +66,9 @@ function App() {
     };
   }, [preferences.darkMode]);
   const switcher = useBalanceSwitcher(profile?.username);
-  const defaultBalanceOwner = profile?.username === "enku" ? "enku" : "dawit";
+  const defaultBalanceOwner = familyOnly ? profile.username : "dawit";
   const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
-  const balanceOwner = switcher.enabled && balanceOwnerOverride ? balanceOwnerOverride : defaultBalanceOwner;
+  const balanceOwner = canSwitch && switcher.enabled && balanceOwnerOverride ? balanceOwnerOverride : defaultBalanceOwner;
   useEffect(() => {
     setBalanceOwnerOverride(null);
   }, [profile?.username, switcher.enabled]);
@@ -68,7 +76,7 @@ function App() {
   const balanceHeader = <BalancePageHeader
     owner={balanceOwner}
     onChange={setBalanceOwnerOverride}
-    showSwitcher={switcher.enabled}
+    showSwitcher={canSwitch && switcher.enabled}
   />;
   const calculatorEnabled = isDesktop || preferences.calculator;
   const pageHeader = <AppPageHeader view={view} darkMode={preferences.darkMode}
@@ -250,7 +258,7 @@ function App() {
 
   // AUTH
   const [authenticated, setAuthenticated] = useState(false);
-  const profileMayEnter = profile?.username === "enku" || profileAccess(profile, "apollo_access");
+  const profileMayEnter = familyOnly || canSwitch;
   const appAccessible = authenticated || profileMayEnter;
   const startPageOwner = profileMayEnter ? profile.username : null;
   const { cards: cardsByOwner, save: saveCardChoices, storageFailed: cardStorageFailed } =
@@ -269,12 +277,12 @@ function App() {
     if (!atDefaultEntry()) return;
 
     // The three start pages share the existing app access gate.
-    const page = readStartPage(startPageOwner);
+    const page = familyOnly ? { path: "/balance" } : readStartPage(startPageOwner);
     window.history.replaceState(window.history.state, "", page.path);
     setCurrentPath(page.path);
-  }, [checkingProfile, startPageOwner]);
+  }, [checkingProfile, startPageOwner, familyOnly]);
 
-  const startPageSetting = <StartPageSetting key={startPageOwner || "guest"} username={startPageOwner} />;
+  const startPageSetting = !familyOnly && <StartPageSetting key={startPageOwner || "guest"} username={startPageOwner} />;
   const [inputPassword, setInputPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [lockedUntil, setLockedUntil] = useState(() => localStorage.getItem("auth_locked_until"));
@@ -360,19 +368,23 @@ function App() {
 
     const auth = localStorage.getItem("authenticated");
 
+    if (familyOnly) {
+      localStorage.removeItem("authenticated");
+      setAuthenticated(false);
+      return;
+    }
     if (auth === "true") {
       setAuthenticated(true);
     }
 
+    if (!appAccessible || checkingProfile) return;
     fetchTransactions();
-    fetchBoaSmsState();
-    fetchBoaSmsSummary();
     fetchDbPayments();
     fetchPeople();
 
-  // Initial app hydration should run once when the app mounts.
+  // Shared ledger data is never requested for family balance viewers.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchDbPayments, fetchPeople]);
+  }, [fetchDbPayments, fetchPeople, appAccessible, checkingProfile, familyOnly]);
 
   const fetchTransactions = async () => {
 
@@ -434,7 +446,8 @@ function App() {
   };
 
   const refreshAppData = async () => {
-    const results = await Promise.all([fetchTransactions(), fetchBoaSmsState(), fetchBoaSmsSummary(), fetchDbPayments(), fetchPeople()]);
+    if (familyOnly) return;
+    const results = await Promise.all([fetchTransactions(), fetchBoaSmsState(), fetchDbPayments(), fetchPeople()]);
     if (results.some(result => !result)) throw new Error("Refresh incomplete.");
   };
 
@@ -552,63 +565,34 @@ function App() {
     }
   };
 
-  const fetchBoaSmsState = async () => {
+  const smsRequest = useRef(0);
+  const fetchBoaSmsState = useCallback(async () => {
+    if (!canSwitch || !readHistory) return true;
+    const request = ++smsRequest.current;
     setBoaSmsLoading(true);
-
     try {
-      const res = await fetch(`${API_URL}/boa-sms/account-state`);
-      const data = await readApiResponse(res);
-
-      if (!res.ok) {
-        console.error("BOA SMS STATE ERROR:", data);
-        return false;
-      }
-
-      setBoaSmsState(data);
+      const data = await readHistory("dawit");
+      if (request !== smsRequest.current || !Array.isArray(data?.events)) return false;
+      setBoaSmsState(data.state);
+      setBoaSmsSummary(data.events);
       return true;
-
-    } catch (err) {
-      console.error("BOA SMS FETCH ERROR:", err);
-      return false;
-    } finally {
-      setBoaSmsLoading(false);
-    }
-  };
-
-  const fetchBoaSmsSummary = async () => {
-    try {
-      const res = await fetch(`${API_URL}/boa-sms/monthly-summary`);
-      const data = await readApiResponse(res);
-
-      if (!res.ok) {
-        console.error("BOA SMS SUMMARY ERROR:", data);
-        return false;
-      }
-
-      setBoaSmsSummary(Array.isArray(data.events) ? data.events : []);
-      return true;
-    } catch (err) {
-      console.error("BOA SMS SUMMARY FETCH ERROR:", err);
-      return false;
-    }
-  };
+    } catch { return false; }
+    finally { if (request === smsRequest.current) setBoaSmsLoading(false); }
+  }, [canSwitch, readHistory]);
 
   useEffect(() => {
-    if (view !== "balance") {
-      return undefined;
+    if (!canSwitch) {
+      smsRequest.current++;
+      setBoaSmsState(null);
+      setBoaSmsSummary([]);
+      setBoaSmsLoading(false);
+      return;
     }
-
+    if (view !== "balance" || balanceOwner !== "dawit") return;
     fetchBoaSmsState();
-    fetchBoaSmsSummary();
-    const timer = setInterval(() => {
-      fetchBoaSmsState();
-      fetchBoaSmsSummary();
-    }, 15000);
-
+    const timer = setInterval(fetchBoaSmsState, 15000);
     return () => clearInterval(timer);
-  // Keep the SMS snapshot fresh while the Balance/Apollo card is open.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+  }, [view, canSwitch, balanceOwner, fetchBoaSmsState]);
 
   const sendTableTotalToCalculator = (tableTotal) => {
     if (!calculatorEnabled) return;
@@ -1310,10 +1294,10 @@ function App() {
   =========================
   */
 
-  if (!appAccessible && checkingProfile) return <div className="login-container"><p>{t("Checking session…")}</p></div>;
+  if (checkingProfile && !profile) return <div className="login-container"><p>{t("Checking session…")}</p></div>;
   if ((!appAccessible || isDesktop) && currentPath === "/settings/accounts") return <div className="app mobile-app standalone-accounts">
     {pageHeader}
-    <AccountSettings onBack={() => navigate(isDesktop ? "/balance" : "/settings")} />
+    <AccountSettings onBalance={() => navigate("/balance")} onBack={() => navigate(isDesktop ? "/balance" : "/settings")} />
   </div>;
   if (!appAccessible) {
     const isLockoutActive = lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -1387,16 +1371,17 @@ function App() {
 
   const isUserDetailPage = currentPath.startsWith("/balance/people/") && currentPath.split("/").filter(Boolean).length > 2;
   const isConstructionDetailPage = currentPath.startsWith("/balance/construction/") && currentPath.split("/").filter(Boolean).length > 2;
-  const isBalanceDetailPage = isUserDetailPage || isConstructionDetailPage;
+  const isBalanceDetailPage = !familyOnly && (isUserDetailPage || isConstructionDetailPage);
 
   const renderBalance = () => (
     <Balance
       key={balanceLayoutKey}
-      isEnku={balanceOwner === "enku"}
+      isEnku={balanceOwner !== "dawit"}
+      owner={balanceOwner}
       balance={currentBalance}
       cards={displayedCards}
-      boaSmsState={boaSmsState}
-      boaSmsSummary={boaSmsSummary}
+      boaSmsState={canSwitch ? boaSmsState : null}
+      boaSmsSummary={canSwitch ? boaSmsSummary : []}
       boaSmsLoading={boaSmsLoading}
       ledgerTransactions={transactions}
       personOptions={personOptions}
@@ -1411,7 +1396,7 @@ function App() {
       ]}
       constructionOnly={constructionOnly}
       setConstructionOnly={setConstructionOnly}
-      currentPath={currentPath}
+      currentPath={familyOnly ? "/balance" : currentPath}
       navigate={navigate}
       parkingPayments={parkingPayments}
       suqePayments={suqePayments}
@@ -1478,8 +1463,8 @@ function App() {
           cards={displayedCards}
           balanceLayoutKey={balanceLayoutKey}
           transactions={transactions}
-          boaSmsState={boaSmsState}
-          boaSmsSummary={boaSmsSummary}
+          boaSmsState={canSwitch ? boaSmsState : null}
+          boaSmsSummary={canSwitch ? boaSmsSummary : []}
           boaSmsLoading={boaSmsLoading}
           onSmsTransactionAdded={handleSmsTransactionAdded}
           parkingPayments={parkingPayments}
@@ -1487,7 +1472,7 @@ function App() {
           people={people}
           fetchTransactions={fetchTransactions}
           fetchBoaSmsState={fetchBoaSmsState}
-          fetchBoaSmsSummary={fetchBoaSmsSummary}
+          familyOnly={familyOnly}
           fetchDbPayments={fetchDbPayments}
           fetchPeople={fetchPeople}
           currentBalance={currentBalance}
@@ -1547,7 +1532,7 @@ function App() {
           openReceiptModal={openReceiptModal}
           openParkingModal={openParkingModal}
         />
-        {t(renderReceiptModal())}
+        {!familyOnly && t(renderReceiptModal())}
       </>
     );
   }
@@ -1642,7 +1627,7 @@ function App() {
 
             {view === "construction" && <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
 
-            {view === "settings" && (currentPath === "/settings/accounts" ? <AccountSettings onBack={() => navigate("/settings")} /> : <AppSettings preferences={preferences} onPreferenceChange={updatePreference} startPageSetting={startPageSetting} bankCardSettings={bankCardSettings}
+            {view === "settings" && (currentPath === "/settings/accounts" ? <AccountSettings onBalance={() => navigate("/balance")} onBack={() => navigate("/settings")} /> : <AppSettings familyOnly={familyOnly} preferences={preferences} onPreferenceChange={updatePreference} startPageSetting={startPageSetting} bankCardSettings={bankCardSettings}
               storageError={storageError} people={people} peopleReady={peopleReady} peopleError={peopleError}
               onAddPerson={person => mutatePerson("POST", person)} onUpdatePerson={person => mutatePerson("PATCH", person)} onRemovePerson={person => mutatePerson("DELETE", person)}
               onRefresh={refreshAppData} version={VERSION} onOpenAccounts={() => navigate("/settings/accounts")} />)}
@@ -1668,9 +1653,9 @@ function App() {
         </>
       )}
 
-      <MobileNavigation view={view} navigate={navigate} onAdd={openReceiptModal} />
+      <MobileNavigation familyOnly={familyOnly} view={view} navigate={navigate} onAdd={openReceiptModal} />
 
-      {t(renderReceiptModal())}
+      {!familyOnly && t(renderReceiptModal())}
 
       {deleteTarget && (
         <div className="confirm-overlay">

@@ -8,7 +8,8 @@ export const dawitCards = [
 ];
 export const enkuCards = enkuBanks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
 
-const catalogues = { dawit: dawitCards, enku: enkuCards };
+export const yissCards = enkuCards.filter(card => ["cbe", "bank_of_abyssinia"].includes(card.bank));
+const catalogues = { dawit: dawitCards, enku: enkuCards, yiss: yissCards };
 const storageKey = owner => `bank-tracker:bank-cards:v1:${owner}`;
 
 function readCards(owner) {
@@ -33,7 +34,7 @@ function orderedCards(owner, saved, legacyVisibility) {
 }
 
 export function cardsForBalance(owner, viewer, preferences) {
-  const canSeeCustomOrder = owner === viewer || (owner === "enku" && viewer === "dawit");
+  const canSeeCustomOrder = owner === viewer || viewer === "dawit";
   if (canSeeCustomOrder) return preferences.filter(card => card.visible);
 
   const hiddenBanks = new Set(preferences.filter(card => !card.visible).map(card => card.bank));
@@ -41,17 +42,18 @@ export function cardsForBalance(owner, viewer, preferences) {
 }
 
 export default function useBankCards(owner, legacyVisibility) {
-  const [saved, setSaved] = useState(() => ({ dawit: readCards("dawit"), enku: readCards("enku") }));
+  const [saved, setSaved] = useState(() => ({ dawit: readCards("dawit"), enku: readCards("enku"), yiss: readCards("yiss") }));
   const [storageFailed, setStorageFailed] = useState(false);
   const cards = {
     dawit: orderedCards("dawit", saved.dawit, legacyVisibility),
-    enku: orderedCards("enku", saved.enku)
+    enku: orderedCards("enku", saved.enku),
+    yiss: orderedCards("yiss", saved.yiss)
   };
 
   useEffect(() => {
     const onStorage = event => {
       if (event.key === null || Object.keys(catalogues).some(name => event.key === storageKey(name))) {
-        setSaved({ dawit: readCards("dawit"), enku: readCards("enku") });
+        setSaved({ dawit: readCards("dawit"), enku: readCards("enku"), yiss: readCards("yiss") });
       }
     };
     window.addEventListener("storage", onStorage);

@@ -193,6 +193,7 @@ export function EditPersonDialog({ person, busy, error, onCancel, onSave }) {
 }
 
 export default function AppSettings({
+  familyOnly,
   preferences,
   onPreferenceChange,
   startPageSetting,
@@ -312,6 +313,7 @@ export default function AppSettings({
       {startPageSetting}
       {bankCardSettings}
 
+      {!familyOnly && <>
       <details className="settings-card settings-people" open>
         <summary><span><FiUsers aria-hidden="true" />{t(" People ")}<small>{t(people.length)}</small></span><span className="settings-chevron" aria-hidden="true"><FiChevronDown /></span></summary>
         <p className="settings-caption">{t("People in your transaction dropdowns. Changes are shared across the account.")}</p>
@@ -363,6 +365,7 @@ export default function AppSettings({
         <button type="button" onClick={refresh} disabled={refreshing}>{t(refreshing ? "Refreshing…" : "Refresh")}</button>
       </section>
 
+      </>}
       {!action && !editingPerson && error && <p className="settings-error" role="alert">{t(error)}</p>}
       {notice && <p className="settings-notice" role="status">{t(notice)}</p>}
       <p className="settings-version">{t("Bank Tracker · Version ")}{t(version)}</p>

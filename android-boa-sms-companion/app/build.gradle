@@ -14,12 +14,19 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    // Same app ID and signing identity, with a separate manifest for Yiss's phone.
+    buildTypes {
+        yiss {
+            initWith release
+            signingConfig signingConfigs.debug
+        }
+    }
     defaultConfig {
         applicationId "com.banktracker.boasms"
         minSdk 26
         targetSdk 35
-        versionCode 13
-        versionName "1.4.6"
+        versionCode 15
+        versionName "1.5.1"
         testInstrumentationRunner "com.banktracker.boasms.DeliveryInstrumentation"
     }
 }

@@ -5,6 +5,7 @@ import { useProfile } from "./ProfileSession";
 import { enkuCards } from "./bankCards";
 import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
+import BankHistory from "./BankHistory";
 import "./EnkuBalances.css";
 
 const ENKU_BALANCE_REFRESH_MS = 5000;
@@ -31,27 +32,30 @@ function latestByBank(rows) {
   return balances;
 }
 
-function summarizeBalances(balances, now) {
+function summarizeBalances(balances, now, banks) {
   const totals = new Map();
   let live = 0;
-  for (const bank of validBanks) {
+  for (const bank of banks) {
     const snapshot = balances[bank];
     if (!snapshot) continue;
     const { currency, amount_minor, manual, observed_at } = snapshot;
     totals.set(currency, (totals.get(currency) ?? 0) + amount_minor);
     if (!manual && now - Date.parse(observed_at) < RECENT_BALANCE_MS) live++;
   }
-  return { totals, live, notLive: validBanks.size - live };
+  return { totals, live, notLive: banks.size - live };
 }
 
-export function useEnkuBalances(selected) {
-  const { profile, readEnkuBalances } = useProfile();
+const yissBanks = new Set(["bank_of_abyssinia", "cbe"]);
+
+export function useEnkuBalances(selected, owner = "enku") {
+  const [revision, reload] = useState(0);
+  const { profile, readEnkuBalances, readHistory } = useProfile();
   const viewer = profile?.username;
-  const enabled = selected && (viewer === "enku" || viewer === "dawit") && Boolean(readEnkuBalances);
+  const enabled = selected && (viewer === owner || viewer === "dawit") && Boolean(owner === "yiss" ? readHistory : readEnkuBalances);
   const [result, setResult] = useState(empty);
 
   useEffect(() => {
-    setResult(empty);
+    if (!enabled) setResult(empty);
     if (!enabled) return;
     let stopped = false;
     let pending = false;
@@ -62,13 +66,13 @@ export function useEnkuBalances(selected) {
       if (stopped || pending || document.hidden) return;
       pending = true;
       try {
-        const data = await readEnkuBalances();
+        const data = owner === "yiss" ? await readHistory(owner) : await readEnkuBalances();
         if (stopped) return;
         if (!Array.isArray(data?.balances)) {
           setResult({ ...empty, unavailable: true });
           return;
         }
-        setResult({ balances: latestByBank(data.balances), unavailable: false, hasLoaded: true });
+        setResult({ events: data.events, balances: latestByBank(data.balances), unavailable: false, hasLoaded: true });
       } catch {
         if (!stopped) setResult(previous => ({ ...previous, unavailable: true }));
       } finally {
@@ -86,9 +90,9 @@ export function useEnkuBalances(selected) {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
-  }, [enabled, viewer, readEnkuBalances]);
+  }, [enabled, viewer, readEnkuBalances, owner, readHistory, revision]);
 
-  return { ...(enabled ? result : empty), enabled };
+  return { ...(enabled ? result : empty), enabled, owner, refresh: () => reload(value => value + 1) };
 }
 
 export function EnkuCardArtwork({ card, className }) {
@@ -165,7 +169,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
   const { t, language } = useLanguage();
   const { profile, readEnkuFayda } = useProfile();
   const { balances, enabled, hasLoaded, unavailable } = result;
-  const { totals, live, notLive } = summarizeBalances(balances, Date.now());
+  const { totals, live, notLive } = summarizeBalances(balances, Date.now(), result.owner === "yiss" ? yissBanks : validBanks);
   const etb = totals.get("ETB");
   const otherTotals = Array.from(totals).filter(([currency]) => currency !== "ETB");
   const display = (currency, amount_minor) =>
@@ -173,7 +177,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
 
   return (
     <section className="enku-overview" aria-label={t("Balance overview")} data-enku-theme={bank}>
-      <FaydaCard key={profile?.username || "guest"} readDetails={enabled ? readEnkuFayda : undefined} />
+      {result.owner !== "yiss" && <FaydaCard key={profile?.username || "guest"} readDetails={enabled ? readEnkuFayda : undefined} />}
       <div className="enku-overview-summary">
         <div className="enku-overview-head">
           <h2>{t("Total ETB")}</h2>
@@ -230,8 +234,8 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
   );
 }
 
-export function EnkuDesktopCards({ cards = enkuCards }) {
-  const result = useEnkuBalances(true);
+export function EnkuDesktopCards({ cards = enkuCards, owner = "enku" }) {
+  const result = useEnkuBalances(true, owner);
   const { balances, unavailable } = result;
   const [selectedBank, setSelectedBank] = useState(cards[0]?.bank);
   const [hidden, setHidden] = useState(false);
@@ -241,6 +245,8 @@ export function EnkuDesktopCards({ cards = enkuCards }) {
       <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable}
         selected={card.bank === selectedBank} onSelect={() => setSelectedBank(card.bank)} />
     ))}
+    {owner === "yiss" && selectedBank && result.hasLoaded &&
+      <BankHistory key={selectedBank} owner={owner} bank={selectedBank} events={result.events} refresh={result.refresh} />}
     <EnkuOverview result={result} bank={selectedBank || enkuCards[0].bank} hidden={hidden} onToggle={() => setHidden(value => !value)} />
   </>;
 }

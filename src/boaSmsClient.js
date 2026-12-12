@@ -1,10 +1,6 @@
 import { decodeSmsEvent, matchesSmsTransaction, receiptLink } from "./boaSmsImport";
 
 export const API_URL = process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
-const SMS_DATABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
-// The same publishable read key used by the rest of the app.
-const SMS_READ_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
-
 export async function readJsonResponse(response, message) {
   let data;
   try { data = JSON.parse(await response.text()); }
@@ -13,18 +9,14 @@ export async function readJsonResponse(response, message) {
   return data;
 }
 
-export async function checkLatestSms(signal) {
-  // Read the existing SMS table and ledger. This also works with the live
-  // backend version that predates /boa-sms/latest-transaction.
-  const [events, transactions] = await Promise.all([
-    fetch(`${SMS_DATABASE_URL}/rest/v1/boa_sms_events?select=*&transaction_type=in.(deposit,withdrawal)&amount=gt.0&order=sms_received_at.desc,id.desc&limit=1`, {
-      headers: { apikey: SMS_READ_KEY, Accept: "application/json" }, cache: "no-store", signal
-    }).then(response => readJsonResponse(response, "Could not load the latest BOA SMS. Please try again.")),
+export async function checkLatestSms(signal, readHistory) {
+  const [snapshot, transactions] = await Promise.all([
+    readHistory("dawit"),
     fetch(`${API_URL}/transactions`, { headers: { Accept: "application/json" }, cache: "no-store", signal })
       .then(response => readJsonResponse(response, "Could not load saved transactions. Please try again."))
   ]);
-  if (!Array.isArray(events) || !Array.isArray(transactions)) throw new Error("Could not compare transactions. Please try again.");
-  const event = decodeSmsEvent(events[0]);
+  if (!snapshot || !Array.isArray(transactions)) throw new Error("Could not compare transactions. Please try again.");
+  const event = decodeSmsEvent(snapshot.latest);
   if (!event) return { event: null, transaction: null, already_added: false };
   const link = receiptLink(event.receipt_url);
   if (link && (!event.raw_reference || !event.transaction_date || !event.narrative)) {

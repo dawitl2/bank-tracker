@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Bank Track" android:usesCleartextTraffic="false"
+        tools:replace="android:label,android:usesCleartextTraffic">
+        <activity android:name=".MainActivity" tools:node="remove" />
+        <receiver android:name=".BalanceWidget" tools:node="remove" />
+        <receiver android:name=".TelebirrBalanceWidget" tools:node="remove" />
+        <receiver android:name=".SmsReceiver" tools:node="remove" />
+        <receiver android:name=".BootReceiver" tools:node="remove" />
+        <service android:name=".SmsSyncJob" tools:node="remove" />
+        <activity android:name=".YissActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".YissReceiver" android:permission="android.permission.BROADCAST_SMS" android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".YissJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+    </application>
+</manifest>

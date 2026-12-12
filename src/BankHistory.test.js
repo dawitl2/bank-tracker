@@ -1,0 +1,75 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import App from "./App";
+import BankHistory from "./BankHistory";
+import { useProfile } from "./ProfileSession";
+
+jest.mock("./ProfileSession", () => ({ ...jest.requireActual("./ProfileSession"), useProfile: jest.fn() }));
+const events = ["2026-02-10","2026-02-10","2026-02-09","2026-01-10"].map((day, index) => ({
+  id: String(index+1), bank: "bank_of_abyssinia", sms_received_at: day + "T10:00:00Z",
+  transaction_type: "deposit", amount: index+1, balance_after: 200
+}));
+const mixed = [...events, { ...events[0], id: "5", bank: "cbe", amount: 99 }];
+const originalWidth = window.innerWidth;
+const originalFetch = global.fetch;
+afterEach(() => {
+  jest.restoreAllMocks();
+  localStorage.clear();
+  window.innerWidth = originalWidth;
+  global.fetch = originalFetch;
+});
+test.each([["yiss","bank_of_abyssinia"],["dawit","apollo"]])("%s can select month, day and single rows with confirmation", async (owner,bank) => {
+  const removeHistory = jest.fn(async () => 2);
+  useProfile.mockReturnValue({ profile:{username:owner}, removeHistory });
+  const confirm = jest.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  render(<BankHistory owner={owner} bank={bank} events={owner === "dawit" ? events : mixed} />);
+  expect(screen.queryByText("ETB 99.00")).toBeNull();
+  fireEvent.click(screen.getByText("Select"));
+  fireEvent.click(screen.getByText("February 2026"));
+  expect(screen.getByText(/Delete selected \(3\)/)).toBeEnabled();
+  fireEvent.click(screen.getByText(/Tue, 10 Feb/));
+  fireEvent.click(screen.getByText("ETB 1.00"));
+  const remove = screen.getByText(/Delete selected \(2\)/);
+  fireEvent.click(remove);
+  expect(removeHistory).not.toHaveBeenCalled();
+  await act(async () => fireEvent.click(remove));
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(removeHistory).toHaveBeenCalledWith(owner,bank,["3","1"]);
+  expect(screen.queryByText("ETB 1.00")).toBeNull();
+  expect(screen.getByText("ETB 2.00")).toBeInTheDocument();
+});
+test.each([390,1280])("Yiss opens only her cards at %i px and Dawit can view both profiles", async width => {
+  window.innerWidth = width;
+  window.scrollTo = jest.fn();
+  global.fetch = jest.fn(async () => ({ok:true,json:async()=>[]}));
+  window.history.replaceState({}, "", "/transactions");
+  const readHistory = jest.fn(async owner => owner === "dawit" ? { events:[] } : ({
+    events:mixed, balances:[{ bank:"cbe",currency:"ETB",amount_minor:31234,observed_at:"2026-02-10T10:00:00Z" }]
+  }));
+  const context = { profile:{username:"yiss"}, readHistory, removeHistory:jest.fn(), checking:false };
+  useProfile.mockReturnValue(context);
+  const app = await act(async () => render(<App />));
+  expect(window.location.pathname).toBe("/balance");
+  expect(screen.queryByRole("group",{name:"Balance accounts"})).toBeNull();
+  expect(screen.getByAltText("Commercial Bank of Ethiopia card")).toHaveAttribute("src","/cards/enku/cbe.webp");
+  expect(screen.getByAltText("Bank of Abyssinia card")).toHaveAttribute("src","/cards/enku/bank-of-abyssinia.webp");
+  expect(screen.queryByAltText("Dashen Bank card")).toBeNull();
+  expect(screen.queryByAltText("Fayda card specimen")).toBeNull();
+  expect(screen.getByText("ETB 1.00")).toBeInTheDocument();
+  expect(screen.getByText("Select")).toBeInTheDocument();
+  expect(readHistory).toHaveBeenCalledWith("yiss");
+  expect(global.fetch).not.toHaveBeenCalled();
+  app.unmount();
+  useProfile.mockReturnValue({...context,profile:{username:"dawit",apollo_access:true}});
+  await act(async () => render(<App />));
+  const menu=within(screen.getByRole("group",{name:"Balance accounts"}));
+  fireEvent.click(menu.getByRole("button",{name:"Dawit"}));
+  expect(menu.getByRole("button",{name:"Enku Atnafu"})).toBeInTheDocument();
+  await act(async () => fireEvent.click(menu.getByRole("button",{name:"Yiss"})));
+  expect(screen.getByText("ETB 1.00")).toBeInTheDocument();
+  expect(screen.queryByText("Select")).toBeNull();
+  if (width === 1280) {
+    fireEvent.click(screen.getByRole("button",{name:"Select Commercial Bank of Ethiopia"}));
+    expect(screen.getByText("ETB 99.00")).toBeInTheDocument();
+    expect(screen.queryByText("ETB 1.00")).toBeNull();
+  }
+});

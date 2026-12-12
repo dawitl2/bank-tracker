@@ -33,7 +33,7 @@ export default function DesktopLayout(props) {
     onCalculatorStateChange,
   } = props;
 
-  const activeTab = currentPath === "/" || currentPath === "/transactions" || currentPath === "/transactions/" ? "transactions"
+  const activeTab = props.familyOnly ? (currentPath === "/settings" ? "settings" : "dashboard") : currentPath === "/" || currentPath === "/transactions" || currentPath === "/transactions/" ? "transactions"
     : currentPath === "/settings" ? "settings"
     : currentPath.startsWith("/balance/people") ? "people"
     : currentPath.startsWith("/balance/construction") ? "construction"
@@ -130,13 +130,14 @@ export default function DesktopLayout(props) {
         </div>
 
         <nav className="desktop-sidebar-nav">
+          {!props.familyOnly && <>
           <button
             className={`desktop-sidebar-nav-item ${activeTab === "transactions" ? "active" : ""}`}
             aria-current={activeTab === "transactions" ? "page" : undefined}
             onClick={() => handleTabClick("transactions")}
           >
             <FaExchangeAlt /> {t("Transactions")}
-          </button>
+          </button></>}
           <button 
             className={`desktop-sidebar-nav-item ${activeTab === "dashboard" ? "active" : ""}`}
             aria-current={activeTab === "dashboard" ? "page" : undefined}
@@ -144,6 +145,7 @@ export default function DesktopLayout(props) {
           >
             <FaThLarge /> Dashboard
           </button>
+          {!props.familyOnly && <>
           <button 
             className={`desktop-sidebar-nav-item ${activeTab === "people" ? "active" : ""}`}
             onClick={() => handleTabClick("people")}
@@ -161,7 +163,7 @@ export default function DesktopLayout(props) {
             onClick={() => handleTabClick("interest")}
           >
             <FaPercent /> Credit Interest
-          </button>
+          </button></>}
           <button type="button"
             className={`desktop-sidebar-nav-item ${activeTab === "settings" ? "active" : ""}`}
             aria-current={activeTab === "settings" ? "page" : undefined}

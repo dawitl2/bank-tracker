@@ -1,3 +1,4 @@
+import { useProfile } from "./ProfileSession";
 import { useLanguage } from "./Language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { smsTransactionDraft } from "./boaSmsImport";
@@ -9,6 +10,7 @@ import "./ApolloTransactionPrompt.css";
 
 export default function ApolloTransactionPrompt({ requestId = 0, enabled = false, personOptions = [], onAdded }) {
   const { t } = useLanguage();
+  const { readHistory } = useProfile();
   const [event, setEvent] = useState(null);
   const [person, setPerson] = useState("");
   const [narrative, setNarrative] = useState("Materials");
@@ -30,7 +32,7 @@ export default function ApolloTransactionPrompt({ requestId = 0, enabled = false
     setStage("checking");
     setError("");
     try {
-      const data = await checkLatestSms(pending.signal);
+      const data = await checkLatestSms(pending.signal, readHistory);
       if (pending.signal.aborted) return;
       if (!data.event) { setStage("empty"); return; }
       setEvent(data.event);
@@ -46,7 +48,7 @@ export default function ApolloTransactionPrompt({ requestId = 0, enabled = false
       setError(failure.message || "Could not check the latest BOA SMS. Please try again.");
       setStage("error");
     }
-  }, []);
+  }, [readHistory]);
 
   useEffect(() => {
     controller.current?.abort();
@@ -82,7 +84,7 @@ export default function ApolloTransactionPrompt({ requestId = 0, enabled = false
     setSaving(true);
     setError("");
     try {
-      const latest = await checkLatestSms();
+      const latest = await checkLatestSms(undefined, readHistory);
       if (!latest.event || latest.event.message_hash !== event.message_hash) {
         setStage("error");
         throw new Error("A newer BOA SMS is available. Check again before adding.");
