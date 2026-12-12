@@ -4,7 +4,7 @@ import enkuBanks from "./enkuBanks.json";
 export const dawitCards = [
   { id: "primary", bank: "bank_of_abyssinia", name: "Bank of Abyssinia", image: "/card.png", alt: "Main bank card" },
   { id: "telebirr", bank: "telebirr", name: "Telebirr", image: "/card3.png", alt: "Telebirr card" },
-  { id: "apollo", bank: "apollo", name: "Apollo", image: "/card2.png", alt: "Apollo bank card" }
+  { ...enkuBanks.find(card => card.bank === "dashen"), alt: "Dashen Bank card" }
 ];
 export const enkuCards = enkuBanks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
 
@@ -21,13 +21,13 @@ function orderedCards(owner, saved, legacyVisibility) {
   const remaining = new Map(catalogues[owner].map(card => [card.bank, card]));
   const ordered = [];
   for (const entry of Array.isArray(saved) ? saved : []) {
-    const card = remaining.get(entry?.bank);
+    const card = remaining.get(owner === "dawit" && entry?.bank === "apollo" ? "dashen" : entry?.bank);
     if (!card) continue;
     ordered.push({ ...card, visible: entry.visible !== false });
     remaining.delete(card.bank);
   }
   for (const card of remaining.values()) {
-    const visible = owner !== "dawit" || Array.isArray(saved) || legacyVisibility?.[card.id] !== false;
+    const visible = owner !== "dawit" || Array.isArray(saved) || legacyVisibility?.[card.id === "dashen" ? "apollo" : card.id] !== false;
     ordered.push({ ...card, visible });
   }
   return ordered;

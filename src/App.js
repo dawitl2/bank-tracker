@@ -25,7 +25,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.16.20.9"; // html.css.sys.db
+const VERSION = "1.17.21.10"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -573,7 +573,7 @@ function App() {
     try {
       const data = await readHistory("dawit");
       if (request !== smsRequest.current || !Array.isArray(data?.events)) return false;
-      setBoaSmsState(data.state);
+      setBoaSmsState({ ...data.state, dashen: data.dashen });
       setBoaSmsSummary(data.events);
       return true;
     } catch { return false; }

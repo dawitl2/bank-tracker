@@ -27,7 +27,7 @@ export default function ApolloBalanceComparison({ apolloBalance, regularBalance,
     }
   }
   return (
-    <div className={`account-activity-row apollo-balance-comparison is-${tone}`} role="group" aria-label={t("Apollo balance compared with regular balance")}>
+    <div className={`account-activity-row apollo-balance-comparison is-${tone}`} role="group" aria-label={t("BOA SMS balance compared with regular balance")}>
       <span>{t(label)}</span>
       <strong>{t(amount)}{t(" ETB")}</strong>
     </div>

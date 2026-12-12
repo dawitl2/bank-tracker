@@ -126,7 +126,7 @@ export default function ApolloTransactionPrompt({ requestId = 0, enabled = false
   return (
     <div ref={overlay} className="apollo-transaction-overlay apollo-password-overlay" onKeyDown={onKeyDown}>
       <form ref={dialog} className="apollo-transaction-dialog" role="dialog" aria-modal="true" aria-labelledby="apollo-transaction-title" onSubmit={add} aria-busy={saving || stage === "checking"}>
-        <div className="apollo-logo-frame"><img className="apollo-unlock-logo" src="/apollo-logo.webp" alt={t("Apollo")} /></div>
+        <div className="apollo-logo-frame"><img className="apollo-unlock-logo" src="/bank-logos/bank-of-abyssinia.webp" alt={t("Bank of Abyssinia")} /></div>
         {stage === "transaction" && <span className="apollo-transaction-source">{t("BOA SMS")}</span>}
         <h2 id="apollo-transaction-title" aria-live="polite">{t(titles[stage])}</h2>
         {stage === "checking" && <p role="status">{t("Comparing your latest BOA SMS with saved transactions.")}</p>}

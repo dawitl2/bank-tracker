@@ -1,5 +1,12 @@
 // Display translations only. English IDs and persisted names remain canonical.
 const amharic = {
+  "Dashen Bank": "ዳሸን ባንክ", "Dashen Bank card": "የዳሸን ባንክ ካርድ", "Dashen is locked": "ዳሸን ተቆልፏል",
+  "Unlock Dashen": "ዳሸንን ክፈት", "Close Dashen unlock": "የዳሸን መክፈቻን ዝጋ",
+  "BOA SMS balance": "በአቢሲንያ ባንክ መልዕክት የተገለጸ ቀሪ ሂሳብ", "Check latest BOA SMS": "የቅርብ ጊዜውን የአቢሲንያ ባንክ መልዕክት አረጋግጥ",
+  "BOA SMS balance compared with regular balance": "የአቢሲንያ ባንክ ቀሪ ሂሳብ ከዋናው ሂሳብ ጋር ያለው ልዩነት",
+  "Last withdrawal": "የመጨረሻ ወጪ", "No Dashen transactions yet": "እስካሁን የዳሸን ግብይት የለም",
+  "Dashen and Interest are available while signed in.": "ገብተው ሳሉ ዳሸንና ወለድ ክፍት ናቸው።",
+  "Dashen and Interest will need a password again. Your data stays saved.": "ዳሸንና ወለድ እንደገና የይለፍ ቃል ይጠይቃሉ። መረጃዎ ተቀምጦ ይቆያል።",
   "Show family accounts on Balance": "የቤተሰብ ሂሳቦችን በቀሪ ሂሳብ ገጽ አሳይ",
   "SMS history": "የአጭር መልዕክት ታሪክ", "No SMS history yet": "እስካሁን የመልዕክት ታሪክ የለም",
   "Delete selected": "የተመረጡትን ሰርዝ", "Delete selected history?": "የተመረጠውን ታሪክ ይሰርዙ?",

@@ -11,10 +11,7 @@ import android.provider.Telephony;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.json.JSONTokener;
 import java.io.*;
-import java.net.*;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,38 +19,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class YissJob extends JobService {
     private static final int IMMEDIATE = 5201, RECOVERY = 5202;
 
-    private static final String API = "https://ywplzexakisliebyjtyf.supabase.co/rest/v1/rpc/";
-    private static final String PUBLISHABLE = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
     private final Map<Integer, AtomicBoolean> jobs = new HashMap<>();
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("yiss_sync", MODE_PRIVATE); }
     static boolean active(Context c) {
         return prefs(c).contains("session") && SmsInbox.canRead(c) &&
             c.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    static Object rpc(String name, JSONObject args) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(API + name).openConnection();
-        try {
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(20000);
-            connection.setRequestMethod("POST");
-            connection.setDoOutput(true);
-            connection.setRequestProperty("apikey", PUBLISHABLE);
-            connection.setRequestProperty("Content-Type","application/json");
-            try (OutputStream out = connection.getOutputStream()) {
-                out.write(args.toString().getBytes(StandardCharsets.UTF_8));
-            }
-            int status = connection.getResponseCode();
-            if (status == 204) return null;
-            if (status != 200) throw new IOException();
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-                StringBuilder response = new StringBuilder();
-                for (String line; (line=in.readLine())!=null;) response.append(line);
-                return new JSONTokener(response.toString()).nextValue();
-            }
-        } finally { connection.disconnect(); }
     }
 
     static void schedule(Context c) {
@@ -79,7 +50,7 @@ public final class YissJob extends JobService {
         SharedPreferences settings = prefs(this);
         long start = settings.getLong("start",0);
         if (start == 0) {
-            Object value = rpc("app_yiss_start",new JSONObject().put("p_token",token));
+            Object value = BankRpc.rpc("app_yiss_start",new JSONObject().put("p_token",token));
             if (!(value instanceof Number)) throw new IOException();
             start = ((Number)value).longValue();
         }
@@ -140,7 +111,7 @@ public final class YissJob extends JobService {
 
     private void send(String token, JSONArray batch, AtomicBoolean cancelled) throws Exception {
         if (cancelled.get() || !active(this) || !token.equals(prefs(this).getString("session",null))) throw new IOException();
-        if (!Boolean.TRUE.equals(rpc("app_yiss_sync",new JSONObject().put("p_token",token).put("p_items",batch)))) {
+        if (!Boolean.TRUE.equals(BankRpc.rpc("app_yiss_sync",new JSONObject().put("p_token",token).put("p_items",batch)))) {
             stop(this);
             throw new IOException();
         }

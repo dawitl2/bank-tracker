@@ -121,7 +121,7 @@ public final class YissActivity extends Activity {
                 YissJob.stop(this);
                 render();
                 new Thread(() -> {
-                    try { YissJob.rpc("app_profile_sign_out",new JSONObject().put("p_token",token)); }
+                    try { BankRpc.rpc("app_profile_sign_out",new JSONObject().put("p_token",token)); }
                     catch (Exception ignored) { /* Local sync is already stopped. */ }
                 }).start();
             });
@@ -154,7 +154,7 @@ public final class YissActivity extends Activity {
         status.setText("Signing in…");
         new Thread(() -> {
             try {
-                JSONObject login=(JSONObject)YissJob.rpc("app_profile_sign_in",
+                JSONObject login=(JSONObject)BankRpc.rpc("app_profile_sign_in",
                     new JSONObject().put("p_username","yiss").put("p_password",secret));
                 if (!"yiss".equals(login.getJSONObject("profile").getString("username"))) throw new Exception();
                 YissJob.prefs(this).edit().putString("session",login.getString("token")).commit();

@@ -216,6 +216,10 @@ public final class MainActivity extends Activity {
         LinearLayout delivery = section("Sync and delivery");
         lastStatus = text("", 14, MUTED, "sans-serif");
         add(delivery, lastStatus, 5);
+        if (!BuildConfig.DASHEN_KEY.isEmpty()) {
+            add(delivery, text("Dashen Bank • Automatic sync", 15, MUTED, "sans-serif"), 14);
+            add(delivery, text("The latest Dashen transaction and future alerts update Dawit’s account. Only amounts, balances, direction, time and a duplicate check are sent.", 13, MUTED, "sans-serif"), 4);
+        }
         add(delivery, button("Send latest SMS update", false, this::sendLatest), 12);
         add(delivery, button("Sync Apollo transactions", false, this::syncLastMonth), 6);
         add(delivery, button("Retry queued SMS", false, () -> {

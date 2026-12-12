@@ -40,6 +40,7 @@ final class SmsDelivery {
     }
 
     static void schedule(Context context) {
+        DashenSync.initialize(context);
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
         // Periodic reconciliation also recovers broadcasts missed by vendor background restrictions.
         if (scheduler.getPendingJob(RECOVERY_JOB_ID) == null) {

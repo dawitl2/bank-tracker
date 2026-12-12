@@ -25,6 +25,11 @@ public final class SmsReceiver extends BroadcastReceiver {
             return;
         }
 
+        if (DashenParser.SENDER.equalsIgnoreCase(sender)) {
+            if (DashenParser.parse(sender, text) != null) DashenSync.schedule(context);
+            return;
+        }
+
         BoaSmsUpdate update = BoaSmsParser.parse(sender, text);
         if (update == null) return;
         LocalBalance.APOLLO.record(context, update.currentBalance, receivedAt);

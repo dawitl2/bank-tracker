@@ -14,7 +14,7 @@ import { EnkuDesktopCards } from "../EnkuBalances";
 import { dawitCards, enkuCards } from "../bankCards";
 import BankIdentityMark from "../BankIdentityMark";
 import { EmptyBankCards } from "../BankCardSettings";
-import ApolloBalanceComparison from "../ApolloBalanceComparison";
+import BoaLiveBalance, { formatBankMoney } from "../BoaLiveBalance";
 import { formatTransactionAmount } from "../transactionAmount";
 
 const VISIBILITY_PASSWORD = "pass";
@@ -23,15 +23,10 @@ const BASE_BALANCE = 1209518;
 const money = (value) => formatTransactionAmount(value || 0);
 const parseAmount = (value) => parseFloat(value?.toString().replace(/[^\d.-]/g, "")) || 0;
 
-const formatSmsMoney = (value) => {
-  const parsed = parseAmount(value);
-  return formatTransactionAmount(parsed);
-};
-
 const formatSmsDate = (value) => {
   if (!value) return "No SMS received yet";
   const parsed = new Date(value);
-  if (isNaN(parsed.getTime())) return "Updated from BOA SMS";
+  if (isNaN(parsed.getTime())) return "Updated from Dashen SMS";
   return parsed.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
@@ -95,7 +90,6 @@ export default function DesktopDashboard({
   parkingPayments = [],
   suqePayments = [],
   navigate,
-  currentPath,
   personOptions = [],
   onSmsTransactionAdded,
   balanceOwner,
@@ -104,13 +98,16 @@ export default function DesktopDashboard({
   cards = balanceOwner === "enku" ? enkuCards : dawitCards
 }) {
   const isEnku = ["enku", "yiss"].includes(balanceOwner);
-  const apolloShown = cards.some(card => card.id === "apollo");
+  const dashenShown = !isEnku && cards.some(card => card.id === "dashen");
+  const primaryShown = !isEnku && cards.some(card => card.id === "primary");
+  const dashen = boaSmsState?.dashen;
+  const latestDashen = dashen?.events?.[0];
   const getVisibilityDayKey = () => new Date().toISOString().slice(0, 10);
   
   // Independent card visibility states
   const [showRegularBalance, setShowRegularBalance] = useState(false);
   const [smsCheckRequest, setSmsCheckRequest] = useState(0);
-  const [showApolloBalance, setShowApolloBalance] = useState(false);
+  const [showDashenBalance, setShowDashenBalance] = useState(false);
 
   const { profile } = useProfile();
   const [showTelebirrBalance, setShowTelebirrBalance] = useState(true);
@@ -141,7 +138,7 @@ export default function DesktopDashboard({
     if (profileApollo) { setUnlockModalOpen(false); setPassInput(""); setUnlockError(false); }
   }, [profileApollo]);
   useEffect(() => {
-    const signedOut = () => { setApolloUnlocked(false); setShowApolloBalance(false); setUnlockModalOpen(false); setPassInput(""); };
+    const signedOut = () => { setApolloUnlocked(false); setShowDashenBalance(false); setUnlockModalOpen(false); setPassInput(""); };
     window.addEventListener(PROFILE_SIGNED_OUT, signedOut);
     return () => window.removeEventListener(PROFILE_SIGNED_OUT, signedOut);
   }, []);
@@ -227,7 +224,7 @@ export default function DesktopDashboard({
     <div className="desktop-main-content" style={{ padding: 0, height: "auto", minHeight: "100%" }}>
       <ApolloTransactionPrompt
         requestId={smsCheckRequest}
-        enabled={apolloShown && apolloUnlocked && (currentPath === "/balance" || currentPath === "/balance/summary")}
+        enabled={primaryShown && profileApollo}
         transactions={transactions}
         personOptions={personOptions}
         onAdded={onSmsTransactionAdded}
@@ -242,8 +239,8 @@ export default function DesktopDashboard({
           </p>}
         </div>
 
-        {/* Lock/Unlock Apollo Trigger on top header - styled light orange */}
-        {apolloShown && <button
+        {/* Dashen visibility */}
+        {dashenShown && <button
           className="desktop-pill"
           style={{
             background: "rgba(244, 163, 0, 0.08)",
@@ -256,7 +253,7 @@ export default function DesktopDashboard({
             padding: "8px 16px"
           }}
           onClick={() => {
-            if (profileApollo) { setShowApolloBalance(value => !value); return; }
+            if (profileApollo) { setShowDashenBalance(value => !value); return; }
             if (apolloUnlocked) {
               setApolloUnlocked(false);
               localStorage.removeItem("apollo_visibility_day");
@@ -265,7 +262,7 @@ export default function DesktopDashboard({
             }
           }}
         >
-          {profileApollo ? <>{showApolloBalance ? <FaEyeSlash /> : <FaEye />}{showApolloBalance ? "Hide Apollo SMS" : "Show Apollo SMS"}</> : apolloUnlocked ? <><FaEyeSlash /> Lock Apollo SMS</> : <><FaLock /> Unlock Apollo SMS</>}
+          {profileApollo ? <>{showDashenBalance ? <FaEyeSlash /> : <FaEye />}{showDashenBalance ? "Hide Dashen SMS" : "Show Dashen SMS"}</> : apolloUnlocked ? <><FaEyeSlash /> Lock Dashen SMS</> : <><FaLock /> Unlock Dashen SMS</>}
         </button>}
       </div>
 
@@ -296,6 +293,7 @@ export default function DesktopDashboard({
                 </strong>
                 <button
                   type="button"
+                  aria-label={showRegularBalance ? "Hide account values" : "Show account values"}
                   onClick={() => setShowRegularBalance(!showRegularBalance)}
                   style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--desktop-dark-muted)", display: "flex", alignItems: "center" }}
                 >
@@ -303,6 +301,12 @@ export default function DesktopDashboard({
                 </button>
               </div>
 
+              {profileApollo && <>
+                <div className="desktop-detail-block">Last deposit · {analytics.lastDeposit ? "ETB " + money(analytics.lastDeposit.parsedAmount) : "—"}</div>
+                <BoaLiveBalance state={boaSmsState} events={boaSmsSummary} regularBalance={analytics.currentBalance}
+                  hidden={!showRegularBalance} loading={boaSmsLoading} refresh={fetchBoaSmsState}
+                  onCheck={() => setSmsCheckRequest(value => value + 1)} />
+              </>}
               <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "var(--desktop-surface, #f8f9fa)", padding: "6px 14px", borderRadius: "8px", border: "1px solid var(--desktop-border, #e5e7eb)", margin: "0 auto 16px" }}>
                 <span style={{ fontSize: "12px", color: "var(--desktop-dark-muted)", fontWeight: 600 }}>Account:</span>
                 <strong style={{ fontSize: "14px", letterSpacing: "0.5px", fontFamily: "monospace" }}>157741349</strong>
@@ -370,15 +374,14 @@ export default function DesktopDashboard({
           </div>
         )}
 
-        {card.id === "apollo" && (<>
-        {/* Apollo SMS-based Card */}
+        {card.id === "dashen" && (<>
+        {/* Dashen SMS-based Card */}
         <div className="desktop-card" style={{ padding: "28px" }}>
-          {apolloUnlocked && <div className="apollo-check-card-head"><button type="button" className="apollo-check-latest" aria-label="Check latest BOA SMS from Apollo" onClick={() => setSmsCheckRequest(value => value + 1)}>Check latest</button></div>}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
             {/* Center card image */}
             <img 
-              src="/card2.png" 
-              alt="Bank Card Back" 
+              src={card.image}
+              alt={card.alt}
               className="desktop-card-image-display" 
               style={{ margin: "0 auto 20px" }}
             />
@@ -386,10 +389,10 @@ export default function DesktopDashboard({
             <div style={{ textAlign: "center", width: "100%" }}>
               <div className="desktop-card-balance-lbl desktop-balance-identity" style={{ marginBottom: "2px" }}>
                 <BankIdentityMark bank={card.bank} />
-                <span>Live Bank State (Apollo)</span>
+                <span>Dashen Bank</span>
               </div>
               
-              {boaSmsLoading ? (
+              {boaSmsLoading && !dashen ? (
                 <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "center" }}>...</div>
               ) : !apolloUnlocked ? (
                 <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", color: "var(--desktop-dark-muted)", fontSize: "13px" }}>
@@ -398,30 +401,24 @@ export default function DesktopDashboard({
               ) : (
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
                   <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
-                    ETB {showApolloBalance ? formatSmsMoney(boaSmsState?.current_balance) : hiddenMask}
+                    ETB {showDashenBalance ? formatBankMoney(dashen?.current_balance) : hiddenMask}
                   </strong>
                   <button
                     type="button"
-                    onClick={() => setShowApolloBalance(!showApolloBalance)}
+                    aria-label={showDashenBalance ? "Hide Dashen balance" : "Show Dashen balance"}
+                    onClick={() => setShowDashenBalance(!showDashenBalance)}
                     style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--desktop-dark-muted)", display: "flex", alignItems: "center" }}
                   >
-                    {showApolloBalance ? <FaEyeSlash size={16} /> : <FaEye size={16} />}
+                    {showDashenBalance ? <FaEyeSlash size={16} /> : <FaEye size={16} />}
                   </button>
                 </div>
               )}
               
-              <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={analytics.currentBalance} loading={boaSmsLoading} locked={!apolloUnlocked} hidden={!showApolloBalance} />
-
-              {/* Only SMS withdrawal underneath */}
-              <div className="desktop-balance-details-row" style={{ display: "block", background: "transparent", border: "none", padding: 0, marginTop: "16px" }}>
-                <div className="desktop-detail-block withdraw" style={{ padding: "16px", border: "1px solid var(--desktop-border)", borderRadius: "10px", background: "var(--desktop-surface)" }}>
-                  <label style={{ display: "block", fontSize: "11px", textTransform: "uppercase", color: "var(--desktop-dark-muted)", marginBottom: "4px" }}>Latest SMS Withdrawal</label>
-                  <strong style={{ fontSize: "20px", color: "var(--desktop-color-withdraw)", fontWeight: 800 }}>
-                    {!apolloUnlocked ? hiddenMask : `ETB ${formatSmsMoney(boaSmsState?.latest_withdrawal_amount)}`}
-                  </strong>
-                  <span style={{ display: "block", fontSize: "11px", color: "var(--desktop-dark-muted)", marginTop: "4px" }}>{boaSmsState?.withdrawal_updated_at ? formatSmsDate(boaSmsState.withdrawal_updated_at) : "—"}</span>
-                </div>
-              </div>
+              {apolloUnlocked && latestDashen && <div className="desktop-detail-block">
+                <span>{latestDashen.transaction_type === "deposit" ? "Last deposit" : "Last withdrawal"}</span>
+                <strong>ETB {showDashenBalance ? formatBankMoney(latestDashen.amount) : hiddenMask}</strong>
+                <small>{formatSmsDate(latestDashen.sms_received_at)}</small>
+              </div>}
             </div>
           </div>
         </div>
@@ -472,36 +469,21 @@ export default function DesktopDashboard({
           </div>
         </div>
 
-        {/* Live Apollo SMS transactions list */}
-        <div className="desktop-card">
+        {dashenShown && <div className="desktop-card">
           <div className="desktop-card-title">
-            <span>Recent BOA SMS Events</span>
-            {apolloUnlocked ? (
-              <span className="desktop-badge" style={{ background: "rgba(42, 157, 143, 0.1)", color: "#2a9d8f", textTransform: "uppercase", fontSize: "10px" }}>Live Syncing</span>
-            ) : (
-              <FaLock size={12} style={{ color: "var(--desktop-dark-muted)" }} />
-            )}
+            <span>Dashen Bank · Recent transactions</span>
           </div>
-
-          <div className="desktop-table-container">
-            {!apolloUnlocked ? (
-              <div style={{ display: "flex", flexDirection: "column", alignSelf: "center", alignItems: "center", justifyContent: "center", minHeight: "180px", color: "var(--desktop-dark-muted)" }}>
-                <FaLock size={28} style={{ marginBottom: "12px", color: "var(--desktop-border)" }} />
-                <span>SMS transactions are locked.</span>
-              </div>
-            ) : (
-              <BankHistory owner="dawit" bank="apollo" events={boaSmsSummary} refresh={fetchBoaSmsState}
-                hidden={profile?.username !== "dawit"} />
-            )}
-          </div>
-        </div>
+          {profileApollo && showDashenBalance ? (
+            <BankHistory owner="dawit" bank="dashen" events={dashen?.events} refresh={fetchBoaSmsState} />
+          ) : <p><FaLock size={12} /> Show the Dashen balance to view transactions.</p>}
+        </div>}
       </div>}
 
-      {/* Apollo Password Verification modal - Uses secure overlay styles */}
+      {/* Dashen Password Verification modal - Uses secure overlay styles */}
       {unlockModalOpen && (
         <div className="password-overlay secure-password-overlay">
           <div className="desktop-password-box">
-            <h2>Unlock Live Apollo State</h2>
+            <h2>Unlock Dashen</h2>
             <p>
               Please enter the security password to view live SMS transactions and balances.
             </p>

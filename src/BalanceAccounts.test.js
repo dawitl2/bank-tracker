@@ -53,7 +53,7 @@ function expectIssuerMark(mark, filename) {
 
 const enkuBanks = ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "hibret", "tsehay", "berhan", "telebirr"];
 const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", "amhara", "abay", "hibret", "tsehay", "berhan", "telebirr"];
-const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "apollo"];
+const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "dashen"];
 
 function expectEnkuArtwork() {
   const images = screen.getAllByRole("img", { name: /^(Bank of Abyssinia|Dashen Bank|Commercial Bank of Ethiopia|Amhara Bank|Abay Bank|Hibret Bank|Tsehay Bank|Berhan Bank|Telebirr) card$/ });
@@ -79,12 +79,12 @@ test("guest Balance shows the original cards without any private reads or select
   fireEvent.click(within(navigation).getByRole("button", { name: "Balance" }));
   expect(within(navigation).getByRole("button", { name: "Balance" })).toHaveAttribute("aria-current", "page");
   expect(screen.queryByRole("group", { name: "Balance accounts" })).not.toBeInTheDocument();
-  const cards = screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Apollo bank card)$/ });
+  const cards = screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Dashen Bank card)$/ });
   expect(cards.map(card => [card.alt, card.getAttribute("src")]))
-    .toEqual([["Main bank card", "/card.png"], ["Telebirr card", "/card3.png"], ["Apollo bank card", "/card2.png"]]);
+    .toEqual([["Main bank card", "/card.png"], ["Telebirr card", "/card3.png"], ["Dashen Bank card", "/cards/enku/dashen.webp"]]);
 
   expect(readEnkuBalances).not.toHaveBeenCalled();
-  expect(screen.queryByAltText("Dashen Bank card")).not.toBeInTheDocument();
+  expect(screen.queryByAltText("Apollo bank card")).not.toBeInTheDocument();
 });
 
 test("mobile headers follow the page and the theme survives reopening", async () => {
@@ -467,15 +467,15 @@ test.each([390, 1280])("signed-in profiles keep independent card orders and visi
     expect(cardSection.compareDocumentPosition(entry.container.querySelector(".settings-people"))
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }
-  expect(cardNames()).toEqual(["Bank of Abyssinia", "Telebirr", "Apollo"]);
+  expect(cardNames()).toEqual(["Bank of Abyssinia", "Telebirr", "Dashen Bank"]);
   fireEvent.click(bankSettings().getByRole("button", { name: "Move up Telebirr" }));
-  fireEvent.click(bankSettings().getByRole("button", { name: "Show card Apollo" }));
-  expect(cardNames()).toEqual(["Telebirr", "Bank of Abyssinia", "Apollo"]);
-  expect(bankSettings().getByRole("button", { name: "Show card Apollo" })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(bankSettings().getByRole("button", { name: "Show card Dashen Bank" }));
+  expect(cardNames()).toEqual(["Telebirr", "Bank of Abyssinia", "Dashen Bank"]);
+  expect(bankSettings().getByRole("button", { name: "Show card Dashen Bank" })).toHaveAttribute("aria-pressed", "false");
   entry.unmount();
 
   entry = await openEntry("/balance");
-  expect(screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Bank Card Front|Bank Card Back|Apollo bank card)$/i })
+  expect(screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Bank Card Front|Bank Card Back|Dashen Bank card)$/i })
     .map(card => card.getAttribute("src"))).toEqual(["/card3.png", "/card.png"]);
   entry.unmount();
 
@@ -513,9 +513,9 @@ test.each([390, 1280])("signed-in profiles keep independent card orders and visi
 
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
   await openEntry("/settings");
-  expect(cardNames()).toEqual(["Telebirr", "Bank of Abyssinia", "Apollo"]);
-  expect(bankSettings().getByRole("button", { name: "Show card Apollo" })).toHaveAttribute("aria-pressed", "false");
-  expect(bankSettings().queryByRole("button", { name: "Show card Dashen Bank" })).not.toBeInTheDocument();
+  expect(cardNames()).toEqual(["Telebirr", "Bank of Abyssinia", "Dashen Bank"]);
+  expect(bankSettings().getByRole("button", { name: "Show card Dashen Bank" })).toHaveAttribute("aria-pressed", "false");
+  expect(bankSettings().queryByRole("button", { name: "Show card Apollo" })).not.toBeInTheDocument();
 });
 
 test("Dawit's old card visibility carries forward, and guests cannot edit card choices", async () => {
@@ -523,7 +523,7 @@ test("Dawit's old card visibility carries forward, and guests cannot edit card c
   localStorage.setItem("bank-tracker:pwa-preferences:v1", JSON.stringify({ visibleCards: { apollo: false } }));
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
   let entry = await openEntry("/settings");
-  expect(within(screen.getByRole("region", { name: "Bank cards" })).getByRole("button", { name: "Show card Apollo" })).toHaveAttribute("aria-pressed", "false");
+  expect(within(screen.getByRole("region", { name: "Bank cards" })).getByRole("button", { name: "Show card Dashen Bank" })).toHaveAttribute("aria-pressed", "false");
   entry.unmount();
 
   useProfile.mockReturnValue({ profile: null, checking: false });

@@ -181,7 +181,7 @@ export default function AccountSettings({ onBack, onBalance }) {
         <button type="button" className="account-row-button" onClick={edit}><span>{t("Edit profile")}</span><FiChevronRight aria-hidden="true" /></button></section>
       <p className="account-access"><FiShield aria-hidden="true" /><span>
         {profileAccess(profile, "apollo_access") && profileAccess(profile, "interest_access") ? <>
-          {t("Apollo and Interest are available while signed in.")}
+          {t("Dashen and Interest are available while signed in.")}
           <small>{t("This device stays signed in until you sign out.")}</small>
         </> : t("This device stays signed in until you sign out.")}
       </span></p>
@@ -218,7 +218,7 @@ export default function AccountSettings({ onBack, onBalance }) {
       {error && <p className="account-error" role="alert">{t(error)}</p>}
       <div className="account-actions"><button type="button" onClick={() => { setError(""); setDialog("edit"); }} disabled={busy}>{t("Back")}</button><button type="button" className="account-primary" onClick={save} disabled={busy}>{t(busy ? "Saving…" : "Save changes")}</button></div>
     </AccountDialog>}
-    {dialog === "signout" && <AccountDialog title="Sign out of this device?" description="Apollo and Interest will need a password again. Your data stays saved." busy={busy} onClose={close}>
+    {dialog === "signout" && <AccountDialog title="Sign out of this device?" description="Dashen and Interest will need a password again. Your data stays saved." busy={busy} onClose={close}>
       <div className="account-actions"><button type="button" autoFocus disabled={busy} onClick={close}>{t("Cancel")}</button><button type="button" className="account-danger" onClick={leave} disabled={busy}>{t("Sign out")}</button></div>
     </AccountDialog>}
   </section>;

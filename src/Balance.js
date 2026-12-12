@@ -3,7 +3,7 @@ import { useProfile, profileAccess, PROFILE_SIGNED_OUT } from "./ProfileSession"
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import useApolloViewport from "./useApolloViewport";
 import ApolloTransactionPrompt from "./ApolloTransactionPrompt";
-import ApolloBalanceComparison from "./ApolloBalanceComparison";
+import BoaLiveBalance, { formatBankMoney } from "./BoaLiveBalance";
 import { formatTransactionAmount } from "./transactionAmount";
 import {
   FaArrowLeft,
@@ -183,15 +183,10 @@ const formatWithCommas = (raw) => {
   return decPart !== undefined ? `${formattedInt || "0"}.${decPart}` : formattedInt;
 };
 
-const formatSmsMoney = (value) => {
-  const parsed = parseAmount(value);
-  return formatTransactionAmount(parsed);
-};
-
 const formatSmsDate = (value) => {
-  if (!value) return "No BOA SMS yet";
+  if (!value) return "No Dashen SMS yet";
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "Updated from BOA SMS";
+  if (Number.isNaN(parsed.getTime())) return "Updated from Dashen SMS";
   return parsed.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
@@ -1159,18 +1154,19 @@ function Balance({
   }, [currentPath]);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const currentCard = cards[activeCardIndex] || cards[0];
-  const isApollo = currentCard?.id === "apollo";
-  const isFlipped = isApollo;
+  const isDashen = !isEnku && currentCard?.id === "dashen";
+  const dashen = boaSmsState?.dashen;
+  const latestDashen = dashen?.events?.[0];
   const isTelebirr = currentCard?.id === "telebirr";
   const enkuSnapshot = enkuBalances[currentCard?.bank];
 
   useEffect(() => {
-    if (isApollo && (activePanel === "people" || activePanel === "construction")) {
+    if (isDashen && activePanel !== "summary") {
       navigate("/balance/summary", { replace: true });
     } else if (isTelebirr && activePanel !== "summary" && activePanel !== "overview") {
       navigate("/balance", { replace: true });
     }
-  }, [isApollo, isTelebirr, activePanel, navigate]);
+  }, [isDashen, isTelebirr, activePanel, navigate]);
 
 
   const [copiedAccount, setCopiedAccount] = useState(false);
@@ -1237,9 +1233,9 @@ function Balance({
   }, []);
 
   useEffect(() => {
-    if (isFlipped) onRefreshBoaSmsState?.();
+    if (isDashen) onRefreshBoaSmsState?.();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFlipped]);
+  }, [isDashen]);
 
   useEffect(() => () => { window.clearTimeout(apolloPromptTimerRef.current); window.clearTimeout(cardRailScrollTimeout.current); }, []);
 
@@ -1348,20 +1344,15 @@ function Balance({
     if (isEnku || isTelebirr) {
       return [];
     }
-    if (isApollo) {
-      return [
-        { key: "summary", label: "Summary" },
-        { key: "interest", label: "Interest" }
-      ];
-    }
+    if (isDashen) return [{ key: "summary", label: "Summary" }];
     return [
       { key: "summary", label: "Summary" },
       { key: "people", label: "People" },
       { key: "interest", label: "Interest" }
     ];
-  }, [isApollo, isEnku, isTelebirr]);
+  }, [isDashen, isEnku, isTelebirr]);
   const smsRecentRows = useMemo(() => {
-    const rows = boaSmsSummary.map((event, index) => ({
+    const rows = (dashen?.events || []).map((event, index) => ({
       key: `${event.sms_received_at || "sms"}-${index}`,
       label: event.transaction_type === "deposit" ? "Deposit" : "Withdraw",
       date: formatSmsDate(event.sms_received_at),
@@ -1394,8 +1385,8 @@ function Balance({
       const trendIcon = !previous || balanceChange === 0 ? "•" : balanceChange > 0 ? "↑" : "↓";
       const displayVal = previous ? money(Math.abs(balanceChange)) : "new";
       const trendDescription = !previous
-        ? "First available Apollo balance point"
-        : `Apollo balance ${balanceChange >= 0 ? "increased" : "decreased"} by ${money(Math.abs(balanceChange))}`;
+        ? "First available Dashen balance point"
+        : `Dashen balance ${balanceChange >= 0 ? "increased" : "decreased"} by ${money(Math.abs(balanceChange))}`;
 
       return {
         ...event,
@@ -1408,7 +1399,7 @@ function Balance({
         trendDescription
       };
     });
-  }, [boaSmsSummary]);
+  }, [dashen?.events]);
   const receiptSummaryRows = useMemo(() => {
     const rawRows = analytics.monthlyTrend.map((month) => ({
       ...month,
@@ -1494,14 +1485,14 @@ function Balance({
   }, [analytics.monthlyTrend]);
   const hiddenCardMoney = "*****";
   const hiddenSkeleton = <span className="money-skeleton" aria-label={t("Hidden value")}></span>;
-  const isSmsNumberLoading = isFlipped && (boaSmsLoading || !boaSmsState);
-  const apolloLocked = isFlipped && !apolloUnlocked;
+  const isSmsNumberLoading = isDashen && boaSmsLoading && !dashen;
+  const apolloLocked = isDashen && !apolloUnlocked;
   const displayedBalance = isEnku
     ? enkuSnapshot ? formatEnkuAmount(enkuSnapshot, language) : t("No balance yet")
     : isTelebirr
     ? "300.00"
-    : isFlipped
-    ? formatSmsMoney(boaSmsState?.current_balance)
+    : isDashen
+    ? dashen?.current_balance == null ? t("No balance yet") : formatBankMoney(dashen.current_balance)
     : money(balance);
   const observedAt = enkuSnapshot?.observed_at;
   const observation = observedAt && new Date(observedAt);
@@ -1540,9 +1531,9 @@ function Balance({
     if (idx !== activeCardIndex) {
       setActiveCardIndex(idx);
       const nextCard = cards[idx];
-      const nextIsApollo = nextCard?.id === "apollo";
+      const nextIsDashen = !isEnku && nextCard?.id === "dashen";
       window.clearTimeout(apolloPromptTimerRef.current);
-      if (nextIsApollo && !apolloUnlocked) {
+      if (nextIsDashen && !apolloUnlocked) {
         apolloPromptTimerRef.current = window.setTimeout(() => setApolloPromptOpen(true), 320);
       }
     }
@@ -1593,11 +1584,11 @@ function Balance({
   }
 
   return (
-    <div className={`balance-page balance-dashboard ${isFlipped ? "theme-apollo" : isTelebirr ? "theme-telebirr" : "theme-primary"}`}
-      data-enku-theme={isEnku ? currentCard?.bank : undefined}>
+    <div className={`balance-page balance-dashboard ${isDashen ? "theme-dashen" : isTelebirr ? "theme-telebirr" : "theme-primary"}`}
+      data-enku-theme={isEnku || isDashen ? currentCard?.bank : undefined}>
       <ApolloTransactionPrompt
         requestId={smsCheckRequest}
-        enabled={isFlipped && apolloUnlocked && activePanel !== "interest"}
+        enabled={!isEnku && currentCard?.id === "primary" && profileApollo}
         transactions={ledgerTransactions}
         personOptions={personOptions}
         onAdded={onSmsTransactionAdded}
@@ -1628,16 +1619,16 @@ function Balance({
         </div>
 
         <div className="balance-grid balance-account-grid">
-          <section className={`balance-account-overview${isFlipped ? " is-apollo" : ""}${isTelebirr ? " is-telebirr" : ""}${apolloLocked ? " is-locked" : ""}`}>
+          <section className={`balance-account-overview${isDashen ? " is-dashen" : ""}${isTelebirr ? " is-telebirr" : ""}${apolloLocked ? " is-locked" : ""}`}>
             <div className="account-overview-head">
               <div className="account-identity">
                 <BankIdentityMark bank={currentCard.bank} />
                 <div>
-                  <span>{t(isEnku ? currentCard.title : isTelebirr ? "Telebirr account" : isApollo ? "Apollo account" : "Primary account")}</span>
+                  <span>{t(isEnku ? currentCard.title : isTelebirr ? "Telebirr account" : isDashen ? "Dashen Bank" : "Primary account")}</span>
                   <strong>{t("Balance")}</strong>
                 </div>
               </div>
-              {isFlipped && apolloUnlocked && activePanel !== "interest" ? <button className="apollo-check-latest" type="button" onClick={() => setSmsCheckRequest(value => value + 1)} aria-label={t("Check latest BOA SMS from Apollo")}>{t("Check latest")}</button> : <span className="account-currency">{t(isEnku ? enkuSnapshot?.currency || "ETB" : "ETB")}</span>}
+              <span className="account-currency">{t(isEnku ? enkuSnapshot?.currency || "ETB" : "ETB")}</span>
             </div>
 
             <div className="account-balance-block">
@@ -1662,9 +1653,10 @@ function Balance({
                   detail={enkuUnavailable
                     ? [enkuSnapshot && observationDetail, t("Balance update unavailable")].filter(Boolean).join(" · ")
                     : observationDetail} />
-              ) : isFlipped ? (
-                <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance}
-                  loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} />
+              ) : isDashen ? (
+                <AccountActivity label={t(latestDashen ? latestDashen.transaction_type === "deposit" ? "Deposit" : "Withdrawal" : "Recent transactions")}
+                  value={apolloLocked || !showBalance ? hiddenCardMoney : formatBankMoney(latestDashen?.amount)}
+                  detail={latestDashen ? formatSmsDate(latestDashen.sms_received_at) : t("Waiting for bank alerts")} />
               ) : isTelebirr ? (
                 <AccountActivity label={t("Account status")} value={t("Active")} detail={t("Electronic money")} />
               ) : (
@@ -1677,7 +1669,7 @@ function Balance({
               <button className="account-lock-overlay" type="button" onClick={requestApolloUnlock}>
                 <span className="account-lock-mark"><FaLock aria-hidden="true" /></span>
                 <span className="account-lock-copy">
-                  <strong>{t("Apollo is locked")}</strong>
+                  <strong>{t("Dashen is locked")}</strong>
                   <small>{t("Unlock to view your balance and latest activity.")}</small>
                   <small lang="am">{t("ቀሪ ሂሳብዎን ለማየት ይክፈቱ።")}</small>
                   <span className="account-lock-action">{t("Tap to unlock")}</span>
@@ -1693,6 +1685,11 @@ function Balance({
           events={enkuResult.events} refresh={enkuResult.refresh} />}
       {isEnku && <EnkuOverview result={enkuResult} bank={currentCard?.bank || enkuCards[0].bank} hidden={!showBalance} onToggle={requestVisibility} />}
 
+      {!isEnku && currentCard?.id === "primary" && profileApollo && (
+        <BoaLiveBalance state={boaSmsState} events={boaSmsSummary} regularBalance={balance}
+          hidden={!showBalance} loading={boaSmsLoading} refresh={onRefreshBoaSmsState}
+          onCheck={() => setSmsCheckRequest(value => value + 1)} />
+      )}
       {!isEnku && currentCard?.id === "primary" && (
         <div className="primary-account-external-bar">
           <div className="account-external-content">
@@ -1732,28 +1729,28 @@ function Balance({
 
         {activePanel === "summary" && (
           <article className="analytics-card focus-card summary-card">
-            <span>{t(isFlipped ? "BOA SMS" : "Month Summary")}</span>
-            <h2>{t(isFlipped ? "Recent transactions" : "Recent months")}</h2>
+            <span>{t(isDashen ? "Dashen Bank" : "Month Summary")}</span>
+            <h2>{t(isDashen ? "Recent transactions" : "Recent months")}</h2>
             <div className="summary-list">
-              {isFlipped && smsRecentRows.length === 0 && (
+              {isDashen && smsRecentRows.length === 0 && (
                 <div className="summary-row">
-                  <div><strong>{t("No BOA SMS transactions yet")}</strong><small>{t("Waiting for bank alerts")}</small></div>
+                  <div><strong>{t("No Dashen transactions yet")}</strong><small>{t("Waiting for bank alerts")}</small></div>
                   <div><small>{t("Amount")}</small><strong>{t(hiddenSkeleton)}</strong></div>
                   <div><small>{t("Balance")}</small><strong>{t(hiddenSkeleton)}</strong></div>
                 </div>
               )}
-              {isFlipped ? (
-                <BankHistory owner="dawit" bank="apollo" events={boaSmsSummary}
-                  refresh={onRefreshBoaSmsState} hidden={!profileApollo}>
+              {isDashen ? (
+                <BankHistory owner="dawit" bank="dashen" events={dashen?.events}
+                  refresh={onRefreshBoaSmsState} hidden={!profileApollo || !showBalance}>
                 {smsRecentRows.map((event) => {
                   const gradientId = `apollo-trend-${event.key.replace(/[^a-z0-9]/gi, "-")}`;
-                  const trendLabel = apolloLocked ? "Apollo balance trend locked" : event.trendDescription;
+                  const trendLabel = apolloLocked ? "Dashen balance trend locked" : event.trendDescription;
 
                   return (
                     <div className={`summary-row apollo-summary-row${apolloLocked ? " is-locked" : ""}`} key={event.key}>
                       <div><strong>{t(event.label)}</strong><small>{t(event.date)}</small></div>
-                      <div><small>{t("Amount")}</small><strong>{t(apolloLocked ? hiddenCardMoney : money(event.amount))}</strong></div>
-                      <div><small>{t("Balance")}</small><strong>{t(apolloLocked ? hiddenCardMoney : event.balanceAfter ? money(event.balanceAfter) : "0.0")}</strong></div>
+                      <div><small>{t("Amount")}</small><strong>{t(apolloLocked ? hiddenCardMoney : formatBankMoney(event.amount))}</strong></div>
+                      <div><small>{t("Balance")}</small><strong>{t(apolloLocked ? hiddenCardMoney : formatBankMoney(event.balanceAfter))}</strong></div>
                       <span
                         className={`trend-badge trend-${event.trendClass}`}
                         title={t(trendLabel)}
@@ -1843,7 +1840,7 @@ function Balance({
           />
         )}
 
-        {activePanel === "interest" && (
+        {!isDashen && activePanel === "interest" && (
           <article className={`analytics-card focus-card interest-card${interestUnlocked ? "" : " is-locked"}`}>
             <div className="interest-card-header">
               <div className="interest-card-identity">
@@ -1938,14 +1935,14 @@ function Balance({
       {apolloPromptOpen && (
         <div ref={apolloOverlayRef} className="password-overlay secure-password-overlay apollo-password-overlay" role="dialog" aria-modal="true" aria-labelledby="apollo-unlock-title">
           <div className="password-box apollo-password-box">
-            <button className="secure-password-close" type="button" aria-label={t("Close Apollo unlock")} onClick={() => { setApolloPromptOpen(false); setApolloPassword(""); setApolloError(false); }}>
+            <button className="secure-password-close" type="button" aria-label={t("Close Dashen unlock")} onClick={() => { setApolloPromptOpen(false); setApolloPassword(""); setApolloError(false); }}>
               <FaTimes aria-hidden="true" />
             </button>
             <div className="login-header apollo-login-header">
               <div className="apollo-logo-frame">
-                <img src="/apollo-logo.webp" alt={t("Apollo")} className="apollo-unlock-logo" />
+                <img src="/bank-logos/dashen.webp" alt={t("Dashen Bank")} className="apollo-unlock-logo" />
               </div>
-              <h2 id="apollo-unlock-title">{t("Unlock Apollo")}</h2>
+              <h2 id="apollo-unlock-title">{t("Unlock Dashen")}</h2>
               <p>{t("Enter your password to reveal the protected account details.")}</p>
             </div>
             <div className="login-field">

@@ -15,7 +15,14 @@ android {
     }
 
     // Same app ID and signing identity, with a separate manifest for Yiss's phone.
+    buildFeatures { buildConfig true }
+    def writerFile = rootProject.file("../.gradle-local/dashen-writer")
+    def writer = writerFile.exists() ? writerFile.text.trim() : ""
+    if (writer && !(writer ==~ /[0-9a-f]{64}/)) throw new GradleException("Invalid Dashen device key")
     buildTypes {
+        debug {
+            buildConfigField 'String', 'DASHEN_KEY', '"' + writer + '"'
+        }
         yiss {
             initWith release
             signingConfig signingConfigs.debug
@@ -25,8 +32,9 @@ android {
         applicationId "com.banktracker.boasms"
         minSdk 26
         targetSdk 35
-        versionCode 15
-        versionName "1.5.1"
+        buildConfigField 'String', 'DASHEN_KEY', '""'
+        versionCode 16
+        versionName "1.6.0"
         testInstrumentationRunner "com.banktracker.boasms.DeliveryInstrumentation"
     }
 }

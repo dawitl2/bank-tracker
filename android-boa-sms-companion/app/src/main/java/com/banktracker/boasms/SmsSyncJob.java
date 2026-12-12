@@ -9,6 +9,13 @@ public final class SmsSyncJob extends JobService {
         final java.util.concurrent.atomic.AtomicBoolean stopped = new java.util.concurrent.atomic.AtomicBoolean(false);
         cancellations.put(parameters.getJobId(), stopped);
         new Thread(() -> {
+            boolean retry = false;
+            try {
+                DashenSync.sync(this, stopped);
+            } catch (Exception error) {
+                retry = true;
+                SettingsStore.setLastStatus(this, "Dashen sync pending. Will retry automatically.");
+            }
             if (SmsInbox.canRead(this)) {
                 try {
                     SmsInbox.readLatestTelebirr(this);
@@ -16,7 +23,6 @@ public final class SmsSyncJob extends JobService {
                     android.util.Log.w("SmsSyncJob", "Could not recover the local Telebirr balance", error);
                 }
             }
-            boolean retry = false;
             try {
                 SmsDelivery.reconcileInbox(this);
                 SmsDelivery.flush(this, stopped::get);

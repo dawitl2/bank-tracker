@@ -69,16 +69,17 @@
 
 .balance-account-switcher {
   position: relative;
-  width: min(178px, 100%);
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
   margin-inline-start: auto;
 }
 
 .balance-account-switcher .balance-owner-trigger {
-  border: 1px solid var(--app-header-border);
-  border-radius: 999px;
-  background: var(--app-control, #fffdf8);
-  box-shadow: 0 2px 9px #181b150d;
+  grid-template-columns: 32px auto 14px;
+  padding: 4px 2px;
+  border-radius: 6px;
+  font-size: 14px;
 }
 
 .balance-account-switcher button {
@@ -107,7 +108,7 @@
 
 .balance-owner-chevron {
   color: var(--app-header-accent);
-  transition: transform 130ms ease-out;
+
 }
 
 .balance-owner-trigger[aria-expanded="true"] .balance-owner-chevron {
@@ -119,33 +120,25 @@
   inset-block-start: calc(100% + 6px);
   inset-inline-end: 0;
   box-sizing: border-box;
-  width: 100%;
-  padding: 3px;
+  z-index: 30;
+  width: min(200px, calc(100vw - 32px));
+  padding: 4px;
   border: 1px solid var(--app-header-border);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--app-control, #fffdf8);
   box-shadow: 0 12px 26px #10150f26;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms;
 }
 
-.balance-owner-options[aria-hidden="false"] {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-  transition-delay: 0s;
-}
+.balance-owner-options[aria-hidden="true"] { display: none; }
+.balance-owner-option + .balance-owner-option { border-top: 1px solid var(--app-header-border); }
 
 .balance-account-switcher .balance-owner-option {
   grid-template-columns: 32px minmax(0, 1fr);
-  border-radius: 12px;
+  border-radius: 0;
+  padding: 8px 10px;
 }
 
-.balance-account-switcher button:hover {
+.balance-account-switcher .balance-owner-option:hover {
   background: var(--app-header-tint);
 }
 
@@ -156,9 +149,6 @@
   height: 32px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .balance-owner-options, .balance-owner-chevron { transition: none; }
-}
 
 .balance-account-switcher button:focus-visible,
 .app-theme-toggle:focus-visible {

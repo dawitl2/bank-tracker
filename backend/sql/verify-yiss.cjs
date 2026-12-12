@@ -22,6 +22,8 @@ const { pgcrypto } = require(path.join(path.dirname(require.resolve(packagePath)
     await db.exec("insert into bank_profiles.apollo_writer(secret_hash) values(extensions.crypt('device',extensions.gen_salt('bf')))");
     await db.exec(sql("20261212163221_apollo_privacy.sql"));
     await db.exec(sql("20261212163937_yiss_first_sync.sql"));
+    await db.exec(sql("20261212181051_dawit_dashen.sql"));
+    await db.exec("insert into bank_profiles.dashen_writer(key_digest) values(extensions.digest('writer','sha256'))");
     const insert = "insert into public.boa_sms_events(sms_received_at,message_hash,transaction_type,amount) values(now(),'sample','deposit',50)";
     await db.exec(insert+"; set role anon");
     await assert.rejects(db.query("select * from public.boa_sms_events"),/permission denied/);
@@ -67,6 +69,25 @@ const { pgcrypto } = require(path.join(path.dirname(require.resolve(packagePath)
     assert.equal(await delivery("device",3,"2025-01-01"),true);
     assert.equal((await read(d,"dawit")).events.length,2);
     assert.equal((await read(d,"dawit")).state.current_balance,10);
+    const dashen=(key,n)=>call("app_dashen_delivery",[key,JSON.stringify({
+      observed_at:"2026-03-0"+n, message_hash:String(n).repeat(64), kind:"withdrawal",amount_minor:234,balance_minor:n*1234
+    })]);
+    await assert.rejects(db.query("select * from bank_profiles.dashen_writer"),/permission denied/);
+    assert.equal(await dashen("wrong",1),false);
+    for(const n of [2,1,2]) assert.equal(await dashen("writer",n),true);
+    assert.equal(await read(e,"dawit"),null);
+    assert.equal(await read(y,"dawit"),null);
+    const snapshot=await read(d,"dawit");
+    assert.equal(snapshot.dashen.current_balance,24.68);
+    assert.equal(snapshot.dashen.events.length,2);
+    assert.equal(snapshot.dashen.events[0].balance_after,24.68);
+    assert.equal(await remove(y,"dawit","dashen"),null);
+    assert.equal(await remove(d,"dawit","dashen"),2);
+    await dashen("writer",2);
+    const remaining=await read(d,"dawit");
+    assert.equal(remaining.dashen.events.length,0);
+    assert.equal(remaining.dashen.current_balance,24.68);
+    assert.equal(remaining.events.length,2);
     await call("app_profile_sign_out",[y]);
     assert.equal(await sync(y,4),false);
     console.log("Profile, isolation, replay, deletion and snapshot checks passed");
