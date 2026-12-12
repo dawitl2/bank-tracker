@@ -332,10 +332,34 @@ test("Enku and Dawit can read the linked snapshots while the legacy read stays A
   }
   assert.equal((await webRead(enkuSession)).balances.length, 9);
 
+  // PGlite uses a private stand-in for the managed Vault view.
+  await db.exec(`
+    create schema vault;
+    create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+  `);
+  await db.exec(sql("20261212130223_enku_private_fayda_preview.sql"));
+  const allowedFayda = {
+    name: "Sample Holder", name_am: "Sample Holder", birth_date: "2001-03-04",
+    sex: "Male", expiry_date: "2040-03-04", portrait: "YWJj",
+  };
+  await db.query("insert into vault.decrypted_secrets values ('bank_track_enku_fayda_preview_v1',$1)",
+    [JSON.stringify({ ...allowedFayda, extra_field: "must not pass through" })]);
+  const readFayda = (token) => useRole("anon", async () =>
+    (await db.query("select public.app_enku_fayda_card($1) as result", [token])).rows[0].result);
+  assert.deepEqual(await readFayda(enkuSession), allowedFayda);
+  assert.deepEqual(await readFayda(dawitSession), allowedFayda);
+  assert.equal(await readFayda(expired), null);
+  assert.equal(await readFayda(write), null);
+  assert.equal(await readFayda(null), null);
+  await useRole("anon", async () => {
+    await assert.rejects(db.query("select * from vault.decrypted_secrets"), { code: "42501" });
+  });
+
   // Web read access does not grant the ability to post a snapshot.
   assert.equal((await send(dawitSession, { ...abyssinia, submission_id: "dawit-web-session" })).status, 401);
   await db.exec("update bank_profiles.accounts set enabled = false where username = 'enku'");
   assert.deepEqual(await webRead(dawitSession), { balances: [] });
+  assert.equal(await readFayda(dawitSession), null);
   await db.exec("update bank_profiles.accounts set enabled = true where username = 'enku'");
   await db.exec("update bank_profiles.accounts set enabled = false where username = 'dawit'");
   assert.equal(await webRead(dawitSession), null);

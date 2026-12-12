@@ -31,45 +31,16 @@
 [data-enku-theme="hibret"] {
   --enku-light-accent: #603694;
   --enku-dark-accent: #cdaaf9;
-  --enku-placeholder-start: #005272;
-  --enku-placeholder-end: #321267;
 }
 
 [data-enku-theme="tsehay"] {
   --enku-light-accent: #26633b;
   --enku-dark-accent: #9ed4ab;
-  --enku-placeholder-start: #175733;
-  --enku-placeholder-end: #082d20;
 }
 
 [data-enku-theme="berhan"] {
   --enku-light-accent: #264e9b;
   --enku-dark-accent: #a9c2fb;
-  --enku-placeholder-start: #164d9c;
-  --enku-placeholder-end: #1b2367;
-}
-
-.enku-desktop-artwork .enku-card-placeholder,
-.balance-card-slide .enku-card-placeholder {
-  display: flex;
-  box-sizing: border-box;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  aspect-ratio: 1.58;
-  padding: clamp(14px, 7%, 24px);
-  color: #fff;
-  text-align: right;
-  font-size: clamp(15px, 4vw, 23px);
-  background:
-    linear-gradient(135deg, transparent 52%, #ffffff16 52% 68%, transparent 68%),
-    linear-gradient(125deg, var(--enku-placeholder-start), var(--enku-placeholder-end));
-}
-
-.enku-card-placeholder svg {
-  flex: 0 0 auto;
-  font-size: 1.3em;
 }
 
 [data-enku-theme] {
@@ -223,11 +194,56 @@
   margin: 0;
 }
 
+.enku-fayda-card {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  border-radius: 10px;
+}
+
 .enku-fayda-image {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 10px;
+}
+
+.enku-fayda-portrait {
+  position: absolute;
+  inset: 22.46% auto auto 0;
+  width: 40.56%;
+  height: 67.4%;
+  object-fit: cover;
+}
+
+.enku-fayda-value,
+.enku-fayda-reference {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding-inline: 0.9cqw;
+  color: #182a2c;
+  font-size: 2.6cqw;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.enku-fayda-name {
+  inset: 28.1% 26.5% 62.1% 41.65%;
+  font-size: 2.8cqw;
+}
+
+.enku-fayda-birth { inset: 42.3% 37% 48.4% 41.65%; }
+.enku-fayda-expiry { inset: 56.25% 37% 34.55% 41.65%; }
+.enku-fayda-sex { inset: 56.25% 14% 34.1% 75.8%; }
+
+.enku-fayda-reference {
+  inset: 85.7% 21.3% 5.7% 41.5%;
+  background: #cfd7cf;
+  font-size: 2.25cqw;
+  text-transform: uppercase;
 }
 
 .enku-overview-summary {

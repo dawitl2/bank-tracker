@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
-import { FiCreditCard } from "react-icons/fi";
 import { useLanguage } from "./Language";
 import { useProfile } from "./ProfileSession";
 import { enkuCards } from "./bankCards";
@@ -94,12 +93,6 @@ export function useEnkuBalances(selected) {
 
 export function EnkuCardArtwork({ card, className }) {
   const { t } = useLanguage();
-  if (!card.image) {
-    return <div className={`${className} enku-card-placeholder`} data-enku-theme={card.bank} role="img" aria-label={t(card.alt)}>
-      <FiCreditCard aria-hidden="true" />
-      <strong>{t(card.name)}</strong>
-    </div>;
-  }
   return <img src={card.image} className={className} alt={t(card.alt)} decoding="async" />;
 }
 
@@ -130,8 +123,45 @@ function EnkuObservation({ snapshot, unavailable }) {
   </div>;
 }
 
+function FaydaCard({ readDetails }) {
+  const { t, language } = useLanguage();
+  const [details, setDetails] = useState(null);
+
+  useEffect(() => {
+    if (!readDetails) return;
+    let active = true;
+    readDetails().then(card => {
+      if (active && typeof card?.name === "string" &&
+          typeof card.portrait === "string" && card.portrait.length < 50000 &&
+          /^[A-Za-z0-9+/]+={0,2}$/.test(card.portrait)) {
+        setDetails(card);
+      }
+    }).catch(() => { /* Keep the template available if the private read fails. */ });
+    return () => { active = false; };
+  }, [readDetails]);
+
+  const visible = Boolean(readDetails && details);
+  const name = visible && (language === "am" && details.name_am ? details.name_am : details.name);
+  return (
+    <figure className="enku-fayda-card">
+      <img className="enku-fayda-image" src="/cards/enku/fayda-specimen.webp" width="720" height="454"
+        alt={t(visible ? "Ethiopian Digital ID reference" : "Fayda card specimen")} loading="lazy" decoding="async" />
+      {visible && <>
+        <img className="enku-fayda-portrait" src={`data:image/jpeg;base64,${details.portrait}`}
+          alt={t("Profile photo")} width="180" height="224" />
+        <span className="enku-fayda-value enku-fayda-name" aria-label={t("Full name")}>{name}</span>
+        <span className="enku-fayda-value enku-fayda-birth" aria-label={t("Date of birth")}>{details.birth_date}</span>
+        <span className="enku-fayda-value enku-fayda-expiry" aria-label={t("Date of expiry")}>{details.expiry_date}</span>
+        <span className="enku-fayda-value enku-fayda-sex" aria-label={t("Sex")}>{t(details.sex)}</span>
+        <figcaption className="enku-fayda-reference">{t("Private reference")}</figcaption>
+      </>}
+    </figure>
+  );
+}
+
 export function EnkuOverview({ result, bank, hidden, onToggle }) {
   const { t, language } = useLanguage();
+  const { profile, readEnkuFayda } = useProfile();
   const { balances, enabled, hasLoaded, unavailable } = result;
   const { totals, live, notLive } = summarizeBalances(balances, Date.now());
   const etb = totals.get("ETB");
@@ -141,8 +171,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
 
   return (
     <section className="enku-overview" aria-label={t("Balance overview")} data-enku-theme={bank}>
-      <img className="enku-fayda-image" src="/cards/enku/fayda-specimen.webp" width="720" height="454"
-        alt={t("Fayda card specimen")} loading="lazy" decoding="async" />
+      <FaydaCard key={profile?.username || "guest"} readDetails={enabled ? readEnkuFayda : undefined} />
       <div className="enku-overview-summary">
         <div className="enku-overview-head">
           <h2>{t("Total ETB")}</h2>

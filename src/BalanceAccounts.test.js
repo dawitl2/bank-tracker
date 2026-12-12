@@ -33,9 +33,9 @@ const cardArtwork = [
   ["Commercial Bank of Ethiopia card", "/cards/enku/cbe.webp"],
   ["Amhara Bank card", "/cards/enku/amhara.webp"],
   ["Abay Bank card", "/cards/enku/abay.webp"],
-  ["Hibret Bank card", null],
-  ["Tsehay Bank card", null],
-  ["Berhan Bank card", null],
+  ["Hibret Bank card", "/cards/enku/hibret.webp"],
+  ["Tsehay Bank card", "/cards/enku/tsehay.webp"],
+  ["Berhan Bank card", "/cards/enku/berhan.webp"],
   ["Telebirr card", "/cards/enku/telebirr.webp"]
 ];
 
@@ -57,7 +57,7 @@ const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "apollo"];
 
 function expectEnkuArtwork() {
   const images = screen.getAllByRole("img", { name: /^(Bank of Abyssinia|Dashen Bank|Commercial Bank of Ethiopia|Amhara Bank|Abay Bank|Hibret Bank|Tsehay Bank|Berhan Bank|Telebirr) card$/ });
-  expect(images.map(image => [image.getAttribute("alt") || image.getAttribute("aria-label"), image.getAttribute("src")])).toEqual(cardArtwork);
+  expect(images.map(image => [image.alt, image.getAttribute("src")])).toEqual(cardArtwork);
 }
 
 test("Yiss has a profile photo without a signed-in profile", () => {
@@ -432,6 +432,34 @@ test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", as
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
   expect(screen.queryByText("248.75")).not.toBeInTheDocument();
+});
+
+test.each([390, 1280])("private Fayda details use the original template and clear on sign-out at %s px", async (width) => {
+  window.innerWidth = width;
+  const readEnkuBalances = jest.fn(async () => ({ balances: [] }));
+  const readEnkuFayda = jest.fn(async () => ({
+    name: "Example Holder",
+    birth_date: "2000-01-02",
+    expiry_date: "2040-01-02",
+    sex: "Male",
+    portrait: "YWJj",
+  }));
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances, readEnkuFayda });
+  const entry = await openEntry("/");
+  const overview = within(screen.getByRole("region", { name: "Balance overview" }));
+  expect(await overview.findByText("Example Holder")).toBeInTheDocument();
+  expect(overview.getByText("2000-01-02")).toBeInTheDocument();
+  expect(overview.getByText("2040-01-02")).toBeInTheDocument();
+  expect(overview.getByText("Male")).toBeInTheDocument();
+  expect(overview.getByRole("img", { name: "Ethiopian Digital ID reference" }))
+    .toHaveAttribute("src", "/cards/enku/fayda-specimen.webp");
+  expect(overview.getByRole("img", { name: "Profile photo" }))
+    .toHaveAttribute("src", "data:image/jpeg;base64,YWJj");
+  expect(readEnkuFayda).toHaveBeenCalledTimes(1);
+
+  useProfile.mockReturnValue({ profile: null, checking: false, readEnkuBalances, readEnkuFayda });
+  entry.rerender(appEntry());
+  expect(screen.queryByText("Example Holder")).not.toBeInTheDocument();
 });
 
 test("the overview displays a stored zero and clears private values on sign-out", async () => {
