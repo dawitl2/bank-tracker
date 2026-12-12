@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { FiTrash2 } from "react-icons/fi";
+import { FlowIcon } from "./BalanceInsights";
+import { FiTrash2, FiCheckSquare } from "react-icons/fi";
 import { useProfile } from "./ProfileSession";
 import { useLanguage } from "./Language";
 import "./BankHistory.css";
@@ -21,7 +22,7 @@ function grouped(events, bank) {
   return Array.from(months.values());
 }
 
-export default function BankHistory({ owner, bank, events = [], refresh, hidden, children }) {
+export default function BankHistory({ owner, bank, events = [], refresh, hidden, masked = false }) {
   const { t, language } = useLanguage();
   const { profile, removeHistory } = useProfile();
   const [selected, setSelected] = useState(null);
@@ -61,22 +62,23 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
     finally { setPending(false); }
   };
   if (hidden) return null;
-  return <section className="bank-history" aria-label={t("SMS history")}>
+  return <section className="bank-history insight-sheet" aria-label={t("SMS history")}>
     <div className="bank-history-head">
-      <h3>{t("SMS history")}</h3>
-      {canEdit && (selected || groups.length > 0) && <button type="button" disabled={pending}
+      <div><small>{t(bank === "dashen" ? "Dashen Bank" : "SMS history")}{bank === "dashen" && " · " + t("Summary")}</small><h3>{t("Recent transactions")}</h3></div>
+      {!masked && canEdit && (selected || groups.length > 0) && <button type="button" disabled={pending}
         onClick={() => { setError(false); setSelected(selected ? null : new Set()); }}>
-        {t(selected ? "Cancel" : "Select")}
+        {!selected && <FiCheckSquare aria-hidden="true" />}{t(selected ? "Cancel" : "Select")}
       </button>}
     </div>
+    {masked ? <p className="insight-empty">{t("Show the balance to view transactions.")}</p> : <>
     {selected && <button type="button" className="bank-history-remove" disabled={!selected.size || pending} onClick={erase}>
       <FiTrash2 aria-hidden="true" />{t(pending ? "Deleting..." : "Delete selected")} ({selected.size})
     </button>}
     {error && <p role="alert">{t("Could not delete history. Try again.")}</p>}
-    {!selected && children && !removed.size ? children : !groups.length ? <p>{t("No SMS history yet")}</p> : groups.map(month => {
+    {!groups.length ? <p className="insight-empty">{t("No SMS history yet")}</p> : groups.map(month => {
       const name = dateLabel(month.date, { month: "long", year: "numeric" });
-      return <div key={name}>
-        <label className="bank-month">{check(month.ids, name)}{name}</label>
+      return <div className="bank-month-group" key={name}>
+        <label className="bank-month">{check(month.ids, name)}{name}<span aria-hidden="true">{month.ids.length}</span></label>
         {[...month.days.values()].map(day => {
           const date = dateLabel(day.date, { weekday: "short", day: "numeric", month: "short" });
           return <div key={date}>
@@ -86,7 +88,8 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
               const time = dateLabel(new Date(row.sms_received_at), { hour: "2-digit", minute: "2-digit" });
               return <label className="bank-entry" key={row.id}>
                 {check([row.id], [type, date, time, money(row.amount)].join(" "))}
-                <span>{type}<small>{time}</small></span>
+                {row.transaction_type !== "balance" && <FlowIcon incoming={row.transaction_type === "deposit"} />}
+                <span className="bank-entry-type">{type}<small>{time}</small></span>
                 <span>{row.amount != null && <strong className={row.transaction_type}>ETB {money(row.amount)}</strong>}
                   <small>{t("Balance")} · {money(row.balance_after)}</small>
                 </span>
@@ -96,5 +99,6 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
         })}
       </div>;
     })}
+    </>}
   </section>;
 }

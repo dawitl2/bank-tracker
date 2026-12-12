@@ -38,7 +38,7 @@ export default function BoaLiveBalance({ state, events, regularBalance, hidden, 
         <strong>{hidden ? "*****" : formatBankMoney(state.latest_withdrawal_amount)} ETB</strong>
       </div>}
       {!hidden && <details>
-        <summary>{t("Recent transactions")}<FiChevronDown aria-hidden="true" /></summary>
+        <summary>{t("SMS history")}<FiChevronDown aria-hidden="true" /></summary>
         <BankHistory owner="dawit" bank="apollo" events={events} refresh={refresh} />
       </details>}
     </section>

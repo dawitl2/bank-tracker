@@ -34,6 +34,8 @@ import {
 } from "react-icons/fa";
 import Construction3D from "./Construction3D";
 import Users from "./Users";
+import { MonthlySummary, InterestSummary } from "./BalanceInsights";
+import { FiBarChart2, FiUsers, FiPercent } from "react-icons/fi";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
 import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
@@ -1351,140 +1353,7 @@ function Balance({
       { key: "interest", label: "Interest" }
     ];
   }, [isDashen, isEnku, isTelebirr]);
-  const smsRecentRows = useMemo(() => {
-    const rows = (dashen?.events || []).map((event, index) => ({
-      key: `${event.sms_received_at || "sms"}-${index}`,
-      label: event.transaction_type === "deposit" ? "Deposit" : "Withdraw",
-      date: formatSmsDate(event.sms_received_at),
-      amount: parseAmount(event.amount),
-      balanceAfter: parseAmount(event.balance_after)
-    }));
-
-    return rows.map((event, index) => {
-      const previous = rows[index + 1];
-      const chartRows = rows
-        .slice(Math.max(0, index - 2), Math.min(rows.length, index + 3))
-        .reverse();
-      const chartValues = chartRows.map((row) => row.balanceAfter);
-      const chartMin = Math.min(...chartValues);
-      const chartMax = Math.max(...chartValues);
-      const chartRange = chartMax - chartMin;
-      const chartPoints = chartRows.map((row, pointIndex) => ({
-        x: chartRows.length === 1 ? 34 : 4 + (pointIndex * 60) / (chartRows.length - 1),
-        y: chartRange === 0 ? 16 : 27 - ((row.balanceAfter - chartMin) / chartRange) * 22,
-        key: row.key
-      }));
-      const linePoints = chartPoints.length === 1
-        ? `4,${chartPoints[0].y} 64,${chartPoints[0].y}`
-        : chartPoints.map(({ x, y }) => `${x},${y}`).join(" ");
-      const currentPoint = chartPoints.find((point) => point.key === event.key) || chartPoints[chartPoints.length - 1];
-      const balanceChange = previous ? event.balanceAfter - previous.balanceAfter : 0;
-      const trendClass = !previous || balanceChange === 0
-        ? "neutral"
-        : balanceChange > 0 ? "decrease" : "increase";
-      const trendIcon = !previous || balanceChange === 0 ? "•" : balanceChange > 0 ? "↑" : "↓";
-      const displayVal = previous ? money(Math.abs(balanceChange)) : "new";
-      const trendDescription = !previous
-        ? "First available Dashen balance point"
-        : `Dashen balance ${balanceChange >= 0 ? "increased" : "decreased"} by ${money(Math.abs(balanceChange))}`;
-
-      return {
-        ...event,
-        linePoints,
-        areaPoints: `4,29 ${linePoints} 64,29`,
-        currentPoint,
-        trendClass,
-        trendIcon,
-        displayVal,
-        trendDescription
-      };
-    });
-  }, [dashen?.events]);
-  const receiptSummaryRows = useMemo(() => {
-    const rawRows = analytics.monthlyTrend.map((month) => ({
-      ...month,
-      monthLabel: fullMonthLabel(month.key),
-      meta: `${month.peopleCount} people`
-    }));
-
-    return rawRows.map((m, idx) => {
-      const prevMonth = rawRows[idx + 1];
-      const chartWindowStart = Math.max(0, idx - 2);
-      const chartWindowEnd = Math.min(rawRows.length, idx + 3);
-      const chartRows = rawRows.slice(chartWindowStart, chartWindowEnd).reverse();
-      const chartValues = chartRows.map((row) => row.Withdraw);
-      const chartMin = Math.min(...chartValues);
-      const chartMax = Math.max(...chartValues);
-      const chartRange = chartMax - chartMin;
-      const chartPoints = chartRows.map((row, pointIndex) => {
-        const x = chartRows.length === 1 ? 34 : 4 + (pointIndex * 60) / (chartRows.length - 1);
-        const y = chartRange === 0 ? 16 : 27 - ((row.Withdraw - chartMin) / chartRange) * 22;
-        return { x, y, key: row.key, isCurrent: row.key === m.key };
-      });
-      const linePoints = chartPoints.length === 1
-        ? `4,${chartPoints[0].y} 64,${chartPoints[0].y}`
-        : chartPoints.map(({ x, y }) => `${x},${y}`).join(" ");
-      const areaPoints = `4,29 ${linePoints} 64,29`;
-      const currentPoint = chartPoints.find((point) => point.isCurrent) || chartPoints[chartPoints.length - 1];
-      let trendClass = "neutral";
-      let trendIcon = "";
-      let displayVal = "—";
-      let trendDescription = "No earlier month available for comparison";
-
-      if (prevMonth) {
-        const currentSpent = m.Withdraw;
-        const prevSpent = prevMonth.Withdraw;
-
-        if (prevSpent > 0) {
-          const diff = currentSpent - prevSpent;
-          const pct = Math.abs((diff / prevSpent) * 100).toFixed(0);
-
-          if (diff < 0) {
-            trendClass = "decrease";
-            trendIcon = "↓";
-            displayVal = `${pct}%`;
-            trendDescription = `Spending decreased ${pct}% compared with ${prevMonth.monthLabel}`;
-          } else if (diff > 0) {
-            trendClass = "increase";
-            trendIcon = "↑";
-            displayVal = `${pct}%`;
-            trendDescription = `Spending increased ${pct}% compared with ${prevMonth.monthLabel}`;
-          } else {
-            trendClass = "neutral";
-            trendIcon = "•";
-            displayVal = "0%";
-            trendDescription = `Spending was unchanged from ${prevMonth.monthLabel}`;
-          }
-        } else if (currentSpent > 0) {
-          trendClass = "increase";
-          trendIcon = "↑";
-          displayVal = "new";
-          trendDescription = `Spending started after no withdrawals in ${prevMonth.monthLabel}`;
-        } else {
-          trendIcon = "•";
-          displayVal = "0%";
-          trendDescription = `Spending was unchanged from ${prevMonth.monthLabel}`;
-        }
-      } else {
-        trendClass = "neutral";
-        displayVal = "new";
-      }
-
-      return {
-        ...m,
-        trendClass,
-        trendIcon,
-        displayVal,
-        trendDescription,
-        linePoints,
-        areaPoints,
-        currentPoint,
-        chartMonthCount: chartRows.length
-      };
-    });
-  }, [analytics.monthlyTrend]);
   const hiddenCardMoney = "*****";
-  const hiddenSkeleton = <span className="money-skeleton" aria-label={t("Hidden value")}></span>;
   const isSmsNumberLoading = isDashen && boaSmsLoading && !dashen;
   const apolloLocked = isDashen && !apolloUnlocked;
   const displayedBalance = isEnku
@@ -1709,124 +1578,27 @@ function Balance({
         </div>
       )}
 
-      {effectivePanelOptions.length > 0 && (
-        <section className="analytics-switcher" aria-label={t("Balance analytics")}>
-          {effectivePanelOptions.map((option) => (
-            <button
-              key={option.key}
-              className={activePanel === option.key ? "active" : ""}
-              onClick={() => navigate(`/balance/${option.key}`)}
-              type="button"
-            >
-              {t(option.label)}
-            </button>
-          ))}
-        </section>
+      {effectivePanelOptions.length > 1 && (
+        <nav className="insight-tabs" aria-label={t("Balance analytics")}>
+          {effectivePanelOptions.map(({ key, label }) => {
+            const Icon = { summary: FiBarChart2, people: FiUsers, interest: FiPercent }[key];
+            return <button key={key} aria-current={activePanel === key ? "page" : undefined}
+              onClick={() => navigate("/balance/" + key)} type="button">
+              <Icon aria-hidden="true" />{t(label)}
+            </button>;
+          })}
+        </nav>
       )}
 
       {effectivePanelOptions.length > 0 && (
-        <section className="balance-panel-stage">
+        <section className="insight-stage">
+        {isDashen ? (
+          <BankHistory owner="dawit" bank="dashen" events={dashen?.events} refresh={onRefreshBoaSmsState}
+            masked={!profileApollo || !showBalance} />
+        ) : activePanel === "summary" && <MonthlySummary months={analytics.monthlyTrend}
+          onLedger={() => navigate("/transactions")} />}
 
-        {activePanel === "summary" && (
-          <article className="analytics-card focus-card summary-card">
-            <span>{t(isDashen ? "Dashen Bank" : "Month Summary")}</span>
-            <h2>{t(isDashen ? "Recent transactions" : "Recent months")}</h2>
-            <div className="summary-list">
-              {isDashen && smsRecentRows.length === 0 && (
-                <div className="summary-row">
-                  <div><strong>{t("No Dashen transactions yet")}</strong><small>{t("Waiting for bank alerts")}</small></div>
-                  <div><small>{t("Amount")}</small><strong>{t(hiddenSkeleton)}</strong></div>
-                  <div><small>{t("Balance")}</small><strong>{t(hiddenSkeleton)}</strong></div>
-                </div>
-              )}
-              {isDashen ? (
-                <BankHistory owner="dawit" bank="dashen" events={dashen?.events}
-                  refresh={onRefreshBoaSmsState} hidden={!profileApollo || !showBalance}>
-                {smsRecentRows.map((event) => {
-                  const gradientId = `apollo-trend-${event.key.replace(/[^a-z0-9]/gi, "-")}`;
-                  const trendLabel = apolloLocked ? "Dashen balance trend locked" : event.trendDescription;
-
-                  return (
-                    <div className={`summary-row apollo-summary-row${apolloLocked ? " is-locked" : ""}`} key={event.key}>
-                      <div><strong>{t(event.label)}</strong><small>{t(event.date)}</small></div>
-                      <div><small>{t("Amount")}</small><strong>{t(apolloLocked ? hiddenCardMoney : formatBankMoney(event.amount))}</strong></div>
-                      <div><small>{t("Balance")}</small><strong>{t(apolloLocked ? hiddenCardMoney : formatBankMoney(event.balanceAfter))}</strong></div>
-                      <span
-                        className={`trend-badge trend-${event.trendClass}`}
-                        title={t(trendLabel)}
-                        aria-label={t(trendLabel)}
-                      >
-                        <svg className="trend-mini-chart" viewBox="0 0 68 32" role="img" aria-hidden="true">
-                          <defs>
-                            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
-                              <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
-                            </linearGradient>
-                          </defs>
-                          <line className="trend-chart-guide" x1="3" y1="9" x2="65" y2="9" />
-                          <line className="trend-chart-guide" x1="3" y1="23" x2="65" y2="23" />
-                          <polygon points={event.areaPoints} fill={`url(#${gradientId})`} />
-                          <polyline className="trend-chart-line" points={event.linePoints} />
-                          <circle className="trend-chart-point-halo" cx={event.currentPoint.x} cy={event.currentPoint.y} r="3.6" />
-                          <circle className="trend-chart-point" cx={event.currentPoint.x} cy={event.currentPoint.y} r="1.8" />
-                        </svg>
-                        <span className="trend-copy">
-                          <small>{t("Balance path")}</small>
-                          <span>
-                            <span className="trend-arrow">{t(event.trendIcon)}</span>
-                            <span className="trend-val">{t(apolloLocked ? "Locked" : event.displayVal)}</span>
-                          </span>
-                        </span>
-                      </span>
-                    </div>
-                  );
-                })}
-                </BankHistory>
-              ) : (
-                receiptSummaryRows.map((m) => {
-                  const gradientId = `trend-fill-${m.key.replace(/[^a-z0-9]/gi, "-")}`;
-
-                  return (
-                    <div className="summary-row" key={m.key}>
-                      <div><strong>{t(m.monthLabel)}</strong><small>{t(m.meta)}</small></div>
-                      <div><small>{t("Withdraw")}</small><strong>{t(money(m.Withdraw))}</strong></div>
-                      <div><small>{t("Deposit")}</small><strong>{t(money(m.Deposit))}</strong></div>
-                      <span
-                        className={`trend-badge trend-${m.trendClass}`}
-                        title={t(m.trendDescription)}
-                        aria-label={t(m.trendDescription)}
-                      >
-                        <svg className="trend-mini-chart" viewBox="0 0 68 32" role="img" aria-hidden="true">
-                          <defs>
-                            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
-                              <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
-                            </linearGradient>
-                          </defs>
-                          <line className="trend-chart-guide" x1="3" y1="9" x2="65" y2="9" />
-                          <line className="trend-chart-guide" x1="3" y1="23" x2="65" y2="23" />
-                          <polygon points={m.areaPoints} fill={`url(#${gradientId})`} />
-                          <polyline className="trend-chart-line" points={m.linePoints} />
-                          <circle className="trend-chart-point-halo" cx={m.currentPoint.x} cy={m.currentPoint.y} r="3.6" />
-                          <circle className="trend-chart-point" cx={m.currentPoint.x} cy={m.currentPoint.y} r="1.8" />
-                        </svg>
-                        <span className="trend-copy">
-                          <small>{t(m.chartMonthCount)}{t("-month view")}</small>
-                          <span>
-                            <span className="trend-arrow">{t(m.trendIcon)}</span>
-                            <span className="trend-val">{t(m.displayVal)}</span>
-                          </span>
-                        </span>
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </article>
-        )}
-
-        {activePanel === "people" && (
+        {!isDashen && activePanel === "people" && (
           <Users
             transactions={transactions}
             currentPath={currentPath}
@@ -1840,63 +1612,10 @@ function Balance({
           />
         )}
 
-        {!isDashen && activePanel === "interest" && (
-          <article className={`analytics-card focus-card interest-card${interestUnlocked ? "" : " is-locked"}`}>
-            <div className="interest-card-header">
-              <div className="interest-card-identity">
-                <span className="interest-card-mark" aria-hidden="true"><FaBolt /></span>
-                <div>
-                  <span>{t("Credit interest")}</span>
-                  <strong>{t("Interest estimate")}</strong>
-                </div>
-              </div>
-              <span className="interest-month-pill">{t(analytics.interest.monthLabel)}</span>
-            </div>
+        {!isDashen && activePanel === "interest" && <InterestSummary data={analytics.interest}
+          visible={showInterest} unlocked={interestUnlocked} onToggle={requestInterestVisibility} />}
 
-            <div className="interest-estimate-panel">
-              <span>{t("Estimated this month")}</span>
-              <div className="interest-lock-row">
-                <div className="interest-estimate-value">
-                  <h2 className={!showInterest ? "masked-interest-value" : ""}>{t(showInterest ? money(analytics.interest.netMonthEstimate) : hiddenCardMoney)}</h2>
-                  <span>{t("ETB")}</span>
-                </div>
-                <button
-                  className="interest-lock-btn"
-                  onClick={requestInterestVisibility}
-                  type="button"
-                  aria-label={t(showInterest ? "Hide credit interest values" : "Show credit interest values")}
-                >
-                  {showInterest ? <FaEye /> : <FaEyeSlash />}
-                </button>
-              </div>
-              <p>{t("Calculated from the lowest balance held during the month.")}</p>
-            </div>
-
-            <div className="interest-grid interest-metrics">
-              <div className="interest-metric is-highlight"><small>{t("Minimum balance")}</small><strong className={!showInterest ? "masked-interest-value" : ""}>{t(showInterest ? money(analytics.interest.minimumBalance) : hiddenCardMoney)}</strong><span>{t("ETB")}</span></div>
-              <div className="interest-metric is-highlight"><small>{t("Remaining estimate")}</small><strong className={!showInterest ? "masked-interest-value" : ""}>{t(showInterest ? money(analytics.interest.remainingEstimate) : hiddenCardMoney)}</strong><span>{t("ETB")}</span></div>
-              <div className="interest-metric"><small>{t("Days remaining")}</small><strong>{t(analytics.interest.remainingDays)}</strong><span>{t("days")}</span></div>
-              <div className="interest-metric"><small>{t("Interest period")}</small><strong>{t(analytics.interest.elapsedDays)}{t("/")}{t(analytics.interest.monthDays)}</strong><span>{t("days")}</span></div>
-              <div className="interest-metric"><small>{t("Annual rate")}</small><strong>{t((analytics.interest.annualRate * 100).toFixed(1))}{t("%")}</strong><span>{t("per year")}</span></div>
-              <div className="interest-metric"><small>{t("Tax deduction")}</small><strong>{t((analytics.interest.taxRate * 100).toFixed(0))}{t("%")}</strong><span>{t("from interest")}</span></div>
-            </div>
-            {!interestUnlocked && (
-              <button className="interest-locked-overlay" type="button" onClick={requestInterestVisibility}>
-                <span className="account-lock-mark"><FaLock aria-hidden="true" /></span>
-                <span className="account-lock-copy">
-                  <strong>{t("Credit interest is locked")}</strong>
-                  <small>{t("Unlock to view your estimated earnings and calculation details.")}</small>
-                  <small lang="am">{t("የወለድ ግምትና ዝርዝሩን ለማየት ይክፈቱ።")}</small>
-                  <span className="account-lock-action">{t("Tap to unlock")}</span>
-                </span>
-              </button>
-            )}
-          </article>
-        )}
-
-
-
-        {activePanel === "construction" && <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
+        {!isDashen && activePanel === "construction" && <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
 
       </section>
       )}

@@ -124,7 +124,7 @@ export async function readPhoto(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export default function AccountSettings({ onBack, onBalance }) {
+export default function AccountSettings({ onBack }) {
   const { t } = useLanguage();
   const { profile, checking, remembered, signIn, signOut, updateProfile } = useProfile();
   const [dialog, setDialog] = useState(null);
@@ -176,7 +176,6 @@ export default function AccountSettings({ onBack, onBalance }) {
     <header className="accounts-heading"><button type="button" className="account-icon-button" aria-label={t("Back to Settings")} onClick={onBack}><FiArrowLeft /></button><h1 id="accounts-title">{t("Accounts")}</h1></header>
     {profile ? <>
       <section className="profile-identity"><ProfilePhoto personId={profile.username} name={profile.name} avatar={profile.avatar} /><h2>{t(profile.name)}</h2><p>@{profile.username}</p><span className="account-status">{t("Signed in on this device")}</span></section>
-      {onBalance && <button type="button" className="account-primary" onClick={onBalance}>{t("Balance")}</button>}
       <section className="account-details"><div><span>{t("Username")}</span><strong>{profile.username}</strong></div><div><span>{t("Display name")}</span><strong>{t(profile.name)}</strong></div><div><span>{t("Email")}</span><strong>{profile.email || t("Not added")}</strong></div>
         <button type="button" className="account-row-button" onClick={edit}><span>{t("Edit profile")}</span><FiChevronRight aria-hidden="true" /></button></section>
       <p className="account-access"><FiShield aria-hidden="true" /><span>

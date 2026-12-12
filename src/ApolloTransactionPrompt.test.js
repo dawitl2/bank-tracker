@@ -134,7 +134,7 @@ test("Dashen has separate history, no BOA comparison or interest, and leaves pri
   expect(screen.queryByText("Surplus")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Check latest BOA SMS")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "179.17" })).toBeInTheDocument();
-  expect(within(screen.getByLabelText("SMS history")).getByText("5,080.00")).toBeInTheDocument();
+  expect(within(screen.getByLabelText("SMS history")).getByText("ETB 5,080.00")).toBeInTheDocument();
 });
 
 test("desktop Dashen reveals only its own amounts", () => {

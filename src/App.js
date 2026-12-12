@@ -25,7 +25,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.17.21.10"; // html.css.sys.db
+const VERSION = "1.18.22.10"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -1297,7 +1297,7 @@ function App() {
   if (checkingProfile && !profile) return <div className="login-container"><p>{t("Checking session…")}</p></div>;
   if ((!appAccessible || isDesktop) && currentPath === "/settings/accounts") return <div className="app mobile-app standalone-accounts">
     {pageHeader}
-    <AccountSettings onBalance={() => navigate("/balance")} onBack={() => navigate(isDesktop ? "/balance" : "/settings")} />
+    <AccountSettings onBack={() => navigate(isDesktop ? "/balance" : "/settings")} />
   </div>;
   if (!appAccessible) {
     const isLockoutActive = lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -1627,7 +1627,7 @@ function App() {
 
             {view === "construction" && <ConstructionPanel currentPath={currentPath} navigate={navigate} />}
 
-            {view === "settings" && (currentPath === "/settings/accounts" ? <AccountSettings onBalance={() => navigate("/balance")} onBack={() => navigate("/settings")} /> : <AppSettings familyOnly={familyOnly} preferences={preferences} onPreferenceChange={updatePreference} startPageSetting={startPageSetting} bankCardSettings={bankCardSettings}
+            {view === "settings" && (currentPath === "/settings/accounts" ? <AccountSettings onBack={() => navigate("/settings")} /> : <AppSettings familyOnly={familyOnly} preferences={preferences} onPreferenceChange={updatePreference} startPageSetting={startPageSetting} bankCardSettings={bankCardSettings}
               storageError={storageError} people={people} peopleReady={peopleReady} peopleError={peopleError}
               onAddPerson={person => mutatePerson("POST", person)} onUpdatePerson={person => mutatePerson("PATCH", person)} onRemovePerson={person => mutatePerson("DELETE", person)}
               onRefresh={refreshAppData} version={VERSION} onOpenAccounts={() => navigate("/settings/accounts")} />)}

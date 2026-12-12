@@ -1,5 +1,13 @@
 // Display translations only. English IDs and persisted names remain canonical.
 const amharic = {
+  "days incl. today": "ቀናት ዛሬን ጨምሮ",
+  "Monthly cash flow": "ወርሃዊ ገቢና ወጪ", "Net": "የተጣራ", "Ledger": "መዝገብ", "transaction": "ግብይት",
+  "Deposits": "ገቢዎች", "Withdrawals": "ወጪዎች", "All months": "ሁሉም ወራት", "Show less": "አሳንስ",
+  "No transactions yet": "እስካሁን ግብይት የለም", "Payment options": "የክፍያ አማራጮች", "Receipts": "ደረሰኞች",
+  "Before tax": "ከታክስ በፊት", "Opening balance": "መነሻ ቀሪ ሂሳብ", "Estimated after tax": "ከታክስ በኋላ የሚገመት ወለድ",
+  "How it’s calculated": "አሰላሉ", "Delete person": "ሰውን ሰርዝ", "Average expense": "አማካይ ወጪ",
+  "Show the balance to view transactions.": "ግብይቶችን ለማየት ቀሪ ሂሳቡን ያሳዩ።",
+  "The estimate uses the lowest recorded balance this month, the annual rate and the number of days in the month. Tax is deducted from the estimated interest.": "ግምቱ በዚህ ወር የተመዘገበውን ዝቅተኛ ቀሪ ሂሳብ፣ ዓመታዊ የወለድ ምጣኔና የወሩን ቀናት ይጠቀማል። ከተገመተው ወለድ ላይ ታክስ ይቀነሳል።",
   "Dashen Bank": "ዳሸን ባንክ", "Dashen Bank card": "የዳሸን ባንክ ካርድ", "Dashen is locked": "ዳሸን ተቆልፏል",
   "Unlock Dashen": "ዳሸንን ክፈት", "Close Dashen unlock": "የዳሸን መክፈቻን ዝጋ",
   "BOA SMS balance": "በአቢሲንያ ባንክ መልዕክት የተገለጸ ቀሪ ሂሳብ", "Check latest BOA SMS": "የቅርብ ጊዜውን የአቢሲንያ ባንክ መልዕክት አረጋግጥ",

@@ -3,13 +3,13 @@ import { useProfile, profileAccess, PROFILE_SIGNED_OUT } from "../ProfileSession
 import { 
   FaEye, 
   FaEyeSlash, 
-  FaLock, 
-  FaArrowRight
+  FaLock
 } from "react-icons/fa";
 import "./DesktopStyles.css";
 import { FiCopy, FiCheck } from "react-icons/fi";
 import ApolloTransactionPrompt from "../ApolloTransactionPrompt";
 import BankHistory from "../BankHistory";
+import { MonthlySummary } from "../BalanceInsights";
 import { EnkuDesktopCards } from "../EnkuBalances";
 import { dawitCards, enkuCards } from "../bankCards";
 import BankIdentityMark from "../BankIdentityMark";
@@ -55,12 +55,6 @@ const parseTxDate = (value) => {
 
 const monthKey = (date) =>
   date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}` : "Unknown";
-
-const fullMonthLabel = (key) => {
-  if (key === "Unknown") return "Unknown month";
-  const [year, month] = key.split("-").map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-};
 
 const monthLabel = (key) => {
   if (key === "Unknown") return "Unknown";
@@ -188,11 +182,7 @@ export default function DesktopDashboard({
 
     const monthlyTrend = [...monthMap.values()]
       .sort((a, b) => b.key.localeCompare(a.key))
-      .map((m) => ({
-        ...m,
-        monthLabel: fullMonthLabel(m.key),
-        meta: `${m.people.size} people`
-      }));
+      .map(m => ({ ...m, peopleCount: m.people.size }));
 
     return {
       currentBalance,
@@ -233,10 +223,8 @@ export default function DesktopDashboard({
       {/* Redesigned section header */}
       <div className="desktop-section-header">
         <div>
-          <h1>Dashboard Overview</h1>
-          {!isEnku && <p style={{ margin: "4px 0 0", color: "var(--desktop-dark-muted)", fontSize: "14px" }}>
-            Real-time accounts tracking for receipts and SMS states.
-          </p>}
+          <h1>Balance</h1>
+
         </div>
 
         {/* Dashen visibility */}
@@ -267,7 +255,7 @@ export default function DesktopDashboard({
       </div>
 
       {/* Cards Grid */}
-      <div className="desktop-bank-card-container">
+      <div className={`desktop-bank-card-container${!isEnku ? " personal-cards" : ""}`}>
         {isEnku ? <EnkuDesktopCards owner={balanceOwner} cards={cards} /> : cards.length === 0 ? <EmptyBankCards /> : cards.map(card => (
           <Fragment key={card.bank}>
         {card.id === "primary" && (<>
@@ -285,7 +273,7 @@ export default function DesktopDashboard({
             <div style={{ textAlign: "center", width: "100%" }}>
               <div className="desktop-card-balance-lbl desktop-balance-identity" style={{ marginBottom: "2px" }}>
                 <BankIdentityMark bank={card.bank} />
-                <span>Calculated Balance</span>
+                <span>Bank of Abyssinia</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginBottom: "16px" }}>
                 <strong style={{ fontSize: "28px", fontWeight: 900, fontFamily: "monospace" }}>
@@ -429,54 +417,9 @@ export default function DesktopDashboard({
 
       {/* Split Lists Grid */}
       {!isEnku && <div className="desktop-grid-dashboard">
-        {/* Receipt-based Month Summary */}
-        <div className="desktop-card">
-          <div className="desktop-card-title">
-            <span>Month Summaries (Receipts)</span>
-            <button className="desktop-table-action-btn" onClick={() => navigate("/transactions")}>
-              Ledger <FaArrowRight size={10} />
-            </button>
-          </div>
-          
-          <div className="desktop-table-container">
-            <table className="desktop-table">
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th>People</th>
-                  <th>Deposited</th>
-                  <th>Withdrawn</th>
-                </tr>
-              </thead>
-              <tbody>
-                {analytics.monthlyTrend.slice(0, 5).map((m) => (
-                  <tr key={m.key}>
-                    <td style={{ fontWeight: 700 }}>{m.monthLabel}</td>
-                    <td>{m.meta}</td>
-                    <td style={{ color: "var(--desktop-color-deposit)" }}>ETB {money(m.Deposit)}</td>
-                    <td style={{ color: "var(--desktop-color-withdraw)" }}>ETB {money(m.Withdraw)}</td>
-                  </tr>
-                ))}
-                {analytics.monthlyTrend.length === 0 && (
-                  <tr>
-                    <td colSpan="4" style={{ textAlign: "center", color: "var(--desktop-dark-muted)" }}>
-                      No receipt-based monthly data found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {dashenShown && <div className="desktop-card">
-          <div className="desktop-card-title">
-            <span>Dashen Bank · Recent transactions</span>
-          </div>
-          {profileApollo && showDashenBalance ? (
-            <BankHistory owner="dawit" bank="dashen" events={dashen?.events} refresh={fetchBoaSmsState} />
-          ) : <p><FaLock size={12} /> Show the Dashen balance to view transactions.</p>}
-        </div>}
+        {primaryShown && <MonthlySummary months={analytics.monthlyTrend} onLedger={() => navigate("/transactions")} />}
+        {dashenShown && <BankHistory owner="dawit" bank="dashen" events={dashen?.events}
+          refresh={fetchBoaSmsState} masked={!profileApollo || !showDashenBalance} />}
       </div>}
 
       {/* Dashen Password Verification modal - Uses secure overlay styles */}

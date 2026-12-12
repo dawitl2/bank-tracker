@@ -72,6 +72,7 @@ test("the account form reveals and conceals Enku's password and restores his res
     expect(password).toHaveAttribute("type", "password");
     fireEvent.click(form.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Enku Atnafu" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Balance" })).toBeNull();
     expect(localStorage.getItem(STORAGE_KEY)).toBe(token);
   } finally {
     view.unmount();

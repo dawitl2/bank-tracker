@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { ProfilePhoto } from "../AccountSettings";
+import { PeopleDirectory, PersonSummary, PersonPayments } from "../PeopleInsights";
+import { FiChevronDown } from "react-icons/fi";
 import { 
   AreaChart,
   Area,
@@ -10,13 +11,9 @@ import {
   ResponsiveContainer
 } from "recharts";
 import { 
-  FaUserPlus, 
-  FaEdit, 
-  FaTrash, 
   FaPlus, 
   FaCamera,
-  FaChartPie, 
-  FaChevronRight 
+  FaChartPie
 } from "react-icons/fa";
 import "./DesktopStyles.css";
 import { formatTransactionAmount } from "../transactionAmount";
@@ -447,82 +444,10 @@ export default function DesktopPeople({
 
   return (
     <div className="desktop-main-content" style={{ padding: 0, height: "auto", minHeight: "100%" }}>
-      {/* Page Header */}
-      <div className="desktop-section-header">
-        <div>
-          <h1>People & Team Expenditures</h1>
-          <p style={{ margin: "4px 0 0", color: "var(--desktop-dark-muted)", fontSize: "14px" }}>
-            Track cash outflow contribution share and individual statements.
-          </p>
-        </div>
-        <button 
-          className="desktop-pill active"
-          style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--desktop-action, var(--desktop-dark))", border: "none", color: "#ffffff" }}
-          onClick={openAddPersonModal}
-        >
-          <FaUserPlus /> Add Member
-        </button>
-      </div>
-
-      {/* Main Split Layout */}
-      <div className="desktop-split-pane">
-        {/* Left Side Pane: Users List */}
-        <div className="desktop-split-left">
-          {usersSummary.map((user) => {
-            const userPercent = totalOutflowTracked > 0 ? Math.round((user.spent / totalOutflowTracked) * 100) : 0;
-            const isSelected = selectedUser?.id === user.id;
-
-            return (
-              <div 
-                key={user.id}
-                className={`desktop-card ${isSelected ? "active-person" : ""}`}
-                style={{ 
-                  cursor: "pointer",
-                  padding: "16px 20px",
-                  border: isSelected ? "2px solid var(--desktop-accent)" : "1px solid var(--desktop-border)",
-                  backgroundColor: isSelected ? "rgba(244,163,0,0.02)" : "var(--desktop-surface-card)",
-                  position: "relative"
-                }}
-                onClick={() => selectPerson(user.id)}
-              >
-                <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
-                  <ProfilePhoto personId={user.id} name={user.name} className={`desktop-person-photo ${getAvatarClass(user.id)}`} />
-                  <div style={{ flexGrow: 1, minWidth: 0 }}>
-                    <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>{user.name}</h3>
-                    <span style={{ fontSize: "11px", color: "var(--desktop-dark-muted)", textTransform: "uppercase" }}>{user.role}</span>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                    <strong style={{ fontSize: "14px" }}>{money(user.spent)} ETB</strong>
-                    <span style={{ fontSize: "11px", color: "var(--desktop-dark-muted)" }}>{userPercent}% Share</span>
-                  </div>
-                  <FaChevronRight size={10} style={{ color: "var(--desktop-border)", marginLeft: "4px" }} />
-                </div>
-                
-                {/* Visual Progress Bar */}
-                <div className="category-progress-track" style={{ height: "4px", marginTop: "12px", background: "rgba(0,0,0,0.03)" }}>
-                  <div 
-                    className="category-progress-fill"
-                    style={{ 
-                      height: "100%",
-                      width: `${userPercent}%`,
-                      background: user.id === "dawit" ? "#c73939" : user.id === "mihret" ? "#f4a300" : user.id === "asnake" ? "#b87200" : user.id === "yiss" ? "#20231f" : user.id === "enku" ? "#8c52ff" : "#6f7d87"
-                    }}
-                  ></div>
-                </div>
-
-                {/* Edit & Delete Action Hover buttons */}
-                <div style={{ position: "absolute", right: "20px", top: "12px", display: "flex", gap: "4px" }} onClick={e => e.stopPropagation()}>
-                  <button className="desktop-table-action-btn" style={{ padding: "4px" }} onClick={() => openEditPersonModal(user)}>
-                    <FaEdit size={10} />
-                  </button>
-                  <button className="desktop-table-action-btn danger" style={{ padding: "4px" }} onClick={() => handleDeletePerson(user)}>
-                    <FaTrash size={10} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      <div className="desktop-section-header"><h1>People</h1></div>
+      <div className="people-layout">
+        <PeopleDirectory users={usersSummary} total={totalOutflowTracked} selected={selectedUser?.id}
+          onAdd={openAddPersonModal} onSelect={selectPerson} />
 
         {/* Right Side Pane: Details / Analytics stacked vertically */}
         <div className="desktop-split-right">
@@ -530,28 +455,15 @@ export default function DesktopPeople({
             /* Unselected State: Team summary charts */
             <div className="desktop-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "400px", color: "var(--desktop-dark-muted)" }}>
               <FaChartPie size={48} style={{ color: "var(--desktop-border)", marginBottom: "16px" }} />
-              <h3>Select a team member to review</h3>
-              <p style={{ margin: "4px 0 0", fontSize: "14px" }}>Click on any person card in the list to inspect their statements & trends.</p>
+              <h3>Choose a person to see their transactions</h3>
             </div>
           ) : (
             /* Selected State: Profile details stacked vertically */
             <>
-              {/* Profile Header */}
-              <div className="desktop-card" style={{ padding: "20px 24px" }}>
-                <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-                  <ProfilePhoto personId={selectedUser.id} name={selectedUser.name} className={`desktop-person-photo is-large ${getAvatarClass(selectedUser.id)}`} />
-                  <div>
-                    <h2 style={{ margin: 0, fontSize: "22px", fontWeight: 800 }}>{selectedUser.name}</h2>
-                    <span className="desktop-badge" style={{ background: "rgba(244,163,0,0.12)", color: "#b87200", textTransform: "uppercase", fontSize: "10px", marginTop: "4px" }}>
-                      {selectedUser.role}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Monthly Trend AreaChart - Full Width Card */}
-              <div className="desktop-card" style={{ width: "100%", marginBottom: "16px" }}>
-                <div className="desktop-card-title">Monthly Outflow Trend</div>
+              <PersonSummary user={selectedUser} data={detailsData} onEdit={() => openEditPersonModal(selectedUser)}
+                onDelete={() => handleDeletePerson(selectedUser)} />
+              <details className="insight-sheet insight-disclosure person-trends">
+                <summary>Monthly spending <FiChevronDown /></summary>
                 <div style={{ height: "240px", marginTop: "10px" }}>
                   {detailsData.monthlyTrend.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
@@ -575,73 +487,21 @@ export default function DesktopPeople({
                     </div>
                   )}
                 </div>
-              </div>
-
-              {/* Row 2: Full Width Spacious Ledger */}
-              <div className="desktop-card" style={{ width: "100%" }}>
-                <div className="desktop-card-title">
-                  <span>Account Statement</span>
+              </details>
+              <section className="insight-sheet person-statement">
+                <div className="insight-heading">
+                  <h2>Transactions</h2>
                   {(selectedUser.id === "dawit" || selectedUser.id === "yiss") && (
                     <button 
-                      className="desktop-pill active" 
-                      style={{ padding: "4px 10px", fontSize: "12px", border: "none" }}
+                      className="insight-link"
                       onClick={openAddPayment}
                     >
                       {selectedUser.id === "dawit" ? <><FaCamera size={11} /> Add Parking</> : <><FaPlus size={10} /> Add Custom</>}
                     </button>
                   )}
                 </div>
-
-                <div className="desktop-table-container" style={{ maxHeight: "350px", overflowY: "auto" }}>
-                  <table className="desktop-table">
-                    <thead>
-                      <tr>
-                        <th style={{ padding: "16px 20px" }}>Date</th>
-                        <th style={{ padding: "16px 20px" }}>Amount</th>
-                        <th style={{ padding: "16px 20px" }}>Narrative</th>
-                        {(selectedUser.id === "dawit" || selectedUser.id === "yiss") && <th style={{ padding: "16px 20px" }}>Actions</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailsData.allTransactions.map((tx) => (
-                        <tr key={tx.id} style={{ opacity: tx.is_custom ? 0.95 : 1 }}>
-                          <td style={{ fontSize: "13px", padding: "16px 20px", whiteSpace: "nowrap" }}>{tx.date || tx.created_at}</td>
-                          <td style={{ fontSize: "13px", padding: "16px 20px", fontWeight: 700, color: tx.is_withdraw === false ? "var(--desktop-color-deposit)" : "inherit" }}>
-                            ETB {formatTransactionAmount(tx.amount)}
-                          </td>
-                          <td style={{ fontSize: "13px", padding: "16px 20px" }}>
-                            {tx.is_custom && <span className="desktop-badge" style={{ padding: "2px 6px", fontSize: "9px", background: "rgba(0,0,0,0.06)", marginRight: "6px" }}>DB Custom</span>}
-                            {tx.narrative}
-                          </td>
-                          {(selectedUser.id === "dawit" || selectedUser.id === "yiss") && (
-                            <td style={{ padding: "16px 20px" }}>
-                              {tx.is_custom ? (
-                                <div style={{ display: "flex", gap: "4px" }}>
-                                  <button className="desktop-table-action-btn" style={{ padding: "4px" }} onClick={() => openEditPayment(tx)}>
-                                    <FaEdit size={11} />
-                                  </button>
-                                  <button className="desktop-table-action-btn danger" style={{ padding: "4px" }} onClick={() => handleDeletePayment(tx)}>
-                                    <FaTrash size={11} />
-                                  </button>
-                                </div>
-                              ) : (
-                                <span style={{ color: "var(--desktop-border)" }}>—</span>
-                              )}
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                      {detailsData.allTransactions.length === 0 && (
-                        <tr>
-                          <td colSpan="4" style={{ textAlign: "center", color: "var(--desktop-dark-muted)", padding: "40px" }}>
-                            No transactions recorded for this user.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                <PersonPayments rows={detailsData.allTransactions} onEdit={openEditPayment} onDelete={handleDeletePayment} />
+              </section>
             </>
           )}
         </div>

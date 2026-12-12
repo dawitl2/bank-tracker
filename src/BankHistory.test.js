@@ -73,3 +73,26 @@ test.each([390,1280])("Yiss opens only her cards at %i px and Dawit can view bot
     expect(screen.queryByText("ETB 1.00")).toBeNull();
   }
 });
+
+test("a background refresh keeps selected Dashen entries and excludes new deliveries", async () => {
+  jest.useFakeTimers();
+  try {
+    window.innerWidth = 1280;
+    window.history.replaceState({}, "", "/balance");
+    window.scrollTo = jest.fn();
+    global.fetch = jest.fn(async () => ({ok:true,json:async()=>[]}));
+    const dashen = events.map(row => ({...row, bank:"dashen"}));
+    const readHistory = jest.fn(async () => ({events:[],state:{current_balance:50},
+      dashen:{events:[...dashen],current_balance:200}}));
+    useProfile.mockReturnValue({profile:{username:"dawit",apollo_access:true}, checking:false, readHistory, removeHistory:jest.fn()});
+    await act(async () => render(<App />));
+    fireEvent.click(screen.getByRole("button",{name:"Show Dashen balance"}));
+    fireEvent.click(screen.getByText("Select"));
+    fireEvent.click(screen.getByText("February 2026"));
+    dashen.unshift({...dashen[0],id:"99",amount:700});
+    await act(async () => jest.advanceTimersByTime(15000));
+    expect(within(screen.getByRole("region", {name:"SMS history"})).getByText("ETB 700.00")).toBeInTheDocument();
+    expect(screen.getByText(/Delete selected \(3\)/)).toBeEnabled();
+    expect(screen.getByRole("checkbox",{name:"February 2026"})).toBePartiallyChecked();
+  } finally { jest.useRealTimers(); }
+});

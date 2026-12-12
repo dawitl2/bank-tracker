@@ -1,12 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useProfile, profileAccess, PROFILE_SIGNED_OUT } from "../ProfileSession";
-import { 
-  FaLock, 
-  FaEye, 
-  FaEyeSlash, 
-  FaInfoCircle, 
-  FaChartLine 
-} from "react-icons/fa";
+import { InterestSummary } from "../BalanceInsights";
 import "./DesktopStyles.css";
 
 const VISIBILITY_PASSWORD = "pass";
@@ -14,7 +8,6 @@ const BASE_BALANCE = 1209518;
 const ANNUAL_RATE = 0.07;
 const TAX_RATE = 0.05;
 
-const money = (value) => Math.round(value || 0).toLocaleString("en-US");
 const parseAmount = (value) => parseFloat(value?.toString().replace(/[^\d.-]/g, "")) || 0;
 
 const parseTxDate = (value) => {
@@ -53,7 +46,6 @@ const getMonthBounds = (date = new Date()) => {
 
 export default function DesktopInterest({
   transactions = [],
-  currentBalance = BASE_BALANCE,
   parkingPayments = [],
   suqePayments = []
 }) {
@@ -181,133 +173,8 @@ export default function DesktopInterest({
 
   return (
     <div className="desktop-main-content" style={{ padding: 0, height: "auto", minHeight: "100%" }}>
-      {/* Redesigned section header */}
-      <div className="desktop-section-header">
-        <div>
-          <h1>Credit Interest Calculator</h1>
-          <p style={{ margin: "4px 0 0", color: "var(--desktop-dark-muted)", fontSize: "14px" }}>
-            Analyze estimated monthly interest returns based on historical ledger minimums.
-          </p>
-        </div>
-        <button 
-          className={`desktop-pill ${showInterest ? "active accent" : ""}`}
-          onClick={requestLockToggle}
-        >
-          {showInterest ? <><FaEyeSlash />{profileInterest ? "Hide Calculations" : "Lock Calculations"}</> : <><FaEye />{profileInterest ? "Show Calculations" : "Unlock Calculations"}</>}
-        </button>
-      </div>
-
-      {/* Split Details Grid */}
-      <div className="desktop-grid-2">
-        {/* Left Side: Calculations Card */}
-        <div className="desktop-card" style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-          <div className="desktop-card-title">
-            <span>Interest Calculations ({interestData.monthLabel})</span>
-            {showInterest ? (
-              <span className="desktop-badge desktop-badge-deposit" style={{ fontSize: "10px", textTransform: "uppercase" }}>Unlocked</span>
-            ) : (
-              <span className="desktop-badge desktop-badge-withdraw" style={{ fontSize: "10px", textTransform: "uppercase" }}>Locked</span>
-            )}
-          </div>
-
-          {!showInterest ? (
-            /* Locked State visualizer */
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "280px", color: "var(--desktop-dark-muted)" }}>
-              <FaLock size={36} style={{ color: "var(--desktop-border)", marginBottom: "16px" }} />
-              <h3>Credit Interest values are locked</h3>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", textAlign: "center" }}>
-                Authentication is required to view estimated interest yields and minimum balances.
-              </p>
-              <button 
-                className="desktop-pill active" 
-                style={{ marginTop: "16px", background: "var(--desktop-action, var(--desktop-dark))", color: "#ffffff", border: "none" }}
-                onClick={() => profileInterest ? setShowInterest(true) : setUnlockModalOpen(true)}
-              >
-                Unlock Calculations
-              </button>
-            </div>
-          ) : (
-            /* Unlocked metrics grid */
-            <>
-              <div className="desktop-balance-details-row" style={{ marginTop: 0, gridTemplateColumns: "1fr", background: "rgba(82, 183, 136, 0.05)", border: "1px solid rgba(82, 183, 136, 0.2)" }}>
-                <div className="desktop-detail-block deposit" style={{ alignItems: "center", padding: "12px 0" }}>
-                  <label style={{ fontSize: "13px" }}>Estimated Net Monthly Interest Return</label>
-                  <strong style={{ fontSize: "32px", fontWeight: 900 }}>ETB {money(interestData.netMonthEstimate)}</strong>
-                  <span style={{ fontSize: "12px", color: "var(--desktop-dark-muted)", marginTop: "4px" }}>
-                    Calculated after {TAX_RATE * 100}% deduction (ETB {money(interestData.grossMonthEstimate - interestData.netMonthEstimate)})
-                  </span>
-                </div>
-              </div>
-
-              <div className="desktop-grid-2">
-                <div className="desktop-card" style={{ padding: "16px 20px" }}>
-                  <div className="desktop-detail-block">
-                    <label>Lowest Ledger Balance</label>
-                    <strong style={{ fontSize: "20px" }}>ETB {money(interestData.minimumBalance)}</strong>
-                    <span style={{ fontSize: "12px" }}>Opening: ETB {money(interestData.monthOpeningBalance)}</span>
-                  </div>
-                </div>
-
-                <div className="desktop-card" style={{ padding: "16px 20px" }}>
-                  <div className="desktop-detail-block">
-                    <label>Remaining Days Yield</label>
-                    <strong style={{ fontSize: "20px" }}>ETB {money(interestData.remainingEstimate)}</strong>
-                    <span style={{ fontSize: "12px" }}>Days Left: {interestData.remainingDays} days</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="desktop-grid-3" style={{ background: "rgba(0,0,0,0.02)", padding: "16px", borderRadius: "8px", border: "1px solid var(--desktop-border)" }}>
-                <div className="desktop-detail-block" style={{ textAlign: "center" }}>
-                  <label style={{ fontSize: "10px" }}>Annual Rate</label>
-                  <strong style={{ fontSize: "16px" }}>{(ANNUAL_RATE * 100).toFixed(1)}%</strong>
-                </div>
-                <div className="desktop-detail-block" style={{ textAlign: "center" }}>
-                  <label style={{ fontSize: "10px" }}>Active Days</label>
-                  <strong style={{ fontSize: "16px" }}>{interestData.elapsedDays} / {interestData.monthDays}</strong>
-                </div>
-                <div className="desktop-detail-block" style={{ textAlign: "center" }}>
-                  <label style={{ fontSize: "10px" }}>Tax Rate</label>
-                  <strong style={{ fontSize: "16px" }}>{(TAX_RATE * 100).toFixed(0)}%</strong>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Right Side: Educational Guide */}
-        <div className="desktop-card" style={{ display: "flex", flexDirection: "column", gap: "20px", background: "rgba(244, 163, 0, 0.02)", border: "1px solid rgba(244, 163, 0, 0.12)" }}>
-          <div className="desktop-card-title">
-            <span style={{ color: "var(--desktop-accent)", display: "flex", alignItems: "center", gap: "8px" }}><FaInfoCircle /> Calculations Guide</span>
-          </div>
-          
-          <div style={{ fontSize: "14px", lineHeight: "1.6", color: "#4f554a" }}>
-            <p style={{ marginTop: 0 }}>
-              Credit interest estimates are derived from Bank of Abyssinia's standard saving rates and guidelines:
-            </p>
-            <ul style={{ paddingLeft: "20px", margin: "16px 0", display: "flex", flexDirection: "column", gap: "12px" }}>
-              <li>
-                <strong>Minimum Balance Rule</strong>: Interest is calculated strictly using the <em>lowest balance reached</em> in the account during the calendar month, rather than average balances.
-              </li>
-              <li>
-                <strong>Annual Rate Yield</strong>: Calculated daily based on the annual interest rate of <strong>{(ANNUAL_RATE * 100).toFixed(1)}%</strong>.
-              </li>
-              <li>
-                <strong>Tax Deductions</strong>: Under Ethiopian banking regulations, a standard <strong>{(TAX_RATE * 100).toFixed(0)}%</strong> tax is deducted from the gross interest earnings.
-              </li>
-              <li>
-                <strong>Real-time update</strong>: Transactions added to the receipts database immediately update the lowest balance calculation for the active month.
-              </li>
-            </ul>
-            <div style={{ display: "flex", gap: "10px", alignItems: "center", background: "rgba(0,0,0,0.03)", padding: "12px 16px", borderRadius: "6px", marginTop: "24px", color: "var(--desktop-dark)" }}>
-              <FaChartLine style={{ color: "var(--desktop-accent)" }} />
-              <span style={{ fontSize: "12px" }}>Keep account minimum balances high to maximize monthly interest yields.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Password Overlay */}
+      <InterestSummary data={{ ...interestData, annualRate: ANNUAL_RATE, taxRate: TAX_RATE }}
+        visible={showInterest} unlocked={profileInterest || guestUnlocked} onToggle={requestLockToggle} />
       {unlockModalOpen && (
         <div className="password-overlay secure-password-overlay" style={{ display: "flex", zIndex: 1000 }}>
           <div className="desktop-password-box">

@@ -108,7 +108,6 @@
 
 .balance-owner-chevron {
   color: var(--app-header-accent);
-
 }
 
 .balance-owner-trigger[aria-expanded="true"] .balance-owner-chevron {

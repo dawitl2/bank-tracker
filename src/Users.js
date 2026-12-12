@@ -1,6 +1,6 @@
 import { useLanguage } from "./Language";
-import { useProfile } from "./ProfileSession";
-import { ProfilePhoto, savePersonCustomization } from "./AccountSettings";
+import { PeopleDirectory, PersonSummary, PersonPayments } from "./PeopleInsights";
+import { savePersonCustomization } from "./AccountSettings";
 import { EditPersonDialog } from "./AppSettings";
 import { useMemo, useState, useEffect, useLayoutEffect } from "react";
 import {
@@ -14,9 +14,9 @@ import {
   Tooltip,
   ResponsiveContainer
 } from "recharts";
-import { FaArrowLeft, FaCamera, FaChevronRight } from "react-icons/fa";
+import { FaArrowLeft, FaCamera } from "react-icons/fa";
 import "./Users.css";
-import ReceiptLink from "./ReceiptLink";
+import { FiChevronDown } from "react-icons/fi";
 import { formatTransactionAmount } from "./transactionAmount";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
@@ -93,7 +93,6 @@ export default function Users({
   openParkingModal
 }) {
   const { t } = useLanguage();
-  const { profile } = useProfile();
   const [dbSaving, setDbSaving] = useState(false);
   const [subTab, setSubTab] = useState("transactions");
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -677,81 +676,14 @@ export default function Users({
   // Render main users list nested in Balance Tab
   if (!selectedUser) {
     return (
-      <div className="users-container">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
-          <div className="analytics-card focus-card" style={{ flexGrow: 1, margin: 0 }}>
-            <span>{t("People")}</span>
-            <h2>{t("Spending by person")}</h2>
-            <p>{t("See how ")}<b>{t(money(totalOutflowTracked))}{t(" ETB")}</b>{t(" is distributed across your team.")}</p>
-          </div>
-        </div>
-
-        <div className="users-grid">
-          {usersSummary.map((user) => {
-            const userPercent = totalOutflowTracked > 0 ? Math.round((user.spent / totalOutflowTracked) * 100) : 0;
-            const avatarClass = getAvatarClass(user.id);
-
-            return (
-              <div
-                key={user.id}
-                className="user-card"
-                onClick={() => navigate(`/balance/people/${user.id}`)}
-                onContextMenu={(event) => openPersonActionMenu(event, user)}
-                onTouchStart={(event) => startPersonLongPress(event, user)}
-                onTouchEnd={stopLongPress}
-                onTouchMove={stopLongPress}
-                onTouchCancel={stopLongPress}
-              >
-
-                <ProfilePhoto personId={user.id} name={user.name} className={`avatar-placeholder ${avatarClass}`} />
-
-                <div className="user-card-info">
-                  <h3>{t(user.id === profile?.person_id ? profile.name : user.name)}</h3>
-                  <div className="user-role">{t(user.role)}</div>
-                </div>
-
-                <div className="user-card-progress-wrapper" style={{ flexGrow: 1, width: "100%", margin: "10px 0 15px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#74796e", marginBottom: "4px" }}>
-                    <span>{t("Share of outflow")}</span>
-                    <strong>{t(userPercent)}{t("%")}</strong>
-                  </div>
-                  <div className="category-progress-track">
-                    <div
-                      className="category-progress-fill"
-                      style={{
-                        width: `${userPercent}%`,
-                        background: user.id === "dawit" ? "#c73939" : user.id === "mihret" ? "#f4a300" : user.id === "asnake" ? "#b87200" : user.id === "yiss" ? "#20231f" : user.id === "enku" ? "#8c52ff" : "#6f7d87"
-                      }}
-                    ></div>
-                  </div>
-                </div>
-
-                <div className="user-card-stats">
-                  <div className="user-card-stat">
-                    <span>{t("Spent")}</span>
-                    <strong>{t(money(user.spent))}</strong>
-                  </div>
-                  <div className="user-card-stat">
-                    <span>{t("Tx Count")}</span>
-                    <strong>{t(user.txCount)}</strong>
-                  </div>
-                </div>
-
-                <div className="user-card-arrow" aria-hidden="true">
-                  <FaChevronRight />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="add-person-btn-container">
-          <button
-            className="back-btn"
-            onClick={() => setShowAddPersonModal(true)}
-            style={{ background: "#eeb833", borderColor: "#eeb833", color: "#000" }}
-          >{t("+ Add Person")}</button>
-        </div>
+      <div>
+        <PeopleDirectory users={usersSummary} total={totalOutflowTracked}
+          onAdd={() => setShowAddPersonModal(true)} onSelect={id => navigate("/balance/people/" + id)}
+          gestures={user => ({
+            onContextMenu: event => openPersonActionMenu(event, user),
+            onTouchStart: event => startPersonLongPress(event, user),
+            onTouchEnd: stopLongPress, onTouchMove: stopLongPress, onTouchCancel: stopLongPress
+          })} />
 
         {/* Modal for adding a person */}
         {showAddPersonModal && (
@@ -818,9 +750,6 @@ export default function Users({
   const {
     allTransactions,
     totalSpent,
-    totalReceived,
-    netFlow,
-    avgTransaction,
     maxSpent,
     maxSpentDate,
     categories,
@@ -845,69 +774,21 @@ export default function Users({
     })
     .map(({ tx }) => tx);
 
-  const avatarClass = getAvatarClass(selectedUser.id);
-
   return (
-    <div className="users-container">
-      {/* Top Header Bar with Back Button & Mini Logo */}
-      <div className="user-page-top-bar">
-        <button className="back-btn" onClick={() => navigate("/balance/people")}>
-          <FaArrowLeft />{t("Back to People")}</button>
-        <img src="/logo.png" alt={t("Bank Logo")} style={{ height: "32px", width: "auto" }} />
-      </div>
-
-      {/* User Profile Header Section */}
-      <div className="user-detail-header" style={{ marginBottom: "30px" }}>
-        <div className="user-profile-summary" style={{ width: "100%", justifyContent: "space-between", flexWrap: "wrap", gap: "15px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <ProfilePhoto personId={selectedUser.id} name={selectedUser.name} className={`avatar-placeholder avatar-large ${avatarClass}`} />
-            <div className="user-profile-info">
-              <h2>{t(selectedUser.id === profile?.person_id ? profile.name : selectedUser.name)}</h2>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "4px" }}>
-                <span className="user-badge" style={{ background: "#eeb833", color: "#000", fontWeight: "700", fontSize: "11px", padding: "2px 8px", borderRadius: "4px", textTransform: "uppercase" }}>
-                  {t(selectedUser.role)}
-                </span>
-                <span style={{ color: "#74796e", fontSize: "13px" }}>{t("•")}{t(allTransactions.length)}{t("Total Payments Tracked")}</span>
-              </div>
-            </div>
-          </div>
-          <button
-            className="back-btn"
-            onClick={() => { setEditingPersonTarget(selectedUser); }}
-            style={{ fontSize: "13px", height: "fit-content", padding: "8px 16px" }}
-          >{t("Edit Profile")}</button>
-        </div>
-      </div>
-
-      {/* Metric Cards Grid */}
-      <div className="detail-metrics-grid">
-        <div className="metric-card spent-card">
-          <span>{t("Total Outflow")}</span>
-          <strong>{t(money(totalSpent))}{t(" ETB")}</strong>
-        </div>
-        <div className="metric-card received-card">
-          <span>{t("Total Inflow")}</span>
-          <strong>{t(money(totalReceived))}{t(" ETB")}</strong>
-        </div>
-        <div className="metric-card">
-          <span>{t("Net Balance")}</span>
-          <strong style={{ color: netFlow >= 0 ? "#53a460" : "#c73939" }}>
-            {t(netFlow >= 0 ? "+" : "")}{t(money(netFlow))}{t("ETB")}</strong>
-        </div>
-        <div className="metric-card">
-          <span>{t("Avg. Ticket Size")}</span>
-          <strong>{t(money(avgTransaction))}{t(" ETB")}</strong>
-        </div>
-      </div>
-
-      {/* Charts & Category Breakdown Grid */}
+    <div className="person-details" key={selectedUser.id}>
+      <button type="button" className="insight-link" onClick={() => navigate("/balance/people")}>
+        <FaArrowLeft />{t("Back to People")}
+      </button>
+      <PersonSummary user={selectedUser} data={detailsData} onEdit={() => setEditingPersonTarget(selectedUser)}
+        onDelete={event => openPersonActionMenu(event, selectedUser)} />
+      <details className="insight-sheet insight-disclosure person-trends">
+        <summary>{t("Spending breakdown")}<FiChevronDown /></summary>
       <div className="user-analytics-section">
         {/* Left Side: Trends and Charts */}
         <div className="user-charts-wrapper">
           <article className="analytics-card">
             <div className="chart-heading">
               <div>
-                <span>{t("Outflow History Curve")}</span>
                 <h2>{t("Monthly Spending Trend")}</h2>
               </div>
             </div>
@@ -937,7 +818,6 @@ export default function Users({
           <article className="analytics-card">
             <div className="chart-heading">
               <div>
-                <span>{t("Outflow Breakdown")}</span>
                 <h2>{t("Category Distribution")}</h2>
               </div>
             </div>
@@ -1002,93 +882,33 @@ export default function Users({
         </div>
       </div>
 
-      {/* Choice Toggle Switcher for Dawit and Yiss */}
-      {selectedUser.id === "dawit" && (
-        <div className="sub-toggle-bar">
-          <button className={subTab === "transactions" ? "active" : ""} onClick={() => setSubTab("transactions")}>{t("Transactions History")}</button>
-          <button className={subTab === "parking" ? "active" : ""} onClick={() => setSubTab("parking")}>{t("Parking Payments")}</button>
-        </div>
-      )}
+      </details>
 
-      {selectedUser.id === "yiss" && (
-        <div className="sub-toggle-bar">
-          <button className={subTab === "transactions" ? "active" : ""} onClick={() => setSubTab("transactions")}>{t("Transactions History")}</button>
-          <button className={subTab === "suqe" ? "active" : ""} onClick={() => setSubTab("suqe")}>{t("Suqe Payments")}</button>
+      <section className="insight-sheet person-statement">
+        <div className="insight-heading">
+          <h2>{t("Transactions")}</h2>
+          {subTab !== "transactions" && (
+            <button type="button" className="insight-link"
+              onClick={() => selectedUser.id === "dawit" ? openParkingModal() : setShowAddPaymentModal(true)}>
+              {selectedUser.id === "dawit" ? <><FaCamera />{t(" Add Parking")}</> : t("+ Add Payment")}
+            </button>
+          )}
         </div>
-      )}
-
-      {/* Transactions List Table / Custom Table */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "25px", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
-        <h2 style={{ fontSize: "20px", fontWeight: "600", color: "#20231f", margin: 0 }}>
-          {t(subTab === "transactions" ? "Transactions History" : selectedUser.id === "dawit" ? "Parking Payments" : "Suqe Payments")}
-        </h2>
-        {subTab !== "transactions" && (
-          <button
-            className="back-btn parking-add-entry"
-            onClick={() => selectedUser.id === "dawit" ? openParkingModal() : setShowAddPaymentModal(true)}
-            style={{ background: "#eeb833", borderColor: "#eeb833", color: "#000" }}
-          >
-            {selectedUser.id === "dawit" ? <><FaCamera />{t(" Add Parking")}</> : "+ Add Payment"}
+        {["dawit", "yiss"].includes(selectedUser.id) && <nav className="insight-tabs">
+          <button type="button" aria-current={subTab === "transactions" ? "page" : undefined}
+            onClick={() => setSubTab("transactions")}>{t("Receipts")}</button>
+          <button type="button" aria-current={subTab !== "transactions" ? "page" : undefined}
+            onClick={() => setSubTab(selectedUser.id === "dawit" ? "parking" : "suqe")}>
+            {t(selectedUser.id === "dawit" ? "Parking Payments" : "Suqe Payments")}
           </button>
-        )}
-      </div>
-
-      {displayTxs.length > 0 ? (
-        <table className="transaction-table">
-          <thead>
-            <tr>
-              <th>{t("ID")}</th>
-              <th>{t("Amount")}</th>
-              <th>{t("Date / Time")}</th>
-              <th>
-                {t(subTab === "transactions"
-                  ? "Reference no"
-                  : selectedUser.id === "dawit"
-                    ? "Plate Number / Ref"
-                    : "Shop / Grocery Name")
-                }
-              </th>
-              <th>{t("Narrative")}</th>
-              <th>{t("Receipt")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayTxs.map((tx, idx) => (
-              <tr
-                key={tx.id}
-                className={tx.is_withdraw === false ? "deposit-row" : "transaction-row"}
-                onContextMenu={(event) => subTab !== "transactions" && openActionMenu(event, tx)}
-                onTouchStart={(event) => subTab !== "transactions" && startLongPress(event, tx)}
-                onTouchEnd={stopLongPress}
-                onTouchMove={stopLongPress}
-                onTouchCancel={stopLongPress}
-              >
-                <td>{t(idx + 1)}</td>
-                <td className="amount">{t(subTab === "transactions" ? formatTransactionAmount(tx.amount) : `${money(tx.amount)} ETB`)}</td>
-                <td className="date-cell">{tx.date}</td>
-                <td>{tx.reference}</td>
-                <td>
-                  <span className={`user-inline-badge badge-${selectedUser.id}`} style={{ marginLeft: 0, marginRight: "8px" }}>
-                    {t(tx.category)}
-                  </span>
-                  {t(tx.narrative)}
-                </td>
-                <td className="action">
-                  {!tx.is_custom && tx.receipt_url ? (
-                    <ReceiptLink transaction={tx}>{t("View")}</ReceiptLink>
-                  ) : (
-                    "-"
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className="analytics-card" style={{ textAlign: "center", padding: "40px", color: "#74796e" }}>
-          {t(dbSaving ? "Processing..." : `No ${subTab === "transactions" ? "receipt transactions" : subTab === "parking" ? "parking payments" : "suqe payments"} registered`)}
-        </div>
-      )}
+        </nav>}
+        <PersonPayments rows={displayTxs} onMenu={openActionMenu}
+          gestures={tx => tx.is_custom ? {
+            onContextMenu: event => openActionMenu(event, tx),
+            onTouchStart: event => startLongPress(event, tx),
+            onTouchEnd: stopLongPress, onTouchMove: stopLongPress, onTouchCancel: stopLongPress
+          } : {}} />
+      </section>
 
       {/* Modal for adding/editing parking/suqe payments */}
       {showAddPaymentModal && (

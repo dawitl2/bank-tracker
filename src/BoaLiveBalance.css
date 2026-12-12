@@ -58,6 +58,3 @@
 .boa-live .bank-history { border: 0; padding: 0; box-shadow: none; margin: 12px 0 0; }
 .desktop-card .boa-live { margin: 12px 0 16px; }
 .desktop-card .boa-live .bank-history { max-height: 340px; overflow-y: auto; }
-.balance-dashboard.theme-dashen .analytics-switcher { grid-template-columns: 1fr; }
-.balance-dashboard.theme-dashen .analytics-switcher button.active { background: var(--enku-accent); color: var(--enku-overview-base); }
-.balance-dashboard.theme-dashen .analytics-card > span { color: var(--enku-accent); }

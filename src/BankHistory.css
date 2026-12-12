@@ -1,46 +1,41 @@
-.bank-history {
-  box-sizing: border-box;
-  grid-column: 1 / -1;
-  width: 100%;
-  min-width: 0;
-  background: var(--app-surface, #fff);
-  color: var(--app-ink, #202625);
-  border: 1px solid #89968f33;
-  border-radius: 22px;
-  padding: 16px;
-  text-align: left;
-}
-[data-app-theme="dark"] .bank-history { color: #f4f3ee; background: var(--app-surface, #222622); }
-.balance-dashboard > .bank-history { margin: 16px auto; }
-.summary-card .bank-history { padding: 0; border: none; background: transparent; }
+.bank-history.insight-sheet { width: 100%; container-type: inline-size; }
+.balance-dashboard > .bank-history { margin: 8px auto; }
 .bank-history-head, .bank-history label, .bank-history button {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 40px;
+  gap: 9px;
 }
-.bank-history-head { justify-content: space-between; }
-.bank-history h3 { font-size: 17px; margin: 0; }
+.bank-history-head { justify-content: space-between; margin-bottom: 12px; }
 .bank-history button {
   justify-content: center;
-  padding: 0 14px;
+  padding: 8px 10px;
+  min-height: 36px;
   border: 0;
   color: inherit;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  background: #849b9130;
-  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--sheet-tint);
+  border-radius: 9px;
   cursor: pointer;
 }
 .bank-history button.bank-history-remove { width: 100%; margin: 10px 0; background: #ae3131; color: white; }
 .bank-history button:disabled { opacity: .55; cursor: default; }
-.bank-history input[type="checkbox"] { width: 19px; height: 19px; accent-color: #24765e; margin: 0; flex-shrink: 0; }
-.bank-month { font-size: 16px; font-weight: 700; margin-top: 8px; }
-.bank-day { font-size: 13px; font-weight: 600; background: #849b9119; padding: 0 8px; border-radius: 10px; }
-.bank-entry { padding: 10px 0; font-size: 14px; border-bottom: 1px solid #89968f33; }
-.bank-entry span:last-child { text-align: right; margin-left: auto; font-variant-numeric: tabular-nums; }
-.bank-entry small { display: block; margin-top: 3px; opacity: .8; font-size: 12px; }
-.bank-entry .deposit { color: #137555; }
-[data-app-theme="dark"] .bank-entry .deposit { color: #83dbb3; }
-.bank-history label:has(input) { cursor: pointer; }
+.bank-history input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; width: 18px; height: 18px; accent-color: #24765e; margin: 0; flex-shrink: 0; }
+.bank-month { font-size: 14px; font-weight: 680; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sheet-border); }
+.bank-month span { padding: 1px 7px; border-radius: 6px; background: var(--sheet-tint); font-size: 12px; }
+.bank-day { font-size: 12px; font-weight: 540; padding: 10px 0 2px; color: var(--sheet-muted); }
+.bank-entry { padding: 12px 0; font-size: 14px; }
+.bank-entry + .bank-entry { border-top: 1px solid var(--sheet-border); }
+.bank-entry span:last-child { text-align: right; margin-left: auto; }
+.bank-entry small { display: block; margin-top: 2px; font-size: 11px; }
+.bank-entry-type { font-weight: 620; }
+.bank-entry .deposit { color: var(--income); }
+.bank-history .bank-entry:has(input:checked) { background: var(--sheet-tint); border-radius: 8px; }
+.bank-history label:has(input) { cursor: pointer; min-height: 36px; }
+@container (max-width: 290px) {
+  .bank-entry .flow-icon { display: none; }
+  .bank-entry { font-size: 13px; }
+  .bank-entry small { overflow-wrap: anywhere; }
+  .bank-history-head { flex-wrap: wrap; }
+}

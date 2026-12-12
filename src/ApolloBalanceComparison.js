@@ -1,6 +1,7 @@
 import { useLanguage } from "./Language";
-import { formatTransactionAmount } from "./transactionAmount";
 import "./ApolloBalanceComparison.css";
+
+const differenceAmount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const balanceValue = value => {
   if (value === null || value === undefined || String(value).trim() === "") return null;
@@ -23,7 +24,7 @@ export default function ApolloBalanceComparison({ apolloBalance, regularBalance,
     } else {
       tone = difference > 0 ? "surplus" : "deficit";
       label = difference > 0 ? "Surplus" : "Deficit";
-      amount = `${difference > 0 ? "+" : "−"}${formatTransactionAmount(Math.abs(difference))}`;
+      amount = `${difference > 0 ? "+" : "−"}${differenceAmount.format(Math.abs(difference))}`;
     }
   }
   return (
