@@ -332,6 +332,25 @@ test.each([390, 1280])("the overview counts each configured account once and sep
   expect(overview.getByText("149.00")).toBeInTheDocument();
 });
 
+test.each([390, 1280])("an undated manual balance is visible without counting as recent at %s px", async (width) => {
+  window.innerWidth = width;
+  const readEnkuBalances = jest.fn(async () => ({ balances: [
+    { bank: "bank_of_abyssinia", currency: "ETB", amount_minor: 3700, observed_at: null, manual: true }
+  ] }));
+  useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
+  await openEntry("/");
+
+  const card = within(width < 900
+    ? document.querySelector(".balance-account-overview")
+    : screen.getByRole("article", { name: "Bank of Abyssinia" }));
+  expect(await card.findByText(width < 900 ? "37.00" : "ETB 37.00")).toBeInTheDocument();
+  expect(card.getByText("Manual observation")).toBeInTheDocument();
+  expect(card.getByText("Observation date unknown")).toBeInTheDocument();
+  const overview = within(screen.getByRole("region", { name: "Balance overview" }));
+  expect(overview.getByText("No recent ETB balances")).toBeInTheDocument();
+  expect(overview.getByText("5 missing · 0 older than 24 hours · 1 unknown date")).toBeInTheDocument();
+});
+
 test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", async (width) => {
   window.innerWidth = width;
   localStorage.removeItem("authenticated");

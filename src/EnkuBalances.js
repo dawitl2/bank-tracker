@@ -17,11 +17,14 @@ const validBanks = new Set(enkuCards.map(card => card.bank));
 function latestByBank(rows) {
   const balances = {};
   for (const row of rows) {
+    const dated = typeof row?.observed_at === "string" && Number.isFinite(Date.parse(row.observed_at));
     if (!validBanks.has(row?.bank) || typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency) ||
         !Number.isSafeInteger(row.amount_minor) || row.amount_minor < 0 || row.amount_minor > MAX_BALANCE_MINOR ||
-        typeof row.observed_at !== "string" || !Number.isFinite(Date.parse(row.observed_at))) continue;
+        (!dated && !(row.manual === true && row.observed_at === null))) continue;
     const current = balances[row.bank];
-    if (!current || Date.parse(row.observed_at) > Date.parse(current.observed_at)) {
+    if (!current || (current.manual === true && row.manual !== true) ||
+        ((current.manual === true) === (row.manual === true) && dated &&
+          (current.observed_at === null || Date.parse(row.observed_at) > Date.parse(current.observed_at)))) {
       balances[row.bank] = row;
     }
   }
@@ -33,10 +36,13 @@ function summarizeBalances(balances, now) {
   let recent = 0;
   let stale = 0;
   let missing = 0;
+  let undated = 0;
   for (const bank of validBanks) {
     const snapshot = balances[bank];
     if (!snapshot) {
       missing++;
+    } else if (snapshot.observed_at === null) {
+      undated++;
     } else if (now - Date.parse(snapshot.observed_at) >= RECENT_BALANCE_MS) {
       stale++;
     } else {
@@ -45,7 +51,7 @@ function summarizeBalances(balances, now) {
       totals.set(currency, (totals.get(currency) ?? 0) + amount_minor);
     }
   }
-  return { totals, recent, stale, missing };
+  return { totals, recent, stale, missing, undated };
 }
 
 export function useEnkuBalances(selected) {
@@ -115,11 +121,13 @@ function EnkuObservation({ snapshot, unavailable }) {
   const locale = language === "am" ? "am-ET" : "en-ET";
   const formatDate = options => new Intl.DateTimeFormat(locale, options).format(date);
 
-  if (!date && !unavailable) return null;
+  if (!snapshot && !unavailable) return null;
   return <div className="enku-observation" aria-live="polite">
-    {date && <>
-      <span>{t("Observed")}</span>
-      <time dateTime={timestamp}>{formatDate({ dateStyle: "medium", timeStyle: "medium" })}</time>
+    {snapshot && <>
+      <span>{t(snapshot.manual ? "Manual observation" : "Observed")}</span>
+      {date
+        ? <time dateTime={timestamp}>{formatDate({ dateStyle: "medium", timeStyle: "medium" })}</time>
+        : <small>{t("Observation date unknown")}</small>}
     </>}
     {unavailable && <small>{t("Balance update unavailable")}</small>}
   </div>;
@@ -128,7 +136,12 @@ function EnkuObservation({ snapshot, unavailable }) {
 export function EnkuOverview({ result, bank, hidden, onToggle }) {
   const { t, language } = useLanguage();
   const { balances, enabled, hasLoaded, unavailable } = result;
-  const { totals, recent, stale, missing } = summarizeBalances(balances, Date.now());
+  const { totals, recent, stale, missing, undated } = summarizeBalances(balances, Date.now());
+  const coverage = [
+    `${missing} ${t("missing")}`,
+    `${stale} ${t("older than 24 hours")}`,
+    ...(undated ? [`${undated} ${t("unknown date")}`] : [])
+  ];
   const etb = totals.get("ETB");
   const otherTotals = Array.from(totals).filter(([currency]) => currency !== "ETB");
   const display = (currency, amount_minor) =>
@@ -156,8 +169,8 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
           </dl>}
           {enabled && hasLoaded && (
             <p>{recent} / {validBanks.size} {t("accounts updated in the last 24 hours")}
-              {(missing > 0 || stale > 0) && <span className="enku-overview-counts">
-                {missing} {t("missing")} · {stale} {t("older than 24 hours")}
+              {(missing > 0 || stale > 0 || undated > 0) && <span className="enku-overview-counts">
+                {coverage.join(" · ")}
               </span>}
             </p>
           )}

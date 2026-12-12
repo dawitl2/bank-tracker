@@ -1506,6 +1506,7 @@ function Balance({
   const locale = language === "am" ? "am-ET" : "en-ET";
   const observationTime = observation && new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(observation);
   const observationDate = observation && new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(observation);
+  const observationDetail = observationDate || t(enkuSnapshot ? "Observation date unknown" : "No observation yet");
 
   const requestVisibility = () => { setShowBalance(current => !current); };
 
@@ -1654,10 +1655,11 @@ function Balance({
                 </button>
               </div>
               {isEnku ? (
-                <AccountActivity label={t("Observed")} value={observationTime || "—"} timestamp={observedAt} live
+                <AccountActivity label={t(enkuSnapshot?.manual ? "Manual observation" : "Observed")}
+                  value={observationTime || "—"} timestamp={observedAt} live
                   detail={enkuUnavailable
-                    ? [observationDate, t("Balance update unavailable")].filter(Boolean).join(" · ")
-                    : observationDate || t("No observation yet")} />
+                    ? [enkuSnapshot && observationDetail, t("Balance update unavailable")].filter(Boolean).join(" · ")
+                    : observationDetail} />
               ) : isFlipped ? (
                 <ApolloBalanceComparison apolloBalance={boaSmsState?.current_balance} regularBalance={balance}
                   loading={isSmsNumberLoading} locked={apolloLocked} hidden={!showBalance} />
