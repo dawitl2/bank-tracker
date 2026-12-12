@@ -10,6 +10,13 @@ public final class SmsSyncJob extends JobService {
         cancellations.put(parameters.getJobId(), stopped);
         new Thread(() -> {
             boolean retry = false;
+            if (SmsInbox.canRead(this)) {
+                try {
+                    SmsInbox.readLatestDashen(this);
+                } catch (RuntimeException error) {
+                    android.util.Log.w("SmsSyncJob", "Could not recover the local Dashen balance", error);
+                }
+            }
             try {
                 DashenSync.sync(this, stopped);
             } catch (Exception error) {

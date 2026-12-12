@@ -81,7 +81,7 @@ test("guest Balance shows the original cards without any private reads or select
   expect(screen.queryByRole("group", { name: "Balance accounts" })).not.toBeInTheDocument();
   const cards = screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Dashen Bank card)$/ });
   expect(cards.map(card => [card.alt, card.getAttribute("src")]))
-    .toEqual([["Main bank card", "/card.png"], ["Telebirr card", "/card3.png"], ["Dashen Bank card", "/cards/enku/dashen.webp"]]);
+    .toEqual([["Main bank card", "/card.png"], ["Telebirr card", "/card3.png"], ["Dashen Bank card", "/cards/dawit/teal.webp"]]);
 
   expect(readEnkuBalances).not.toHaveBeenCalled();
   expect(screen.queryByAltText("Apollo bank card")).not.toBeInTheDocument();

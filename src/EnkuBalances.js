@@ -177,7 +177,8 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
 
   return (
     <section className="enku-overview" aria-label={t("Balance overview")} data-enku-theme={bank}>
-      {result.owner !== "yiss" && <FaydaCard key={profile?.username || "guest"} readDetails={enabled ? readEnkuFayda : undefined} />}
+      <FaydaCard key={result.owner + ":" + (profile?.username || "guest")}
+        readDetails={result.owner === "enku" && enabled ? readEnkuFayda : undefined} />
       <div className="enku-overview-summary">
         <div className="enku-overview-head">
           <h2>{t("Total ETB")}</h2>

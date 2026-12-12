@@ -56,6 +56,20 @@ final class SmsInbox {
         }
     }
 
+    static void readLatestDashen(Context context) {
+        long storedAt = LocalBalance.DASHEN.latest(context).receivedAt;
+        try (Cursor cursor = context.getContentResolver().query(Telephony.Sms.Inbox.CONTENT_URI,
+                COLUMNS, "address COLLATE NOCASE = ? AND date > ?",
+                new String[]{DashenParser.SENDER, Long.toString(storedAt)}, "date DESC, _id DESC")) {
+            while (cursor != null && cursor.moveToNext()) {
+                DashenParser entry = DashenParser.parse(cursor.getString(0), cursor.getString(1));
+                if (entry == null || cursor.getLong(2) > System.currentTimeMillis() + 60000) continue;
+                LocalBalance.DASHEN.record(context, entry.balanceText(), cursor.getLong(2));
+                return;
+            }
+        }
+    }
+
     static List<Entry> recentTransactions(Context context) {
         List<Entry> entries = new ArrayList<>();
         String cutoff = String.valueOf(System.currentTimeMillis() - MONTH_MILLIS);

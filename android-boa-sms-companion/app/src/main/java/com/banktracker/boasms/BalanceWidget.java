@@ -22,12 +22,14 @@ import java.util.Map;
 
 public class BalanceWidget extends AppWidgetProvider {
     private static final String TOGGLE = "com.banktracker.boasms.TOGGLE_WIDGET_BALANCE";
+    private static final String SWITCH = "com.banktracker.boasms.SWITCH_WIDGET_CARD";
+    private static final String DASHEN_PAGE = "dashen_page_";
     private static final String HIDDEN = "hide_balances";
 
-    static boolean requestPin(Context context) {
+    static boolean requestPin(Context context, LocalBalance account) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         return manager.isRequestPinAppWidgetSupported()
-            && manager.requestPinAppWidget(component(context, LocalBalance.APOLLO), null, null);
+            && manager.requestPinAppWidget(component(context, account), null, null);
     }
 
     LocalBalance account() {
@@ -43,7 +45,9 @@ public class BalanceWidget extends AppWidgetProvider {
         PendingResult result = goAsync();
         new Thread(() -> {
             try {
-                if (account == LocalBalance.TELEBIRR) {
+                if (account == LocalBalance.DASHEN) {
+                    SmsInbox.readLatestDashen(context);
+                } else if (account == LocalBalance.TELEBIRR) {
                     SmsInbox.readLatestTelebirr(context);
                 } else {
                     SmsInbox.readLatest(context);
@@ -63,7 +67,7 @@ public class BalanceWidget extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (!TOGGLE.equals(intent.getAction())) {
+        if (!TOGGLE.equals(intent.getAction()) && !SWITCH.equals(intent.getAction())) {
             super.onReceive(context, intent);
             return;
         }
@@ -72,6 +76,13 @@ public class BalanceWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         var info = manager.getAppWidgetInfo(id);
         if (info == null || !component(context, account()).equals(info.provider)) return;
+        if (SWITCH.equals(intent.getAction())) {
+            if (account() != LocalBalance.APOLLO) return;
+            SharedPreferences prefs = widgetPreferences(context);
+            prefs.edit().putBoolean(DASHEN_PAGE + id, !prefs.getBoolean(DASHEN_PAGE + id, false)).apply();
+            render(context, manager, id, account());
+            return;
+        }
         widgetPreferences(context).edit().putBoolean(HIDDEN, !isHidden(context, manager)).apply();
         updateAll(context);
     }
@@ -79,7 +90,7 @@ public class BalanceWidget extends AppWidgetProvider {
     @Override
     public void onDeleted(Context context, int[] ids) {
         SharedPreferences.Editor editor = widgetPreferences(context).edit();
-        for (int id : ids) editor.remove(String.valueOf(id)).remove("telebirr_" + id);
+        for (int id : ids) editor.remove(String.valueOf(id)).remove("telebirr_" + id).remove(DASHEN_PAGE + id);
         editor.apply();
     }
 
@@ -90,16 +101,27 @@ public class BalanceWidget extends AppWidgetProvider {
         }
     }
 
-    private static void render(Context context, AppWidgetManager manager, int id, LocalBalance account) {
+    private static void render(Context context, AppWidgetManager manager, int id, LocalBalance provider) {
+        // A Samsung stack is launcher-owned. Make Dashen reachable from an existing
+        // BOA widget even before the dedicated Dashen widget is added to the stack.
+        LocalBalance account = provider == LocalBalance.APOLLO && widgetPreferences(context).getBoolean(DASHEN_PAGE + id, false)
+            ? LocalBalance.DASHEN : provider;
+        PendingIntent switchCard = null;
+        if (provider == LocalBalance.APOLLO) {
+            Intent flip = new Intent(SWITCH).setComponent(component(context, provider))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            switchCard = PendingIntent.getBroadcast(context, id, flip,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
         boolean hidden = isHidden(context, manager);
         String amount = hidden ? context.getString(R.string.balance_hidden) : account.latest(context).displayAmount(context);
-        Intent intent = new Intent(TOGGLE).setComponent(component(context, account))
+        Intent intent = new Intent(TOGGLE).setComponent(component(context, provider))
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         PendingIntent toggle = PendingIntent.getBroadcast(context, id, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Bundle options = manager.getAppWidgetOptions(id);
-        RemoteViews views = content(context, account, hidden, amount, toggle);
+        RemoteViews views = content(context, account, hidden, amount, toggle, switchCard);
         if (Build.VERSION.SDK_INT >= 31) {
             List<SizeF> sizes = widgetSizes(options);
             Map<SizeF, RemoteViews> layouts = new LinkedHashMap<>();
@@ -107,7 +129,7 @@ public class BalanceWidget extends AppWidgetProvider {
                 for (SizeF size : sizes) {
                     if (layouts.size() == 16) break;
                     if (size.getWidth() <= 0 || size.getHeight() <= 0) continue;
-                    RemoteViews sized = content(context, account, hidden, amount, toggle);
+                    RemoteViews sized = content(context, account, hidden, amount, toggle, switchCard);
                     fit(context, sized, size.getWidth(), size.getHeight(), account, amount);
                     layouts.put(size, sized);
                 }
@@ -130,10 +152,15 @@ public class BalanceWidget extends AppWidgetProvider {
             : options.getParcelableArrayList(key);
     }
 
-    private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount, PendingIntent toggle) {
+    private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount, PendingIntent toggle, PendingIntent switchCard) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.balance_widget);
         views.setImageViewResource(R.id.widget_card, account.artwork);
         views.setContentDescription(R.id.widget_card, context.getString(account.artworkDescription));
+        if (switchCard != null) {
+            views.setContentDescription(R.id.widget_card, context.getString(account == LocalBalance.DASHEN
+                ? R.string.switch_to_boa : R.string.switch_to_dashen));
+            views.setOnClickPendingIntent(R.id.widget_card, switchCard);
+        }
         views.setTextViewText(R.id.widget_amount, amount);
         views.setImageViewResource(R.id.widget_eye, hidden ? R.drawable.ic_balance_hidden : R.drawable.ic_balance_visible);
         views.setContentDescription(R.id.widget_toggle, context.getString(hidden ? R.string.show_balance : R.string.hide_balance));
@@ -181,14 +208,18 @@ public class BalanceWidget extends AppWidgetProvider {
     }
 
     private static ComponentName component(Context context, LocalBalance account) {
-        return new ComponentName(context, account == LocalBalance.APOLLO ? BalanceWidget.class : TelebirrBalanceWidget.class);
+        return new ComponentName(context, switch (account) {
+            case APOLLO -> BalanceWidget.class;
+            case TELEBIRR -> TelebirrBalanceWidget.class;
+            case DASHEN -> DashenBalanceWidget.class;
+        });
     }
 
     private static boolean isHidden(Context context, AppWidgetManager manager) {
         SharedPreferences preferences = widgetPreferences(context);
         if (preferences.contains(HIDDEN)) return preferences.getBoolean(HIDDEN, false);
 
-        // Carry the previous Apollo setting over to both native stack pages.
+        // Carry the previous Apollo setting over to all native stack pages.
         boolean hidden = false;
         for (int id : manager.getAppWidgetIds(component(context, LocalBalance.APOLLO))) {
             if (preferences.getBoolean(String.valueOf(id), false)) {

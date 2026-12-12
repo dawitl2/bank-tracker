@@ -19,6 +19,10 @@ final class DashenParser {
         balance = minorUnits(match.group(3));
     }
 
+    String balanceText() {
+        return BigDecimal.valueOf(balance, 2).toPlainString();
+    }
+
     private static long minorUnits(String value) {
         return new BigDecimal(value.replace(",", "")).movePointRight(2).longValueExact();
     }

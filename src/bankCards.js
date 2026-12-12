@@ -4,7 +4,7 @@ import enkuBanks from "./enkuBanks.json";
 export const dawitCards = [
   { id: "primary", bank: "bank_of_abyssinia", name: "Bank of Abyssinia", image: "/card.png", alt: "Main bank card" },
   { id: "telebirr", bank: "telebirr", name: "Telebirr", image: "/card3.png", alt: "Telebirr card" },
-  { ...enkuBanks.find(card => card.bank === "dashen"), alt: "Dashen Bank card" }
+  { id: "dashen", bank: "dashen", name: "Dashen Bank", image: "/cards/dawit/teal.webp", alt: "Dashen Bank card" }
 ];
 export const enkuCards = enkuBanks.map(card => ({ ...card, title: card.name, alt: `${card.name} card` }));
 

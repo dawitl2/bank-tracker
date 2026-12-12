@@ -26,7 +26,11 @@ public final class SmsReceiver extends BroadcastReceiver {
         }
 
         if (DashenParser.SENDER.equalsIgnoreCase(sender)) {
-            if (DashenParser.parse(sender, text) != null) DashenSync.schedule(context);
+            DashenParser transfer = DashenParser.parse(sender, text);
+            if (transfer != null) {
+                LocalBalance.DASHEN.record(context, transfer.balanceText(), receivedAt);
+                DashenSync.schedule(context);
+            }
             return;
         }
 

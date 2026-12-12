@@ -3,6 +3,7 @@
         tools:replace="android:label,android:usesCleartextTraffic">
         <activity android:name=".MainActivity" tools:node="remove" />
         <receiver android:name=".BalanceWidget" tools:node="remove" />
+        <receiver android:name=".DashenBalanceWidget" tools:node="remove" />
         <receiver android:name=".TelebirrBalanceWidget" tools:node="remove" />
         <receiver android:name=".SmsReceiver" tools:node="remove" />
         <receiver android:name=".BootReceiver" tools:node="remove" />

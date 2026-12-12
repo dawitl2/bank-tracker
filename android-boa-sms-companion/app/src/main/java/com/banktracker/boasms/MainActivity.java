@@ -51,8 +51,8 @@ public final class MainActivity extends Activity {
     private Button permissionButton;
     private TextView balanceAmount;
     private TextView balanceDate;
-    private Button apolloTab;
-    private Button telebirrTab;
+    private final java.util.EnumMap<LocalBalance, Button> tabs = new java.util.EnumMap<>(LocalBalance.class);
+    private Button pinButton;
     private LocalBalance selectedBalance = LocalBalance.APOLLO;
     private TextView lastStatus;
     private TextView lastExtracted;
@@ -67,23 +67,25 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState != null && savedInstanceState.getBoolean("telebirr_selected")) {
-            selectedBalance = LocalBalance.TELEBIRR;
+        if (savedInstanceState != null) {
+            String restored = savedInstanceState.getString("selected_balance");
+            for (LocalBalance account : LocalBalance.values()) {
+                if (account.name().equals(restored)) selectedBalance = account;
+            }
         }
         buildUi();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        outState.putBoolean("telebirr_selected", selectedBalance == LocalBalance.TELEBIRR);
+        outState.putString("selected_balance", selectedBalance.name());
         super.onSaveInstanceState(outState);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        LocalBalance.APOLLO.preferences(this).registerOnSharedPreferenceChangeListener(balanceListener);
-        LocalBalance.TELEBIRR.preferences(this).registerOnSharedPreferenceChangeListener(balanceListener);
+        for (LocalBalance account : LocalBalance.values()) account.preferences(this).registerOnSharedPreferenceChangeListener(balanceListener);
         SettingsStore.getPrefs(this).registerOnSharedPreferenceChangeListener(statusListener);
         refreshBalance();
         lastStatus.setText(SettingsStore.getLastStatus(this));
@@ -100,8 +102,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        LocalBalance.APOLLO.preferences(this).unregisterOnSharedPreferenceChangeListener(balanceListener);
-        LocalBalance.TELEBIRR.preferences(this).unregisterOnSharedPreferenceChangeListener(balanceListener);
+        for (LocalBalance account : LocalBalance.values()) account.preferences(this).unregisterOnSharedPreferenceChangeListener(balanceListener);
         SettingsStore.getPrefs(this).unregisterOnSharedPreferenceChangeListener(statusListener);
         super.onStop();
     }
@@ -158,12 +159,16 @@ public final class MainActivity extends Activity {
         hero.setBackground(gradient);
         hero.setPadding(dp(20), dp(20), dp(20), dp(20));
         LinearLayout balanceTabs = new LinearLayout(this);
-        apolloTab = button(getString(R.string.account_apollo), false, () -> selectBalance(LocalBalance.APOLLO));
-        telebirrTab = button(getString(R.string.account_telebirr), false, () -> selectBalance(LocalBalance.TELEBIRR));
-        balanceTabs.addView(apolloTab, new LinearLayout.LayoutParams(0, dp(44), 1));
-        LinearLayout.LayoutParams telebirrTabParams = new LinearLayout.LayoutParams(0, dp(44), 1);
-        telebirrTabParams.setMarginStart(dp(8));
-        balanceTabs.addView(telebirrTab, telebirrTabParams);
+        for (LocalBalance account : LocalBalance.values()) {
+            Button tab = button(getString(account.name), false, () -> selectBalance(account));
+            tab.setPadding(dp(4), 0, dp(4), 0);
+            tab.setSingleLine();
+            tab.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(44), 1);
+            if (!tabs.isEmpty()) params.setMarginStart(dp(6));
+            tabs.put(account, tab);
+            balanceTabs.addView(tab, params);
+        }
         add(hero, balanceTabs, 0);
         add(hero, text(getString(R.string.balance_label), 13, 0xFFE8DBCE, "sans-serif"), 16);
         balanceAmount = text("", 33, Color.WHITE, "sans-serif-black");
@@ -183,7 +188,9 @@ public final class MainActivity extends Activity {
                 if (start == null) return false;
                 float dx = end.getX() - start.getX();
                 if (Math.abs(dx) < dp(48) || Math.abs(dx) <= Math.abs(end.getY() - start.getY())) return false;
-                selectBalance(dx < 0 ? LocalBalance.TELEBIRR : LocalBalance.APOLLO);
+                LocalBalance[] accounts = LocalBalance.values();
+                int next = selectedBalance.ordinal() + (dx < 0 ? 1 : -1);
+                selectBalance(accounts[Math.floorMod(next, accounts.length)]);
                 return true;
             }
         });
@@ -191,12 +198,13 @@ public final class MainActivity extends Activity {
         add(root, hero, 18);
 
         LinearLayout widget = section("Home screen widget");
-        add(widget, text("On a Samsung home screen, use Create stack on Apollo Balance and add Telebirr Balance.", 14, MUTED, "sans-serif"), 5);
-        add(widget, button("Add balance widget", true, () -> {
-            if (!BalanceWidget.requestPin(this)) {
-                Toast.makeText(this, "Touch and hold the home screen, then open Widgets and find Apollo Balance.", Toast.LENGTH_LONG).show();
+        add(widget, text("Tap the Apollo card to switch between BOA and Dashen. Tap the eye to hide or show all balances. For a third swipeable card, hold the stack, choose Edit stack and add Dashen Balance.", 14, MUTED, "sans-serif"), 5);
+        pinButton = button("", true, () -> {
+            if (!BalanceWidget.requestPin(this, selectedBalance)) {
+                Toast.makeText(this, "Open Widgets and find " + getString(selectedBalance.name) + " Balance.", Toast.LENGTH_LONG).show();
             }
-        }), 13);
+        });
+        add(widget, pinButton, 13);
         add(root, widget, 14);
 
         LinearLayout sms = section("SMS activity");
@@ -207,7 +215,7 @@ public final class MainActivity extends Activity {
         add(sms, permissionButton, 10);
         add(sms, button("Refresh balances from SMS", false, () -> {
             refreshInbox();
-            if (SmsInbox.canRead(this)) Toast.makeText(this, "Checking BOA and Telebirr messages…", Toast.LENGTH_SHORT).show();
+            if (SmsInbox.canRead(this)) Toast.makeText(this, "Checking BOA, Telebirr and Dashen messages…", Toast.LENGTH_SHORT).show();
         }), 10);
         lastExtracted = text("", 13, MUTED, "sans-serif");
         add(sms, disclosure("Latest SMS details", lastExtracted), 6);
@@ -266,8 +274,8 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshBalance() {
-        styleBalanceTab(apolloTab, selectedBalance == LocalBalance.APOLLO);
-        styleBalanceTab(telebirrTab, selectedBalance == LocalBalance.TELEBIRR);
+        tabs.forEach((account, tab) -> styleBalanceTab(tab, selectedBalance == account));
+        pinButton.setText(getString(R.string.pin_account, getString(selectedBalance.name)));
         LocalBalance.Snapshot snapshot = selectedBalance.latest(this);
         balanceAmount.setText(snapshot.displayAmount(this));
         balanceDate.setText(snapshot.receivedAt > 0
@@ -278,6 +286,11 @@ public final class MainActivity extends Activity {
     private void refreshInbox() {
         if (!SmsInbox.canRead(this)) return;
         executor.execute(() -> {
+            try {
+                SmsInbox.readLatestDashen(this);
+            } catch (RuntimeException error) {
+                android.util.Log.w("MainActivity", "Could not read Dashen SMS", error);
+            }
             try {
                 SmsInbox.readLatestTelebirr(this);
             } catch (RuntimeException error) {

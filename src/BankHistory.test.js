@@ -45,7 +45,7 @@ test.each([390,1280])("Yiss opens only her cards at %i px and Dawit can view bot
   const readHistory = jest.fn(async owner => owner === "dawit" ? { events:[] } : ({
     events:mixed, balances:[{ bank:"cbe",currency:"ETB",amount_minor:31234,observed_at:"2026-02-10T10:00:00Z" }]
   }));
-  const context = { profile:{username:"yiss"}, readHistory, removeHistory:jest.fn(), checking:false };
+  const context = { profile:{username:"yiss"}, readEnkuFayda:jest.fn(), readHistory, removeHistory:jest.fn(), checking:false };
   useProfile.mockReturnValue(context);
   const app = await act(async () => render(<App />));
   expect(window.location.pathname).toBe("/balance");
@@ -53,7 +53,15 @@ test.each([390,1280])("Yiss opens only her cards at %i px and Dawit can view bot
   expect(screen.getByAltText("Commercial Bank of Ethiopia card")).toHaveAttribute("src","/cards/enku/cbe.webp");
   expect(screen.getByAltText("Bank of Abyssinia card")).toHaveAttribute("src","/cards/enku/bank-of-abyssinia.webp");
   expect(screen.queryByAltText("Dashen Bank card")).toBeNull();
-  expect(screen.queryByAltText("Fayda card specimen")).toBeNull();
+  const checkBlankTemplate = () => {
+    const overview = within(screen.getByRole("region", { name:"Balance overview" }));
+    expect(overview.getByAltText("Fayda card specimen")).toHaveAttribute("src","/cards/enku/fayda-specimen.webp");
+    expect(overview.queryByAltText("Profile photo")).toBeNull();
+    expect(overview.queryByLabelText("Full name")).toBeNull();
+    expect(overview.queryByLabelText("Date of birth")).toBeNull();
+    expect(context.readEnkuFayda).not.toHaveBeenCalled();
+  };
+  checkBlankTemplate();
   expect(screen.getByText("ETB 1.00")).toBeInTheDocument();
   expect(screen.getByText("Select")).toBeInTheDocument();
   expect(readHistory).toHaveBeenCalledWith("yiss");
@@ -65,6 +73,7 @@ test.each([390,1280])("Yiss opens only her cards at %i px and Dawit can view bot
   fireEvent.click(menu.getByRole("button",{name:"Dawit"}));
   expect(menu.getByRole("button",{name:"Enku Atnafu"})).toBeInTheDocument();
   await act(async () => fireEvent.click(menu.getByRole("button",{name:"Yiss"})));
+  checkBlankTemplate();
   expect(screen.getByText("ETB 1.00")).toBeInTheDocument();
   expect(screen.queryByText("Select")).toBeNull();
   if (width === 1280) {

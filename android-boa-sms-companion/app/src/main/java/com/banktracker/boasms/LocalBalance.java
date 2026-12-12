@@ -11,7 +11,8 @@ import java.util.Locale;
 
 enum LocalBalance {
     APOLLO("apollo_sms_balance", R.string.account_apollo, R.drawable.abyssinia_widget_card, R.string.abyssinia_card_artwork),
-    TELEBIRR("telebirr_sms_balance", R.string.account_telebirr, R.drawable.telebirr_widget_card, R.string.telebirr_card_artwork);
+    TELEBIRR("telebirr_sms_balance", R.string.account_telebirr, R.drawable.telebirr_widget_card, R.string.telebirr_card_artwork),
+    DASHEN("dashen_sms_balance", R.string.account_dashen, R.drawable.dashen_widget_card, R.string.dashen_card_artwork);
 
     static final String RECEIVED_AT = "received_at";
     private static final String AMOUNT = "amount";

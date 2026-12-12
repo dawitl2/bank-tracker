@@ -14,4 +14,11 @@
     <string name="show_balance">Show balance</string>
     <string name="abyssinia_card_artwork">Bank of Abyssinia card</string>
     <string name="telebirr_card_artwork">Telebirr card</string>
+    <string name="dashen_widget_name">Dashen Balance</string>
+    <string name="dashen_widget_description">Your latest Dashen Bank balance from SMS.</string>
+    <string name="account_dashen">Dashen</string>
+    <string name="dashen_card_artwork">Dashen Bank card</string>
+    <string name="switch_to_dashen">Bank of Abyssinia card. Tap for Dashen.</string>
+    <string name="switch_to_boa">Dashen card. Tap for Bank of Abyssinia.</string>
+    <string name="pin_account">Add %1$s balance widget</string>
 </resources>

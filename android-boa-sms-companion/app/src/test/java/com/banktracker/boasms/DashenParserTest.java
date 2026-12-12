@@ -18,6 +18,8 @@ public class DashenParserTest {
         assertEquals("withdrawal", next.kind);
         assertEquals(508000, next.amount);
         assertEquals(17917, next.balance);
+        assertEquals("179.17", next.balanceText());
+        assertEquals("0.05", DashenParser.parse("DashenBank", DEBIT.replace("179.17", "0.05")).balanceText());
     }
 
     @Test public void ignoresUnrelatedAndMalformedMessages() {
