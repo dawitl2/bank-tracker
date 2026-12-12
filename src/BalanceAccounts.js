@@ -47,7 +47,7 @@ export function useBalanceSwitcher(viewer) {
 
 export function BalanceAccountSetting({ viewer, enabled, toggle, storageFailed }) {
   const { t } = useLanguage();
-  if (viewer !== "dawit") return null;
+  if (viewer !== "dawit" && viewer !== "enku") return null;
   const label = "Show family accounts on Balance";
   return (
     <section className="settings-card bank-card-settings" aria-label={t("Balance accounts")}>
@@ -62,23 +62,23 @@ export function BalanceAccountSetting({ viewer, enabled, toggle, storageFailed }
   );
 }
 
-export function BalancePageHeader({ owner, onChange, showSwitcher }) {
+export function BalancePageHeader({ owner, onChange, owners }) {
   const { t } = useLanguage();
   return (
     <header className="balance-page-header">
       <img src="/logoTop.png" className="balance-page-brand" alt={t("Bank Tracker")} width="44" height="44" />
-      {showSwitcher && <BalanceAccountSwitcher owner={owner} onChange={onChange} />}
+      {owners.length > 1 && <BalanceAccountSwitcher owners={owners} owner={owner} onChange={onChange} />}
     </header>
   );
 }
 
-function BalanceAccountSwitcher({ owner, onChange }) {
+function BalanceAccountSwitcher({ owners, owner, onChange }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const optionsId = useId();
-  const others = Object.keys(names).filter(name => name !== owner);
+  const others = owners.filter(name => name !== owner);
 
   useEffect(() => {
     if (!open) return;

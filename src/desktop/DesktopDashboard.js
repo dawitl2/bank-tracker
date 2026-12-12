@@ -122,7 +122,7 @@ export default function DesktopDashboard({
   };
   const profileApollo = profileAccess(profile, "apollo_access");
   const [guestApolloUnlocked, setApolloUnlocked] = useState(
-    () => localStorage.getItem("apollo_visibility_day") === getVisibilityDayKey()
+    () => !profile && localStorage.getItem("apollo_visibility_day") === getVisibilityDayKey()
   );
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [passInput, setPassInput] = useState("");
@@ -289,12 +289,10 @@ export default function DesktopDashboard({
                 </button>
               </div>
 
-              {profileApollo && <>
-                <div className="desktop-detail-block">Last deposit · {analytics.lastDeposit ? "ETB " + money(analytics.lastDeposit.parsedAmount) : "—"}</div>
-                <BoaLiveBalance state={boaSmsState} events={boaSmsSummary} regularBalance={analytics.currentBalance}
+              <div className="desktop-detail-block">Last deposit · {analytics.lastDeposit ? "ETB " + money(analytics.lastDeposit.parsedAmount) : "—"}</div>
+              {profileApollo && <BoaLiveBalance state={boaSmsState} events={boaSmsSummary} regularBalance={analytics.currentBalance}
                   hidden={!showRegularBalance} loading={boaSmsLoading} refresh={fetchBoaSmsState}
-                  onCheck={() => setSmsCheckRequest(value => value + 1)} />
-              </>}
+                  onCheck={() => setSmsCheckRequest(value => value + 1)} />}
               <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "var(--desktop-surface, #f8f9fa)", padding: "6px 14px", borderRadius: "8px", border: "1px solid var(--desktop-border, #e5e7eb)", margin: "0 auto 16px" }}>
                 <span style={{ fontSize: "12px", color: "var(--desktop-dark-muted)", fontWeight: 600 }}>Account:</span>
                 <strong style={{ fontSize: "14px", letterSpacing: "0.5px", fontFamily: "monospace" }}>157741349</strong>

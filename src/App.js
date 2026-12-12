@@ -25,7 +25,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.19.22.10"; // html.css.sys.db
+const VERSION = "1.19.23.10"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -43,8 +43,8 @@ function App() {
   const { profile, checking: checkingProfile, readHistory } = useProfile();
 
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
-  const familyOnly = ["enku", "yiss"].includes(profile?.username);
-  const canSwitch = profileAccess(profile, "apollo_access");
+  const familyOnly = profile?.username === "yiss";
+  const canReadDawitSms = profileAccess(profile, "apollo_access");
   const view = familyOnly && !currentPath.startsWith("/settings") ? "balance" : mobileViewForPath(currentPath);
   useLayoutEffect(() => {
     if (familyOnly && !["/settings","/settings/accounts","/balance"].includes(currentPath)) {
@@ -66,9 +66,13 @@ function App() {
     };
   }, [preferences.darkMode]);
   const switcher = useBalanceSwitcher(profile?.username);
-  const defaultBalanceOwner = familyOnly ? profile.username : "dawit";
+  // Sharing the ledger never grants access to another profile's bank alerts.
+  const balanceOwners = canReadDawitSms ? ["dawit", "enku", "yiss"]
+    : profile?.username === "enku" ? ["enku", "dawit"]
+    : familyOnly ? ["yiss"] : ["dawit"];
   const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
-  const balanceOwner = canSwitch && switcher.enabled && balanceOwnerOverride ? balanceOwnerOverride : defaultBalanceOwner;
+  const balanceOwner = switcher.enabled && balanceOwners.includes(balanceOwnerOverride)
+    ? balanceOwnerOverride : balanceOwners[0];
   useEffect(() => {
     setBalanceOwnerOverride(null);
   }, [profile?.username, switcher.enabled]);
@@ -76,7 +80,7 @@ function App() {
   const balanceHeader = <BalancePageHeader
     owner={balanceOwner}
     onChange={setBalanceOwnerOverride}
-    showSwitcher={canSwitch && switcher.enabled}
+    owners={switcher.enabled ? balanceOwners : []}
   />;
   const calculatorEnabled = isDesktop || preferences.calculator;
   const pageHeader = <AppPageHeader view={view} darkMode={preferences.darkMode}
@@ -258,13 +262,13 @@ function App() {
 
   // AUTH
   const [authenticated, setAuthenticated] = useState(false);
-  const profileMayEnter = familyOnly || canSwitch;
+  const profileMayEnter = familyOnly || profile?.username === "enku" || canReadDawitSms;
   const appAccessible = authenticated || profileMayEnter;
   const startPageOwner = profileMayEnter ? profile.username : null;
   const { cards: cardsByOwner, save: saveCardChoices, storageFailed: cardStorageFailed } =
     useBankCards(startPageOwner, preferences.visibleCards);
   const displayedCards = cardsForBalance(balanceOwner, startPageOwner, cardsByOwner[balanceOwner]);
-  const balanceLayoutKey = [balanceOwner, ...displayedCards.map(card => card.bank)].join(":");
+  const balanceLayoutKey = [startPageOwner, balanceOwner, ...displayedCards.map(card => card.bank)].join(":");
   const bankCardSettings = <>
     <BalanceAccountSetting viewer={startPageOwner} {...switcher} />
     <BankCardSettings cards={cardsByOwner[startPageOwner]}
@@ -382,7 +386,7 @@ function App() {
     fetchDbPayments();
     fetchPeople();
 
-  // Shared ledger data is never requested for family balance viewers.
+  // Only Dawit and Enku share the ledger with the original app login.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchDbPayments, fetchPeople, appAccessible, checkingProfile, familyOnly]);
 
@@ -567,7 +571,7 @@ function App() {
 
   const smsRequest = useRef(0);
   const fetchBoaSmsState = useCallback(async () => {
-    if (!canSwitch || !readHistory) return true;
+    if (!canReadDawitSms || !readHistory) return true;
     const request = ++smsRequest.current;
     setBoaSmsLoading(true);
     try {
@@ -578,10 +582,10 @@ function App() {
       return true;
     } catch { return false; }
     finally { if (request === smsRequest.current) setBoaSmsLoading(false); }
-  }, [canSwitch, readHistory]);
+  }, [canReadDawitSms, readHistory]);
 
   useEffect(() => {
-    if (!canSwitch) {
+    if (!canReadDawitSms) {
       smsRequest.current++;
       setBoaSmsState(null);
       setBoaSmsSummary([]);
@@ -592,7 +596,7 @@ function App() {
     fetchBoaSmsState();
     const timer = setInterval(fetchBoaSmsState, 15000);
     return () => clearInterval(timer);
-  }, [view, canSwitch, balanceOwner, fetchBoaSmsState]);
+  }, [view, canReadDawitSms, balanceOwner, fetchBoaSmsState]);
 
   const sendTableTotalToCalculator = (tableTotal) => {
     if (!calculatorEnabled) return;
@@ -1380,8 +1384,8 @@ function App() {
       owner={balanceOwner}
       balance={currentBalance}
       cards={displayedCards}
-      boaSmsState={canSwitch ? boaSmsState : null}
-      boaSmsSummary={canSwitch ? boaSmsSummary : []}
+      boaSmsState={canReadDawitSms ? boaSmsState : null}
+      boaSmsSummary={canReadDawitSms ? boaSmsSummary : []}
       boaSmsLoading={boaSmsLoading}
       ledgerTransactions={transactions}
       personOptions={personOptions}
@@ -1463,8 +1467,8 @@ function App() {
           cards={displayedCards}
           balanceLayoutKey={balanceLayoutKey}
           transactions={transactions}
-          boaSmsState={canSwitch ? boaSmsState : null}
-          boaSmsSummary={canSwitch ? boaSmsSummary : []}
+          boaSmsState={canReadDawitSms ? boaSmsState : null}
+          boaSmsSummary={canReadDawitSms ? boaSmsSummary : []}
           boaSmsLoading={boaSmsLoading}
           onSmsTransactionAdded={handleSmsTransactionAdded}
           parkingPayments={parkingPayments}

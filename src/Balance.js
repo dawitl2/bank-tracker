@@ -1207,7 +1207,7 @@ function Balance({
   const apolloPromptTimerRef = useRef(null);
   const cardRailScrollTimeout = useRef(null);
   const [guestApolloUnlocked, setApolloUnlocked] = useState(
-    () => localStorage.getItem("apollo_visibility_day") === getVisibilityDayKey()
+    () => !profile && localStorage.getItem("apollo_visibility_day") === getVisibilityDayKey()
   );
   const apolloUnlocked = profileApollo || guestApolloUnlocked;
   const interestUnlocked = profileInterest || guestInterestUnlocked;

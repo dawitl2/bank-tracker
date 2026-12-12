@@ -38,6 +38,18 @@
                 android:outlineSpotShadowColor="#88483956"
                 android:scaleType="centerCrop"
                 android:src="@drawable/abyssinia_widget_card" />
+
+            <!-- Dashen has its own rounded transparent edge. Preserve the complete
+                 image even when the launcher allocates a very wide widget. -->
+            <ImageView
+                android:id="@+id/widget_dashen_card"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:contentDescription="@string/dashen_card_artwork"
+                android:scaleType="fitCenter"
+                android:src="@drawable/dashen_widget_card"
+                android:visibility="gone" />
         </FrameLayout>
 
         <FrameLayout

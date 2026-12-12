@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.util.SizeF;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import java.util.LinkedHashMap;
@@ -154,12 +155,16 @@ public class BalanceWidget extends AppWidgetProvider {
 
     private static RemoteViews content(Context context, LocalBalance account, boolean hidden, String amount, PendingIntent toggle, PendingIntent switchCard) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.balance_widget);
-        views.setImageViewResource(R.id.widget_card, account.artwork);
-        views.setContentDescription(R.id.widget_card, context.getString(account.artworkDescription));
+        boolean dashen = account == LocalBalance.DASHEN;
+        int card = dashen ? R.id.widget_dashen_card : R.id.widget_card;
+        views.setViewVisibility(R.id.widget_card, dashen ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_dashen_card, dashen ? View.VISIBLE : View.GONE);
+        views.setImageViewResource(card, account.artwork);
+        views.setContentDescription(card, context.getString(account.artworkDescription));
         if (switchCard != null) {
-            views.setContentDescription(R.id.widget_card, context.getString(account == LocalBalance.DASHEN
+            views.setContentDescription(card, context.getString(account == LocalBalance.DASHEN
                 ? R.string.switch_to_boa : R.string.switch_to_dashen));
-            views.setOnClickPendingIntent(R.id.widget_card, switchCard);
+            views.setOnClickPendingIntent(card, switchCard);
         }
         views.setTextViewText(R.id.widget_amount, amount);
         views.setImageViewResource(R.id.widget_eye, hidden ? R.drawable.ic_balance_hidden : R.drawable.ic_balance_visible);
@@ -189,8 +194,10 @@ public class BalanceWidget extends AppWidgetProvider {
         int dp = TypedValue.COMPLEX_UNIT_DIP;
         views.setViewPadding(R.id.widget_face, 0, Math.round(top * density), 0, 0);
         views.setViewLayoutWidth(R.id.widget_content, contentWidth, dp);
-        views.setViewLayoutHeight(R.id.widget_card, cardHeight, dp);
-        views.setViewPadding(R.id.widget_card, 0, Math.round(cardTopPadding * density), 0, 0);
+        if (account != LocalBalance.DASHEN) {
+            views.setViewLayoutHeight(R.id.widget_card, cardHeight, dp);
+            views.setViewPadding(R.id.widget_card, 0, Math.round(cardTopPadding * density), 0, 0);
+        }
         views.setViewLayoutHeight(R.id.widget_divider_space, dividerGap, dp);
         views.setViewPadding(R.id.widget_amount, amountStart, 0, amountEnd, 0);
         views.setViewLayoutHeight(R.id.widget_balance_row, balanceRow, dp);
