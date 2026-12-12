@@ -28,6 +28,50 @@
   --enku-dark-accent: #87d4eb;
 }
 
+[data-enku-theme="hibret"] {
+  --enku-light-accent: #603694;
+  --enku-dark-accent: #cdaaf9;
+  --enku-placeholder-start: #005272;
+  --enku-placeholder-end: #321267;
+}
+
+[data-enku-theme="tsehay"] {
+  --enku-light-accent: #26633b;
+  --enku-dark-accent: #9ed4ab;
+  --enku-placeholder-start: #175733;
+  --enku-placeholder-end: #082d20;
+}
+
+[data-enku-theme="berhan"] {
+  --enku-light-accent: #264e9b;
+  --enku-dark-accent: #a9c2fb;
+  --enku-placeholder-start: #164d9c;
+  --enku-placeholder-end: #1b2367;
+}
+
+.enku-desktop-artwork .enku-card-placeholder,
+.balance-card-slide .enku-card-placeholder {
+  display: flex;
+  box-sizing: border-box;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 1.58;
+  padding: clamp(14px, 7%, 24px);
+  color: #fff;
+  text-align: right;
+  font-size: clamp(15px, 4vw, 23px);
+  background:
+    linear-gradient(135deg, transparent 52%, #ffffff16 52% 68%, transparent 68%),
+    linear-gradient(125deg, var(--enku-placeholder-start), var(--enku-placeholder-end));
+}
+
+.enku-card-placeholder svg {
+  flex: 0 0 auto;
+  font-size: 1.3em;
+}
+
 [data-enku-theme] {
   --enku-accent: var(--enku-light-accent);
   --enku-overview-base: #fff;

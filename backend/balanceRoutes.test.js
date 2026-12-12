@@ -311,6 +311,27 @@ test("Enku and Dawit can read the linked snapshots while the legacy read stays A
   assert.equal(await webRead(null), null);
   assert.equal(await webRead("invalid-session"), null);
 
+  await db.exec(sql("20261212113222_enku_manual_balance_observations.sql"));
+  await db.exec(sql("20261212124236_enku_hibret_tsehay_berhan_balances.sql"));
+  const additionalBanks = ["hibret", "tsehay", "berhan"];
+  for (const [index, bank] of additionalBanks.entries()) {
+    await db.query(
+      "insert into bank_profiles.enku_manual_balance_observations (owner_id,bank,currency,amount_minor) values ($1,$2,'ETB',$3)",
+      [owner, bank, index + 10]
+    );
+    assert.deepEqual((await webRead(enkuSession)).balances.find(row => row.bank === bank), {
+      bank, currency: "ETB", amount_minor: index + 10, observed_at: null, manual: true,
+    });
+    const snapshot = { ...abyssinia, bank, amount_minor: index, submission_id: bank + "-live" };
+    assert.equal((await send(otherWrite, snapshot)).status, 403);
+    assert.equal((await send(write, snapshot)).status, 201);
+    const matching = (await webRead(dawitSession)).balances.filter(row => row.bank === bank);
+    assert.equal(matching.length, 1);
+    assert.equal(matching[0].amount_minor, index);
+    assert.equal(matching[0].manual, false);
+  }
+  assert.equal((await webRead(enkuSession)).balances.length, 9);
+
   // Web read access does not grant the ability to post a snapshot.
   assert.equal((await send(dawitSession, { ...abyssinia, submission_id: "dawit-web-session" })).status, 401);
   await db.exec("update bank_profiles.accounts set enabled = false where username = 'enku'");

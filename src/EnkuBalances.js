@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { FiCreditCard } from "react-icons/fi";
 import { useLanguage } from "./Language";
 import { useProfile } from "./ProfileSession";
 import { enkuCards } from "./bankCards";
@@ -93,6 +94,12 @@ export function useEnkuBalances(selected) {
 
 export function EnkuCardArtwork({ card, className }) {
   const { t } = useLanguage();
+  if (!card.image) {
+    return <div className={`${className} enku-card-placeholder`} data-enku-theme={card.bank} role="img" aria-label={t(card.alt)}>
+      <FiCreditCard aria-hidden="true" />
+      <strong>{t(card.name)}</strong>
+    </div>;
+  }
   return <img src={card.image} className={className} alt={t(card.alt)} decoding="async" />;
 }
 

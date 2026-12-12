@@ -4,5 +4,8 @@
   {"id": "cbe","bank": "cbe","name": "Commercial Bank of Ethiopia","image": "/cards/enku/cbe.webp"},
   {"id": "amhara","bank": "amhara","name": "Amhara Bank","image": "/cards/enku/amhara.webp"},
   {"id": "abay","bank": "abay","name": "Abay Bank","image": "/cards/enku/abay.webp"},
+  {"id": "hibret","bank": "hibret","name": "Hibret Bank"},
+  {"id": "tsehay","bank": "tsehay","name": "Tsehay Bank"},
+  {"id": "berhan","bank": "berhan","name": "Berhan Bank"},
   {"id": "telebirr","bank": "telebirr","name": "Telebirr","image": "/cards/enku/telebirr.webp"}
 ]

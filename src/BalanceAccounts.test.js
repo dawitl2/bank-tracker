@@ -33,22 +33,31 @@ const cardArtwork = [
   ["Commercial Bank of Ethiopia card", "/cards/enku/cbe.webp"],
   ["Amhara Bank card", "/cards/enku/amhara.webp"],
   ["Abay Bank card", "/cards/enku/abay.webp"],
+  ["Hibret Bank card", null],
+  ["Tsehay Bank card", null],
+  ["Berhan Bank card", null],
   ["Telebirr card", "/cards/enku/telebirr.webp"]
 ];
 
 function expectIssuerMark(mark, filename) {
   expect(mark).toHaveAttribute("aria-hidden", "true");
   const image = mark.querySelector("img");
+  if (!filename) {
+    expect(mark).toHaveClass("is-placeholder");
+    expect(image).toBeNull();
+    return;
+  }
   expect(image).toHaveAttribute("src", `/bank-logos/${filename}.webp`);
   expect(image).toHaveAttribute("alt", "");
 }
 
-const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"];
+const enkuBanks = ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "hibret", "tsehay", "berhan", "telebirr"];
+const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", "amhara", "abay", null, null, null, "telebirr"];
 const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "apollo"];
 
 function expectEnkuArtwork() {
-  const images = screen.getAllByRole("img", { name: /^(Bank of Abyssinia|Dashen Bank|Commercial Bank of Ethiopia|Amhara Bank|Abay Bank|Telebirr) card$/ });
-  expect(images.map(image => [image.alt, image.getAttribute("src")])).toEqual(cardArtwork);
+  const images = screen.getAllByRole("img", { name: /^(Bank of Abyssinia|Dashen Bank|Commercial Bank of Ethiopia|Amhara Bank|Abay Bank|Hibret Bank|Tsehay Bank|Berhan Bank|Telebirr) card$/ });
+  expect(images.map(image => [image.getAttribute("alt") || image.getAttribute("aria-label"), image.getAttribute("src")])).toEqual(cardArtwork);
 }
 
 test("Yiss has a profile photo without a signed-in profile", () => {
@@ -56,7 +65,7 @@ test("Yiss has a profile photo without a signed-in profile", () => {
   expect(screen.getByAltText("Profile photo")).toHaveAttribute("src", "/profiles/yiss.jpg");
 });
 
-test("guest Balance shows Dawit's original cards and previews Enku's six cards without a private read", async () => {
+test("guest Balance shows Dawit's original cards and previews Enku's nine cards without a private read", async () => {
   window.innerWidth = 390;
   const readEnkuBalances = jest.fn();
   useProfile.mockReturnValue({ profile: null, checking: false, readEnkuBalances });
@@ -133,11 +142,11 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   const enku = accountMenu().getByRole("button", { name: "Enku Atnafu" });
   expect(within(enku).getByAltText("Profile photo")).toHaveAttribute("src", "/profiles/enku.jpg");
   expect(enku).toHaveAttribute("aria-expanded", "false");
-  expect(screen.getAllByText("No balance yet")).toHaveLength(6);
+  expect(screen.getAllByText("No balance yet")).toHaveLength(9);
   expectEnkuArtwork();
   const tints = screen.getAllByRole("article").map(card =>
     card.dataset.enkuTheme);
-  expect(tints).toEqual(["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"]);
+  expect(tints).toEqual(enkuBanks);
   screen.getAllByRole("article").forEach((card, index) => {
     expectIssuerMark(card.querySelector(".desktop-balance-identity .account-identity-mark"), enkuMarkFiles[index]);
   });
@@ -326,7 +335,7 @@ test("the mobile Balance header follows the active issuer in both card rails", a
   };
   setRailGeometry(rail);
 
-  ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "telebirr"].forEach((bank, index) => {
+  enkuBanks.forEach((bank, index) => {
     fireEvent.scroll(rail, { target: { scrollLeft: index * 300 } });
     expect(dashboard).toHaveAttribute("data-enku-theme", bank);
     expect(rail.children[index]).toHaveClass("is-active");
@@ -369,7 +378,7 @@ test.each([390, 1280])("the overview counts each configured account once and sep
   expect(overview.getByText("USD").nextSibling).toHaveTextContent("7.89");
   expect(overview.getByText("JPY").nextSibling).toHaveTextContent("500");
   expect(overview.getByRole("heading", { name: "Total ETB" })).toBeInTheDocument();
-  expect(overview.getByText("4 live · 2 not live")).toBeInTheDocument();
+  expect(overview.getByText("4 live · 5 not live")).toBeInTheDocument();
   expect(overview.getByRole("img", { name: "Fayda card specimen" }))
     .toHaveAttribute("src", "/cards/enku/fayda-specimen.webp");
   fireEvent.click(overview.getByRole("button", { name: "Hide overview totals" }));
@@ -396,7 +405,7 @@ test.each([390, 1280])("manual balances contribute to the total without counting
   expect(card.getByText("Observation date unknown")).toBeInTheDocument();
   const overview = within(screen.getByRole("region", { name: "Balance overview" }));
   expect(overview.getByText("39.50")).toBeInTheDocument();
-  expect(overview.getByText("0 live · 6 not live")).toBeInTheDocument();
+  expect(overview.getByText("0 live · 9 not live")).toBeInTheDocument();
 });
 
 test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", async (width) => {
@@ -477,11 +486,12 @@ test.each([390, 1280])("signed-in profiles keep independent card orders and visi
   ] }));
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
   entry = await openEntry("/settings");
-  expect(cardNames()).toEqual(["Bank of Abyssinia", "Dashen Bank", "Commercial Bank of Ethiopia", "Amhara Bank", "Abay Bank", "Telebirr"]);
+  expect(cardNames()).toEqual(["Bank of Abyssinia", "Dashen Bank", "Commercial Bank of Ethiopia", "Amhara Bank", "Abay Bank",
+    "Hibret Bank", "Tsehay Bank", "Berhan Bank", "Telebirr"]);
   fireEvent.click(bankSettings().getByRole("button", { name: "Move up Telebirr" }));
-  expect(cardNames().slice(-2)).toEqual(["Telebirr", "Abay Bank"]);
+  expect(cardNames().slice(-2)).toEqual(["Telebirr", "Berhan Bank"]);
   bankSettings().getAllByRole("button", { name: /^Show card / }).forEach(toggle => fireEvent.click(toggle));
-  expect(bankSettings().getAllByRole("button", { name: /^Show card / })).toHaveLength(6);
+  expect(bankSettings().getAllByRole("button", { name: /^Show card / })).toHaveLength(9);
   entry.unmount();
 
   entry = await openEntry("/");
