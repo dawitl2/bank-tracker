@@ -14,7 +14,7 @@ import BankCardSettings from "./BankCardSettings";
 import useBankCards, { cardsForBalance } from "./bankCards";
 import AppPageHeader from "./AppPageHeader";
 import AccountSettings, { AccountSummary } from "./AccountSettings";
-import { BalanceAccountSwitcher } from "./BalanceAccounts";
+import { BalanceAccountSetting, BalanceAccountSwitcher, useBalanceSwitcher } from "./BalanceAccounts";
 import useAppPreferences from "./useAppPreferences";
 import { FaCalculator } from "react-icons/fa";
 import "./App.css";
@@ -25,7 +25,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.11.15.6"; // html.css.sys.db
+const VERSION = "1.12.16.6"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -57,14 +57,15 @@ function App() {
       if (originalColor !== null) browserTheme?.setAttribute("content", originalColor);
     };
   }, [preferences.darkMode]);
+  const switcher = useBalanceSwitcher(profile?.username);
   const defaultBalanceOwner = profile?.username === "enku" ? "enku" : "dawit";
   const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
-  const balanceOwner = balanceOwnerOverride ?? defaultBalanceOwner;
+  const balanceOwner = switcher.enabled && balanceOwnerOverride ? balanceOwnerOverride : defaultBalanceOwner;
   useEffect(() => {
     setBalanceOwnerOverride(null);
-  }, [profile?.username]);
+  }, [profile?.username, switcher.enabled]);
 
-  const balanceAccountSwitcher = <BalanceAccountSwitcher
+  const balanceAccountSwitcher = switcher.enabled && <BalanceAccountSwitcher
     owner={balanceOwner}
     onChange={setBalanceOwnerOverride}
   />;
@@ -255,8 +256,11 @@ function App() {
     useBankCards(startPageOwner, preferences.visibleCards);
   const displayedCards = cardsForBalance(balanceOwner, startPageOwner, cardsByOwner[balanceOwner]);
   const balanceLayoutKey = [balanceOwner, ...displayedCards.map(card => card.bank)].join(":");
-  const bankCardSettings = <BankCardSettings cards={cardsByOwner[startPageOwner]}
-    save={saveCardChoices} storageFailed={cardStorageFailed} />;
+  const bankCardSettings = <>
+    <BalanceAccountSetting viewer={startPageOwner} {...switcher} />
+    <BankCardSettings cards={cardsByOwner[startPageOwner]}
+      save={saveCardChoices} storageFailed={cardStorageFailed} />
+  </>;
 
   useLayoutEffect(() => {
     if (checkingProfile || !pendingHomeEntry.current) return;

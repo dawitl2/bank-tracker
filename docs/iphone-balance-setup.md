@@ -1,6 +1,8 @@
-# Bank Track 1.11.14.5 · iPhone balance delivery to the web
+# Bank Track 1.12.16.6 · iPhone balance delivery to the web
 
 An iPhone Shortcut can send available-balance snapshots to Bank Track. In the web app, sign in as Enku and open **Balance**. Dawit can also sign in with his own profile, open **Balance**, and choose **Enku Atnafu** from the account selector. His cards default to this order: Bank of Abyssinia, Dashen Bank, Commercial Bank of Ethiopia, Amhara Bank, Abay Bank, and Telebirr. Each shows the latest stored ETB balance and when it was observed, or **No balance yet**. The page checks on open, about five seconds after each request finishes while visible, and when it becomes visible again or the connection returns. The timestamp is shown in the browser's local time. **Settings → Bank cards** changes the order and visibility for the signed-in profile on this device. When Enku opens Dawit’s Balance view, he sees the default order of Bank of Abyssinia, Telebirr, then Apollo, with any hidden cards omitted. When Dawit opens Enku’s Balance view, he sees Enku’s chosen order and visibility from that device. Hidden cards still receive snapshots and contribute to the overview.
+
+Under **Settings → Balance accounts**, each profile can hide the other profile on this device. Turning the option off returns Balance to the signed-in profile and removes the selector. Turning it back on restores the selector. This preference only changes the display.
 
 ## Next step for the iPhone
 
@@ -23,7 +25,7 @@ Record the exact Messages sender displayed on the device, the account alias it m
 
 The web cards use [src/enkuBanks.json](../src/enkuBanks.json). The receiver currently uses one bank identifier per configured account under Enku's owner ID. An additional bank requires a client card definition and matching server and database allowlists. Supporting multiple accounts from one bank needs distinct stable account aliases. The web reader checks a valid Dawit or Enku profile session and returns the latest balances linked to Enku. Guests can preview the layout.
 
-The overview combines observations from the last 24 hours. It reports recent, missing and older account counts. It separates currencies and continues to show the individual card's observation time if its snapshot is older. The receiver currently accepts ETB.
+The **Total ETB** overview adds the latest known ETB amount for each bank, including manual starting balances and older readings. Other currencies have separate totals. A bank counts as live when it has an automatic reading from the last 24 hours. All other banks count as not live. The receiver currently accepts ETB.
 
 ## Snapshot contract
 

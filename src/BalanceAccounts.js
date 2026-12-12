@@ -1,9 +1,66 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { FiChevronDown } from "react-icons/fi";
+import { FiChevronDown, FiEye, FiEyeOff, FiUsers } from "react-icons/fi";
 import { ProfilePhoto } from "./AccountSettings";
 import { useLanguage } from "./Language";
 
 const names = { dawit: "Dawit", enku: "Enku Atnafu" };
+
+const switcherKey = viewer => `bank-tracker:balance-switcher:v1:${viewer}`;
+
+function readSwitchers() {
+  const settings = {};
+  for (const viewer of Object.keys(names)) {
+    try { settings[viewer] = localStorage.getItem(switcherKey(viewer)) !== "false"; }
+    catch { settings[viewer] = true; }
+  }
+  return settings;
+}
+
+export function useBalanceSwitcher(viewer) {
+  const [visible, setVisible] = useState(readSwitchers);
+  const [failedViewer, setFailedViewer] = useState(null);
+  const enabled = visible[viewer] !== false;
+
+  useEffect(() => {
+    const onStorage = event => {
+      if (event.key === null || Object.keys(names).some(name => event.key === switcherKey(name))) {
+        setVisible(readSwitchers());
+        setFailedViewer(null);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const toggle = () => {
+    if (!Object.hasOwn(names, viewer)) return;
+    setVisible(previous => ({ ...previous, [viewer]: !enabled }));
+    try {
+      localStorage.setItem(switcherKey(viewer), String(!enabled));
+      setFailedViewer(null);
+    } catch {
+      setFailedViewer(viewer);
+    }
+  };
+  return { enabled, toggle, storageFailed: Boolean(viewer && failedViewer === viewer) };
+}
+
+export function BalanceAccountSetting({ viewer, enabled, toggle, storageFailed }) {
+  const { t } = useLanguage();
+  if (!Object.hasOwn(names, viewer)) return null;
+  const label = viewer === "enku" ? "Show Dawit on Balance" : "Show Enku Atnafu on Balance";
+  return (
+    <section className="settings-card bank-card-settings" aria-label={t("Balance accounts")}>
+      <h2><FiUsers aria-hidden="true" />{t("Balance accounts")}</h2>
+      <p className="settings-caption">{t("Turn this off to hide the account selector for your profile on this device.")}</p>
+      <button type="button" className="bank-card-label balance-account-visibility" aria-pressed={enabled} onClick={toggle}>
+        {enabled ? <FiEye aria-hidden="true" /> : <FiEyeOff aria-hidden="true" />}
+        {t(label)}
+      </button>
+      {storageFailed && <p className="settings-error" role="alert">{t("Could not save your account visibility on this device.")}</p>}
+    </section>
+  );
+}
 
 export function BalanceAccountSwitcher({ owner, onChange }) {
   const { t } = useLanguage();

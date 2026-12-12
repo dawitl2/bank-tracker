@@ -143,7 +143,7 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   });
   const overview = screen.getByRole("region", { name: "Balance overview" });
   expect(overview).toHaveAttribute("data-enku-theme", "bank_of_abyssinia");
-  expect(within(overview).getByText("No recent ETB balances")).toBeInTheDocument();
+  expect(within(overview).getByText("No ETB balances yet")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Select Commercial Bank of Ethiopia" }));
   expect(overview).toHaveAttribute("data-enku-theme", "cbe");
   expect(screen.queryByText("Live Bank State (Apollo)")).not.toBeInTheDocument();
@@ -185,6 +185,53 @@ async function openEntry(path) {
   window.history.replaceState({}, "", path);
   return act(async () => render(appEntry()));
 }
+
+test.each([
+  [390, dawitProfile, "Dawit", enkuProfile, "Enku Atnafu"],
+  [1280, dawitProfile, "Dawit", enkuProfile, "Enku Atnafu"],
+  [390, enkuProfile, "Enku Atnafu", dawitProfile, "Dawit"],
+  [1280, enkuProfile, "Enku Atnafu", dawitProfile, "Dawit"]
+])("Balance selector visibility persists independently at %i px for %o", async (width, viewer, own, other, target) => {
+  window.innerWidth = width;
+  localStorage.removeItem("authenticated");
+  const signIn = profile => useProfile.mockReturnValue({ profile, checking: false });
+  const go = path => act(async () => {
+    window.history.pushState({}, "", path);
+    fireEvent.popState(window);
+  });
+  const setting = () => screen.getByRole("button", { name: `Show ${target} on Balance` });
+  const expectOwnOnly = () => {
+    expect(screen.queryByRole("group", { name: "Balance accounts" })).not.toBeInTheDocument();
+    expect(screen.getByAltText(viewer === enkuProfile ? "Dashen Bank card" :
+      width < 900 ? "Main bank card" : "Bank Card Front")).toBeInTheDocument();
+  };
+
+  signIn(viewer);
+  let entry = await openEntry("/balance");
+  fireEvent.click(accountMenu().getByRole("button", { name: own }));
+  await act(async () => { fireEvent.click(accountMenu().getByRole("button", { name: target })); });
+  await go("/settings");
+  expect(setting()).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(setting());
+  await go("/balance");
+  expectOwnOnly();
+  entry.unmount();
+
+  signIn(other);
+  entry = await openEntry("/balance");
+  expect(accountMenu().getByRole("button", { name: target })).toBeInTheDocument();
+  entry.unmount();
+
+  signIn(viewer);
+  await openEntry("/balance");
+  expectOwnOnly();
+  await go("/settings");
+  expect(setting()).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(setting());
+  await go("/balance");
+  fireEvent.click(accountMenu().getByRole("button", { name: own }));
+  expect(accountMenu().getByRole("button", { name: target })).toBeInTheDocument();
+});
 
 test.each([390, 1280])("start pages persist separately across app entry at %s px", async (width) => {
   window.innerWidth = width;
@@ -318,24 +365,25 @@ test.each([390, 1280])("the overview counts each configured account once and sep
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
   await openEntry("/");
   const overview = within(screen.getByRole("region", { name: "Balance overview" }));
-  expect(overview.getByText("149.00")).toBeInTheDocument();
+  expect(overview.getByText("799.00")).toBeInTheDocument();
   expect(overview.getByText("USD").nextSibling).toHaveTextContent("7.89");
   expect(overview.getByText("JPY").nextSibling).toHaveTextContent("500");
-  expect(overview.getByText("4 / 6 accounts updated in the last 24 hours")).toBeInTheDocument();
-  expect(overview.getByText("1 missing · 1 older than 24 hours")).toBeInTheDocument();
+  expect(overview.getByRole("heading", { name: "Total ETB" })).toBeInTheDocument();
+  expect(overview.getByText("4 live · 2 not live")).toBeInTheDocument();
   expect(overview.getByRole("img", { name: "Fayda card specimen" }))
     .toHaveAttribute("src", "/cards/enku/fayda-specimen.webp");
   fireEvent.click(overview.getByRole("button", { name: "Hide overview totals" }));
-  expect(overview.queryByText("149.00")).not.toBeInTheDocument();
+  expect(overview.queryByText("799.00")).not.toBeInTheDocument();
   expect(overview.queryByText("7.89")).not.toBeInTheDocument();
   fireEvent.click(overview.getByRole("button", { name: "Show overview totals" }));
-  expect(overview.getByText("149.00")).toBeInTheDocument();
+  expect(overview.getByText("799.00")).toBeInTheDocument();
 });
 
-test.each([390, 1280])("an undated manual balance is visible without counting as recent at %s px", async (width) => {
+test.each([390, 1280])("manual balances contribute to the total without counting as live at %s px", async (width) => {
   window.innerWidth = width;
   const readEnkuBalances = jest.fn(async () => ({ balances: [
-    { bank: "bank_of_abyssinia", currency: "ETB", amount_minor: 3700, observed_at: null, manual: true }
+    { bank: "bank_of_abyssinia", currency: "ETB", amount_minor: 3700, observed_at: null, manual: true },
+    { bank: "dashen", currency: "ETB", amount_minor: 250, observed_at: new Date().toISOString(), manual: true }
   ] }));
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
   await openEntry("/");
@@ -347,8 +395,8 @@ test.each([390, 1280])("an undated manual balance is visible without counting as
   expect(card.getByText("Manual observation")).toBeInTheDocument();
   expect(card.getByText("Observation date unknown")).toBeInTheDocument();
   const overview = within(screen.getByRole("region", { name: "Balance overview" }));
-  expect(overview.getByText("No recent ETB balances")).toBeInTheDocument();
-  expect(overview.getByText("5 missing · 0 older than 24 hours · 1 unknown date")).toBeInTheDocument();
+  expect(overview.getByText("39.50")).toBeInTheDocument();
+  expect(overview.getByText("0 live · 6 not live")).toBeInTheDocument();
 });
 
 test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", async (width) => {

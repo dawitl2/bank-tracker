@@ -33,25 +33,15 @@ function latestByBank(rows) {
 
 function summarizeBalances(balances, now) {
   const totals = new Map();
-  let recent = 0;
-  let stale = 0;
-  let missing = 0;
-  let undated = 0;
+  let live = 0;
   for (const bank of validBanks) {
     const snapshot = balances[bank];
-    if (!snapshot) {
-      missing++;
-    } else if (snapshot.observed_at === null) {
-      undated++;
-    } else if (now - Date.parse(snapshot.observed_at) >= RECENT_BALANCE_MS) {
-      stale++;
-    } else {
-      recent++;
-      const { currency, amount_minor } = snapshot;
-      totals.set(currency, (totals.get(currency) ?? 0) + amount_minor);
-    }
+    if (!snapshot) continue;
+    const { currency, amount_minor, manual, observed_at } = snapshot;
+    totals.set(currency, (totals.get(currency) ?? 0) + amount_minor);
+    if (!manual && now - Date.parse(observed_at) < RECENT_BALANCE_MS) live++;
   }
-  return { totals, recent, stale, missing, undated };
+  return { totals, live, notLive: validBanks.size - live };
 }
 
 export function useEnkuBalances(selected) {
@@ -136,12 +126,7 @@ function EnkuObservation({ snapshot, unavailable }) {
 export function EnkuOverview({ result, bank, hidden, onToggle }) {
   const { t, language } = useLanguage();
   const { balances, enabled, hasLoaded, unavailable } = result;
-  const { totals, recent, stale, missing, undated } = summarizeBalances(balances, Date.now());
-  const coverage = [
-    `${missing} ${t("missing")}`,
-    `${stale} ${t("older than 24 hours")}`,
-    ...(undated ? [`${undated} ${t("unknown date")}`] : [])
-  ];
+  const { totals, live, notLive } = summarizeBalances(balances, Date.now());
   const etb = totals.get("ETB");
   const otherTotals = Array.from(totals).filter(([currency]) => currency !== "ETB");
   const display = (currency, amount_minor) =>
@@ -153,7 +138,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
         alt={t("Fayda card specimen")} loading="lazy" decoding="async" />
       <div className="enku-overview-summary">
         <div className="enku-overview-head">
-          <h2>{t("Available ETB balance")}</h2>
+          <h2>{t("Total ETB")}</h2>
           {totals.size > 0 && <button type="button" onClick={onToggle}
             aria-label={t(hidden ? "Show overview totals" : "Hide overview totals")}>
             {hidden ? <FaEye aria-hidden="true" /> : <FaEyeSlash aria-hidden="true" />}
@@ -161,19 +146,13 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
         </div>
         <div className="enku-overview-data" aria-live="polite">
           {etb !== undefined && <strong className="enku-overview-total">{display("ETB", etb)}</strong>}
-          {enabled && hasLoaded && etb === undefined && <p>{t("No recent ETB balances")}</p>}
+          {enabled && hasLoaded && etb === undefined && <p>{t("No ETB balances yet")}</p>}
           {otherTotals.length > 0 && <dl className="enku-other-balances">
             {otherTotals.map(([currency, amount]) => (
               <div key={currency}><dt>{currency}</dt><dd>{display(currency, amount)}</dd></div>
             ))}
           </dl>}
-          {enabled && hasLoaded && (
-            <p>{recent} / {validBanks.size} {t("accounts updated in the last 24 hours")}
-              {(missing > 0 || stale > 0 || undated > 0) && <span className="enku-overview-counts">
-                {coverage.join(" · ")}
-              </span>}
-            </p>
-          )}
+          {enabled && hasLoaded && <p>{live} {t("live")} · {notLive} {t("not live")}</p>}
           {!enabled && <p>{t("Sign in as Dawit or Enku to see balances")}</p>}
           {enabled && !hasLoaded && !unavailable && <p>{t("Checking balances…")}</p>}
           {unavailable && <p>{t(hasLoaded ? "Balance refresh unavailable. Showing the last successful check." : "Balance update unavailable")}</p>}
