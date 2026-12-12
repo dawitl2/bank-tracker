@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import enkuBanks from "./enkuBanks.json";
 
 export const dawitCards = [
@@ -10,10 +10,13 @@ export const enkuCards = enkuBanks.map(card => ({ ...card, title: card.name, alt
 
 export const yissCards = enkuCards.filter(card => ["cbe", "bank_of_abyssinia"].includes(card.bank));
 const catalogues = { dawit: dawitCards, enku: enkuCards, yiss: yissCards };
-const storageKey = owner => `bank-tracker:bank-cards:v1:${owner}`;
+// Keep existing settings for each person's own cards. A preview is local
+// to the signed-in viewer, even when two people share the same browser.
+const prefix = "bank-tracker:bank-cards:v1:";
+const storageKey = (viewer, owner) => prefix + (viewer === owner ? owner : viewer + ":" + owner);
 
-function readCards(owner) {
-  try { return JSON.parse(localStorage.getItem(storageKey(owner))); }
+function readCards(key) {
+  try { return JSON.parse(localStorage.getItem(key)); }
   catch { return null; }
 }
 
@@ -33,43 +36,41 @@ function orderedCards(owner, saved, legacyVisibility) {
   return ordered;
 }
 
-export function cardsForBalance(owner, viewer, preferences) {
-  const canSeeCustomOrder = owner === viewer || viewer === "dawit";
-  if (canSeeCustomOrder) return preferences.filter(card => card.visible);
-
-  const hiddenBanks = new Set(preferences.filter(card => !card.visible).map(card => card.bank));
-  return catalogues[owner].filter(card => !hiddenBanks.has(card.bank));
-}
-
-export default function useBankCards(owner, legacyVisibility) {
-  const [saved, setSaved] = useState(() => ({ dawit: readCards("dawit"), enku: readCards("enku"), yiss: readCards("yiss") }));
-  const [storageFailed, setStorageFailed] = useState(false);
-  const cards = {
-    dawit: orderedCards("dawit", saved.dawit, legacyVisibility),
-    enku: orderedCards("enku", saved.enku),
-    yiss: orderedCards("yiss", saved.yiss)
-  };
+export default function useBankCards(viewer, owners, legacyVisibility) {
+  const [changes, setChanges] = useState({});
+  const [failedKey, setFailedKey] = useState(null);
+  const cards = useMemo(() => Object.fromEntries(owners.map(owner => {
+    const key = storageKey(viewer, owner);
+    const saved = viewer ? changes[key] ?? readCards(key) : null;
+    return [owner, orderedCards(owner, saved, viewer === owner ? legacyVisibility : null)];
+  })), [viewer, owners, changes, legacyVisibility]);
 
   useEffect(() => {
     const onStorage = event => {
-      if (event.key === null || Object.keys(catalogues).some(name => event.key === storageKey(name))) {
-        setSaved({ dawit: readCards("dawit"), enku: readCards("enku"), yiss: readCards("yiss") });
+      if (event.key === null || event.key.startsWith(prefix)) {
+        setChanges(previous => {
+          if (event.key === null) return {};
+          const next = { ...previous };
+          delete next[event.key];
+          return next;
+        });
       }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const save = entries => {
-    if (!Object.hasOwn(catalogues, owner)) return;
-    const ownCards = entries.map(({ bank, visible }) => ({ bank, visible }));
-    setSaved(previous => ({ ...previous, [owner]: ownCards }));
+  const save = (owner, entries) => {
+    if (!viewer || !owners.includes(owner)) return;
+    const key = storageKey(viewer, owner);
+    const choices = entries.map(({ bank, visible }) => ({ bank, visible }));
+    setChanges(previous => ({ ...previous, [key]: choices }));
     try {
-      localStorage.setItem(storageKey(owner), JSON.stringify(ownCards));
-      setStorageFailed(false);
+      localStorage.setItem(key, JSON.stringify(choices));
+      setFailedKey(null);
     } catch {
-      setStorageFailed(true);
+      setFailedKey(key);
     }
   };
-  return { cards, save, storageFailed };
+  return { cards, save, storageFailed: owner => failedKey === storageKey(viewer, owner) };
 }

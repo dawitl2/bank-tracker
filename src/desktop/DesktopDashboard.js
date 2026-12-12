@@ -229,11 +229,8 @@ export default function DesktopDashboard({
 
         {/* Dashen visibility */}
         {dashenShown && <button
-          className="desktop-pill"
+          className="desktop-pill dashen-access"
           style={{
-            background: "rgba(244, 163, 0, 0.08)",
-            border: "1px solid rgba(244, 163, 0, 0.25)",
-            color: "#b87200",
             fontWeight: 700,
             display: "flex",
             alignItems: "center",
@@ -381,7 +378,7 @@ export default function DesktopDashboard({
               {boaSmsLoading && !dashen ? (
                 <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "center" }}>...</div>
               ) : !apolloUnlocked ? (
-                <div style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", color: "var(--desktop-dark-muted)", fontSize: "13px" }}>
+                <div className="dashen-locked" style={{ height: "46px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", fontSize: "13px" }}>
                   <FaLock size={12} /> Live Balance Locked (Use top unlock button)
                 </div>
               ) : (
@@ -422,7 +419,7 @@ export default function DesktopDashboard({
 
       {/* Dashen Password Verification modal - Uses secure overlay styles */}
       {unlockModalOpen && (
-        <div className="password-overlay secure-password-overlay">
+        <div className="password-overlay secure-password-overlay dashen-unlock">
           <div className="desktop-password-box">
             <h2>Unlock Dashen</h2>
             <p>
@@ -444,11 +441,11 @@ export default function DesktopDashboard({
             <div style={{ display: "flex", gap: "10px" }}>
               <button 
                 onClick={() => { setUnlockModalOpen(false); setPassInput(""); setUnlockError(false); }}
-                style={{ background: "rgba(0,0,0,0.05)", color: "var(--desktop-dark)", border: "1px solid var(--desktop-border)" }}
+                className="dashen-cancel"
               >
                 Cancel
               </button>
-              <button onClick={handleUnlockSubmit} style={{ background: "var(--desktop-action, var(--desktop-dark))", color: "#ffffff" }}>
+              <button onClick={handleUnlockSubmit} className="dashen-submit">
                 Unlock
               </button>
             </div>

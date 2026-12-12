@@ -1652,7 +1652,7 @@ function Balance({
       )}
 
       {apolloPromptOpen && (
-        <div ref={apolloOverlayRef} className="password-overlay secure-password-overlay apollo-password-overlay" role="dialog" aria-modal="true" aria-labelledby="apollo-unlock-title">
+        <div ref={apolloOverlayRef} className="password-overlay secure-password-overlay apollo-password-overlay dashen-unlock" role="dialog" aria-modal="true" aria-labelledby="apollo-unlock-title">
           <div className="password-box apollo-password-box">
             <button className="secure-password-close" type="button" aria-label={t("Close Dashen unlock")} onClick={() => { setApolloPromptOpen(false); setApolloPassword(""); setApolloError(false); }}>
               <FaTimes aria-hidden="true" />

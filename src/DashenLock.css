@@ -1,0 +1,86 @@
+/* The BOA transaction prompt shares the legacy password layout. Limit
+   the Dashen colors to its card, visibility control and unlock dialog. */
+:is(.theme-dashen, .dashen-unlock, .dashen-access, .dashen-locked) {
+  --dashen-ink: #13265c;
+  --dashen-copy: #445b79;
+  --dashen-accent: #105b77;
+  --dashen-line: #c5dbe9;
+  --dashen-soft: #e2f2f7;
+  --dashen-surface: #f6fbff;
+  --dashen-input: #fff;
+}
+
+[data-app-theme="dark"] :is(.theme-dashen, .dashen-unlock, .dashen-access, .dashen-locked) {
+  --dashen-ink: #e1efff;
+  --dashen-copy: #b7cce1;
+  --dashen-accent: #87dfec;
+  --dashen-line: #324e70;
+  --dashen-soft: #183956;
+  --dashen-surface: #10213a;
+  --dashen-input: #0b192e;
+}
+
+.balance-dashboard.theme-dashen .account-lock-overlay,
+.dashen-unlock.secure-password-overlay :is(.password-box, .desktop-password-box) {
+  background: linear-gradient(150deg, var(--dashen-input), var(--dashen-surface));
+  border-color: var(--dashen-line);
+  color: var(--dashen-ink);
+  box-shadow: 0 10px 32px #051c4d17;
+}
+
+.balance-dashboard.theme-dashen .account-lock-copy strong,
+.dashen-unlock.secure-password-overlay :is(.login-header, .desktop-password-box) h2,
+.dashen-unlock .login-field label,
+.dashen-locked {
+  color: var(--dashen-ink);
+}
+
+.balance-dashboard.theme-dashen .account-lock-overlay small,
+.dashen-unlock.secure-password-overlay :is(.login-header, .desktop-password-box) p {
+  color: var(--dashen-copy);
+}
+
+.desktop-pill.dashen-access,
+.dashen-unlock .apollo-password-box .secure-password-close,
+.dashen-unlock .apollo-password-box .login-cancel-btn,
+.dashen-unlock .desktop-password-box .dashen-cancel,
+.balance-dashboard.theme-dashen .account-lock-overlay :is(.account-lock-mark, .account-lock-action) {
+  background: var(--dashen-soft);
+  border: 1px solid var(--dashen-line);
+  color: var(--dashen-accent);
+}
+
+.theme-dashen .account-lock-mark svg {
+  color: var(--dashen-accent);
+}
+
+.secure-password-overlay.dashen-unlock {
+  background: radial-gradient(ellipse at top left, #037c9138, transparent 55%), #061332ad !important;
+}
+
+.dashen-unlock .apollo-logo-frame {
+  background: #edf6ff;
+  box-shadow: 0 8px 20px #07275b14;
+}
+
+.dashen-unlock.secure-password-overlay :is(.login-field, .desktop-password-box) input[type="password"] {
+  background: var(--dashen-input);
+  color: var(--dashen-ink);
+  border-color: var(--dashen-line);
+}
+
+.dashen-unlock.secure-password-overlay :is(.login-field, .desktop-password-box) input[type="password"]:focus {
+  border-color: var(--dashen-accent);
+  box-shadow: 0 0 0 3px #219fb529;
+}
+
+.dashen-unlock .apollo-password-box .login-submit-btn,
+.dashen-unlock .desktop-password-box .dashen-submit {
+  background: linear-gradient(120deg, #14286b, #006979);
+  color: white;
+  box-shadow: 0 4px 12px #06245422;
+}
+
+.dashen-unlock button:hover, .desktop-pill.dashen-access:hover {
+  filter: brightness(1.08);
+}

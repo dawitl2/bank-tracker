@@ -10,6 +10,52 @@
   margin: 0 0 24px;
 }
 
+.card-view-selector {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 4px;
+  margin: 14px 0 5px;
+  background: var(--app-control, #f5f4ee);
+  border: 1px solid var(--app-header-border);
+  border-radius: 14px;
+}
+
+.card-view-selector button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 42px;
+  padding: 5px 2px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--app-header-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.card-view-selector button[aria-pressed="true"] {
+  background: var(--app-surface, white);
+  border-color: var(--app-header-border);
+  box-shadow: 0 2px 5px #17242c12;
+  color: var(--app-header-ink);
+}
+
+.card-view-selector span,
+.card-view-selector .profile-photo {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .bank-card-settings ol {
   list-style: none;
   margin: 0;

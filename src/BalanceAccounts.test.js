@@ -588,37 +588,66 @@ test("Dawit's old card visibility carries forward, and guests cannot edit card c
   expect(settings.queryByRole("button", { name: /^Show card / })).not.toBeInTheDocument();
 });
 
-test.each([390, 1280])("cross-profile Balance previews apply the correct order and visibility at %s px", async width => {
+test.each([390, 1280])("each viewer can independently order and hide other profiles' cards at %i px", async width => {
   window.innerWidth = width;
-  const saveCards = (owner, banks) => localStorage.setItem(`bank-tracker:bank-cards:v1:${owner}`, JSON.stringify(
-    banks.map(([bank, visible]) => ({ bank, visible }))
-  ));
-  const dawitOrder = [["apollo", true], ["telebirr", true], ["bank_of_abyssinia", true]];
-  saveCards("dawit", dawitOrder);
-  saveCards("enku", [["telebirr", true], ["dashen", false], ["bank_of_abyssinia", true]]);
+  const signIn = profile => useProfile.mockReturnValue({ profile, checking: false });
+  const settings = () => within(screen.getByRole("region", { name: "Bank cards" }));
+  const click = name => fireEvent.click(settings().getByRole("button", { name }));
+  const names = () => settings().getAllByRole("listitem").map(item => item.textContent);
   const show = (from, to) => {
     fireEvent.click(accountMenu().getByRole("button", { name: from }));
     fireEvent.click(accountMenu().getByRole("button", { name: to }));
   };
   const artwork = () => screen.getAllByRole("img").map(card => card.getAttribute("src"))
     .filter(src => /^\/cards\/(enku|dawit)\/|^\/card[23]?\.png$/.test(src || ""));
+  const ownKey = "bank-tracker:bank-cards:v1:enku";
+  const original = JSON.stringify([{bank:"telebirr", visible:true}, {bank:"dashen", visible:false}]);
+  localStorage.setItem(ownKey, original);
 
-  useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
-  let entry = await openEntry("/balance");
-  show("Enku Atnafu", "Dawit");
-  expect(artwork()).toEqual(["/card.png", "/card3.png", "/cards/dawit/teal.webp"]);
+  signIn(dawitProfile);
+  let entry = await openEntry("/settings");
+  click("Enku");
+  expect(names().slice(0, 2)).toEqual(["Bank of Abyssinia", "Dashen Bank"]);
+  click("Move up Dashen Bank");
+  click("Show card Commercial Bank of Ethiopia");
+  click("Yiss");
+  expect(names()).toEqual(["Bank of Abyssinia", "Commercial Bank of Ethiopia"]);
+  click("Move up Commercial Bank of Ethiopia");
+  click("Dawit");
+  expect(names()).toEqual(["Bank of Abyssinia", "Telebirr", "Dashen Bank"]);
+  expect(localStorage.getItem(ownKey)).toBe(original);
   entry.unmount();
 
-  saveCards("dawit", [["apollo", false], ...dawitOrder.slice(1)]);
+  signIn(enkuProfile);
+  entry = await openEntry("/settings");
+  expect(settings().queryByRole("button", { name: "Yiss" })).toBeNull();
+  expect(names()[0]).toBe("Telebirr");
+  expect(settings().getByRole("button", { name: "Show card Dashen Bank" })).toHaveAttribute("aria-pressed","false");
+  click("Dawit");
+  click("Move up Telebirr");
+  click("Show card Dashen Bank");
+  entry.unmount();
+
   entry = await openEntry("/balance");
+  expect(artwork()[0]).toBe("/cards/enku/telebirr.webp");
+  expect(artwork()).not.toContain("/cards/enku/dashen.webp");
+  expect(artwork()).toContain("/cards/enku/cbe.webp");
   show("Enku Atnafu", "Dawit");
-  expect(artwork()).toEqual(["/card.png", "/card3.png"]);
+  expect(artwork()).toEqual(["/card3.png", "/card.png"]);
   entry.unmount();
 
-  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
-  await openEntry("/balance");
-  expect(artwork()).toEqual(["/card3.png", "/card.png"]);
+  signIn(dawitProfile);
+  entry = await openEntry("/balance");
+  expect(artwork()).toEqual(["/card.png", "/card3.png", "/cards/dawit/teal.webp"]);
   show("Dawit", "Enku Atnafu");
-  expect(artwork().slice(0, 2)).toEqual(["/cards/enku/telebirr.webp", "/cards/enku/bank-of-abyssinia.webp"]);
-  expect(artwork()).not.toContain("/cards/enku/dashen.webp");
-});
+  expect(artwork().slice(0, 2)).toEqual(["/cards/enku/dashen.webp", "/cards/enku/bank-of-abyssinia.webp"]);
+  expect(artwork()).not.toContain("/cards/enku/cbe.webp");
+  show("Enku Atnafu", "Yiss");
+  expect(artwork()[0]).toBe("/cards/enku/cbe.webp");
+  entry.unmount();
+
+  signIn({username:"yiss"});
+  await openEntry("/settings");
+  expect(settings().queryByRole("group", { name: "Cards by account" })).toBeNull();
+  expect(names()).toEqual(["Bank of Abyssinia", "Commercial Bank of Ethiopia"]);
+}, 15000);

@@ -11,7 +11,7 @@ import MobileNavigation from "./MobileNavigation";
 import AppSettings from "./AppSettings";
 import StartPageSetting, { readStartPage } from "./StartPageSetting";
 import BankCardSettings from "./BankCardSettings";
-import useBankCards, { cardsForBalance } from "./bankCards";
+import useBankCards from "./bankCards";
 import AppPageHeader from "./AppPageHeader";
 import AccountSettings, { AccountSummary } from "./AccountSettings";
 import { BalanceAccountSetting, BalancePageHeader, useBalanceSwitcher } from "./BalanceAccounts";
@@ -20,12 +20,13 @@ import { FaCalculator } from "react-icons/fa";
 import "./App.css";
 import "./MobileApp.css";
 import "./AppTheme.css";
+import "./DashenLock.css";
 
 const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.19.23.10"; // html.css.sys.db
+const VERSION = "1.20.24.10"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -67,9 +68,9 @@ function App() {
   }, [preferences.darkMode]);
   const switcher = useBalanceSwitcher(profile?.username);
   // Sharing the ledger never grants access to another profile's bank alerts.
-  const balanceOwners = canReadDawitSms ? ["dawit", "enku", "yiss"]
+  const balanceOwners = useMemo(() => canReadDawitSms ? ["dawit", "enku", "yiss"]
     : profile?.username === "enku" ? ["enku", "dawit"]
-    : familyOnly ? ["yiss"] : ["dawit"];
+    : familyOnly ? ["yiss"] : ["dawit"], [canReadDawitSms, profile?.username, familyOnly]);
   const [balanceOwnerOverride, setBalanceOwnerOverride] = useState(null);
   const balanceOwner = switcher.enabled && balanceOwners.includes(balanceOwnerOverride)
     ? balanceOwnerOverride : balanceOwners[0];
@@ -266,12 +267,12 @@ function App() {
   const appAccessible = authenticated || profileMayEnter;
   const startPageOwner = profileMayEnter ? profile.username : null;
   const { cards: cardsByOwner, save: saveCardChoices, storageFailed: cardStorageFailed } =
-    useBankCards(startPageOwner, preferences.visibleCards);
-  const displayedCards = cardsForBalance(balanceOwner, startPageOwner, cardsByOwner[balanceOwner]);
+    useBankCards(startPageOwner, balanceOwners, preferences.visibleCards);
+  const displayedCards = cardsByOwner[balanceOwner].filter(card => card.visible);
   const balanceLayoutKey = [startPageOwner, balanceOwner, ...displayedCards.map(card => card.bank)].join(":");
   const bankCardSettings = <>
     <BalanceAccountSetting viewer={startPageOwner} {...switcher} />
-    <BankCardSettings cards={cardsByOwner[startPageOwner]}
+    <BankCardSettings key={startPageOwner || "guest"} viewer={startPageOwner} owners={balanceOwners} cardsByOwner={cardsByOwner}
       save={saveCardChoices} storageFailed={cardStorageFailed} />
   </>;
 
