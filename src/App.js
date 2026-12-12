@@ -14,7 +14,7 @@ import BankCardSettings from "./BankCardSettings";
 import useBankCards, { cardsForBalance } from "./bankCards";
 import AppPageHeader from "./AppPageHeader";
 import AccountSettings, { AccountSummary } from "./AccountSettings";
-import { BalanceAccountSetting, BalanceAccountSwitcher, useBalanceSwitcher } from "./BalanceAccounts";
+import { BalanceAccountSetting, BalancePageHeader, useBalanceSwitcher } from "./BalanceAccounts";
 import useAppPreferences from "./useAppPreferences";
 import { FaCalculator } from "react-icons/fa";
 import "./App.css";
@@ -25,7 +25,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.14.18.8"; // html.css.sys.db
+const VERSION = "1.15.19.8"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -36,7 +36,7 @@ const atDefaultEntry = () => {
   return pathname === "/" && !search && !hash;
 };
 const mobileViewForPath = path => path.startsWith("/balance/construction") ? "construction"
-  : path.startsWith("/settings") ? "settings" : path === "/" || path.startsWith("/balance") ? "balance" : "transactions";
+  : path.startsWith("/settings") ? "settings" : path.startsWith("/balance") ? "balance" : "transactions";
 
 function App() {
   const { t } = useLanguage();
@@ -65,9 +65,10 @@ function App() {
     setBalanceOwnerOverride(null);
   }, [profile?.username, switcher.enabled]);
 
-  const balanceAccountSwitcher = switcher.enabled && <BalanceAccountSwitcher
+  const balanceHeader = <BalancePageHeader
     owner={balanceOwner}
     onChange={setBalanceOwnerOverride}
+    showSwitcher={switcher.enabled}
   />;
   const calculatorEnabled = isDesktop || preferences.calculator;
   const pageHeader = <AppPageHeader view={view} darkMode={preferences.darkMode}
@@ -269,7 +270,6 @@ function App() {
 
     // The three start pages share the existing app access gate.
     const page = readStartPage(startPageOwner);
-    if (!page || page.id === "balance") return;
     window.history.replaceState(window.history.state, "", page.path);
     setCurrentPath(page.path);
   }, [checkingProfile, startPageOwner]);
@@ -1474,7 +1474,7 @@ function App() {
             </section>
           )}
           balanceOwner={balanceOwner}
-          balanceAccountSwitcher={balanceAccountSwitcher}
+          balanceHeader={balanceHeader}
           cards={displayedCards}
           balanceLayoutKey={balanceLayoutKey}
           transactions={transactions}
@@ -1611,7 +1611,7 @@ function App() {
         </>
       ) : (
         <>
-          {view === "balance" ? balanceAccountSwitcher : pageHeader}
+          {view === "balance" ? balanceHeader : pageHeader}
 
           <div className="content">
 

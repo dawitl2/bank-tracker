@@ -8,7 +8,10 @@ const logos = {
   dashen: "/bank-logos/dashen.webp",
   cbe: "/bank-logos/cbe.webp",
   amhara: "/bank-logos/amhara.webp",
-  abay: "/bank-logos/abay.webp"
+  abay: "/bank-logos/abay.webp",
+  hibret: "/bank-logos/hibret.webp",
+  tsehay: "/bank-logos/tsehay.webp",
+  berhan: "/bank-logos/berhan.webp"
 };
 
 export default function BankIdentityMark({ bank }) {

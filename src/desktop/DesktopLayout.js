@@ -33,31 +33,17 @@ export default function DesktopLayout(props) {
     onCalculatorStateChange,
   } = props;
 
-  // Active view synced with path
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const activeTab = currentPath === "/" || currentPath === "/transactions" || currentPath === "/transactions/" ? "transactions"
+    : currentPath === "/settings" ? "settings"
+    : currentPath.startsWith("/balance/people") ? "people"
+    : currentPath.startsWith("/balance/construction") ? "construction"
+    : currentPath.startsWith("/balance/interest") ? "interest"
+    : "dashboard";
 
   // Draggable Calculator State
   const [calcPos, setCalcPos] = useState({ x: window.innerWidth - 350, y: window.innerHeight - 520 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    if (currentPath === "/transactions") {
-      setActiveTab("transactions");
-    } else if (currentPath === "/settings") {
-      setActiveTab("settings");
-    } else if (currentPath.startsWith("/balance/people")) {
-      setActiveTab("people");
-    } else if (currentPath.startsWith("/balance/construction")) {
-      setActiveTab("construction");
-    } else if (currentPath.startsWith("/balance/interest")) {
-      setActiveTab("interest");
-    } else if (currentPath.startsWith("/balance")) {
-      setActiveTab("dashboard");
-    } else {
-      setActiveTab("dashboard");
-    }
-  }, [currentPath]);
 
   // Handle calculator dragging
   useEffect(() => {
@@ -144,17 +130,19 @@ export default function DesktopLayout(props) {
         </div>
 
         <nav className="desktop-sidebar-nav">
+          <button
+            className={`desktop-sidebar-nav-item ${activeTab === "transactions" ? "active" : ""}`}
+            aria-current={activeTab === "transactions" ? "page" : undefined}
+            onClick={() => handleTabClick("transactions")}
+          >
+            <FaExchangeAlt /> {t("Transactions")}
+          </button>
           <button 
             className={`desktop-sidebar-nav-item ${activeTab === "dashboard" ? "active" : ""}`}
+            aria-current={activeTab === "dashboard" ? "page" : undefined}
             onClick={() => handleTabClick("dashboard")}
           >
             <FaThLarge /> Dashboard
-          </button>
-          <button 
-            className={`desktop-sidebar-nav-item ${activeTab === "transactions" ? "active" : ""}`}
-            onClick={() => handleTabClick("transactions")}
-          >
-            <FaExchangeAlt /> Transactions
           </button>
           <button 
             className={`desktop-sidebar-nav-item ${activeTab === "people" ? "active" : ""}`}

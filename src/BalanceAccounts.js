@@ -62,7 +62,17 @@ export function BalanceAccountSetting({ viewer, enabled, toggle, storageFailed }
   );
 }
 
-export function BalanceAccountSwitcher({ owner, onChange }) {
+export function BalancePageHeader({ owner, onChange, showSwitcher }) {
+  const { t } = useLanguage();
+  return (
+    <header className="balance-page-header">
+      <img src="/logoTop.png" className="balance-page-brand" alt={t("Bank Tracker")} width="44" height="44" />
+      {showSwitcher && <BalanceAccountSwitcher owner={owner} onChange={onChange} />}
+    </header>
+  );
+}
+
+function BalanceAccountSwitcher({ owner, onChange }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -95,12 +105,10 @@ export function BalanceAccountSwitcher({ owner, onChange }) {
         <FiChevronDown className="balance-owner-chevron" aria-hidden="true" />
       </button>
       <div id={optionsId} className="balance-owner-options" aria-hidden={!open} inert={!open}>
-        <div className="balance-owner-option-row">
-          <button type="button" onClick={() => { onChange(otherOwner); close(); }}>
-            <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={otherOwner} name={names[otherOwner]} /></span>
-            <span>{t(names[otherOwner])}</span>
-          </button>
-        </div>
+        <button type="button" className="balance-owner-option" onClick={() => { onChange(otherOwner); close(); }}>
+          <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={otherOwner} name={names[otherOwner]} /></span>
+          <span>{t(names[otherOwner])}</span>
+        </button>
       </div>
     </div>
   );

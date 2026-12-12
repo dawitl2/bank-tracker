@@ -147,8 +147,10 @@ function FaydaCard({ readDetails }) {
       <img className="enku-fayda-image" src="/cards/enku/fayda-specimen.webp" width="720" height="454"
         alt={t(visible ? "Ethiopian Digital ID reference" : "Fayda card specimen")} loading="lazy" decoding="async" />
       {visible && <>
-        <img className="enku-fayda-portrait" src={`data:image/jpeg;base64,${details.portrait}`}
-          alt={t("Profile photo")} width="180" height="224" />
+        <div className="enku-fayda-portrait-field">
+          <img className="enku-fayda-portrait" src={`data:image/jpeg;base64,${details.portrait}`}
+            alt={t("Profile photo")} width="160" height="200" />
+        </div>
         <span className="enku-fayda-value enku-fayda-name" aria-label={t("Full name")}>{name}</span>
         <span className="enku-fayda-value enku-fayda-birth" aria-label={t("Date of birth")}>{details.birth_date}</span>
         <span className="enku-fayda-value enku-fayda-expiry" aria-label={t("Date of expiry")}>{details.expiry_date}</span>

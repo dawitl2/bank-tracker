@@ -4,27 +4,28 @@ import { useLanguage } from "./Language";
 import "./StartPageSetting.css";
 
 const startPages = [
-  { id: "balance", label: "Balance", path: "/balance" },
   { id: "transactions", label: "Transactions", path: "/transactions" },
+  { id: "balance", label: "Balance", path: "/balance" },
   { id: "construction", label: "Construction", path: "/balance/construction" },
 ];
+const defaultStartPage = startPages[0];
 
 const storageKey = username => `bank-tracker:start-page:v1:${username}`;
 
 export function readStartPage(username) {
-  if (!username) return undefined;
+  if (!username) return defaultStartPage;
   try {
     const saved = localStorage.getItem(storageKey(username));
-    return startPages.find(page => page.id === saved);
+    return startPages.find(page => page.id === saved) || defaultStartPage;
   } catch {
-    return undefined;
+    return defaultStartPage;
   }
 }
 
 export default function StartPageSetting({ username }) {
   const { t } = useLanguage();
   const id = useId();
-  const [selected, setSelected] = useState(() => readStartPage(username)?.id || "balance");
+  const [selected, setSelected] = useState(() => readStartPage(username).id);
   const [failed, setFailed] = useState(false);
 
   const save = event => {

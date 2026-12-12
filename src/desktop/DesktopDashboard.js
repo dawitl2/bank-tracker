@@ -98,7 +98,7 @@ export default function DesktopDashboard({
   personOptions = [],
   onSmsTransactionAdded,
   balanceOwner,
-  balanceAccountSwitcher,
+  balanceHeader,
   cards = balanceOwner === "enku" ? enkuCards : dawitCards
 }) {
   const isEnku = balanceOwner === "enku";
@@ -238,7 +238,7 @@ export default function DesktopDashboard({
         personOptions={personOptions}
         onAdded={onSmsTransactionAdded}
       />
-      {balanceAccountSwitcher}
+      {balanceHeader}
       {/* Redesigned section header */}
       <div className="desktop-section-header">
         <div>

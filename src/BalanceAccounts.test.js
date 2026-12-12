@@ -52,7 +52,7 @@ function expectIssuerMark(mark, filename) {
 }
 
 const enkuBanks = ["bank_of_abyssinia", "dashen", "cbe", "amhara", "abay", "hibret", "tsehay", "berhan", "telebirr"];
-const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", "amhara", "abay", null, null, null, "telebirr"];
+const enkuMarkFiles = ["bank-of-abyssinia", "dashen", "cbe", "amhara", "abay", "hibret", "tsehay", "berhan", "telebirr"];
 const dawitMarkFiles = ["bank-of-abyssinia", "telebirr", "apollo"];
 
 function expectEnkuArtwork() {
@@ -71,10 +71,13 @@ test("guest Balance shows Dawit's original cards and previews Enku's nine cards 
   useProfile.mockReturnValue({ profile: null, checking: false, readEnkuBalances });
   await act(async () => render(<App />));
 
-  expect(screen.getByRole("button", { name: "Balance" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: "Transactions" })).toHaveAttribute("aria-current", "page");
+  expect(window.location.pathname).toBe("/transactions");
   const navigation = screen.getByRole("navigation", { name: "Main navigation" });
   expect(within(navigation).getAllByRole("button").slice(0, 2).map(button => button.textContent))
-    .toEqual(["Balance", "Transactions"]);
+    .toEqual(["Transactions", "Balance"]);
+  fireEvent.click(within(navigation).getByRole("button", { name: "Balance" }));
+  expect(within(navigation).getByRole("button", { name: "Balance" })).toHaveAttribute("aria-current", "page");
   const dawit = accountMenu().getByRole("button", { name: "Dawit" });
   expect(dawit).toHaveAttribute("aria-expanded", "false");
   expect(accountMenu().queryByRole("button", { name: "Enku Atnafu" })).not.toBeInTheDocument();
@@ -107,13 +110,16 @@ test("guest Balance shows Dawit's original cards and previews Enku's nine cards 
 test("mobile headers follow the page and the theme survives reopening", async () => {
   window.innerWidth = 390;
   const view = await act(async () => render(<App />));
-  expect(screen.queryByRole("banner")).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "Transactions" }));
   const transactionHeader = screen.getByRole("banner");
   expect(within(transactionHeader).getByAltText("Bank of Abyssinia")).toBeInTheDocument();
   expect(within(transactionHeader).getByRole("img", { name: "Dawit" })).toBeInTheDocument();
   expect(within(transactionHeader).queryByText("Dawit")).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Balance" }));
+  const balanceHeader = within(screen.getByRole("banner"));
+  expect(balanceHeader.getByRole("img", { name: "Bank Tracker" })).toHaveAttribute("src", "/logoTop.png");
+  expect(balanceHeader.getByRole("group", { name: "Balance accounts" })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Construction" }));
   const constructionHeader = within(screen.getByRole("banner"));
@@ -137,7 +143,7 @@ test("desktop shows only Enku's observed bank balances and updates without reloa
   let balances = [];
   const readEnkuBalances = jest.fn(async () => ({ balances }));
   useProfile.mockReturnValue({ profile: { username: "enku", name: "Enku Atnafu" }, checking: false, readEnkuBalances });
-  await act(async () => render(<App />));
+  await openEntry("/balance");
 
   const enku = accountMenu().getByRole("button", { name: "Enku Atnafu" });
   expect(within(enku).getByAltText("Profile photo")).toHaveAttribute("src", "/profiles/enku.jpg");
@@ -255,14 +261,15 @@ test.each([390, 1280])("start pages persist separately across app entry at %s px
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   }
   expect(within(setting).getAllByRole("option").map(option => option.textContent))
-    .toEqual(["Balance", "Transactions", "Construction"]);
-  fireEvent.change(setting, { target: { value: "transactions" } });
+    .toEqual(["Transactions", "Balance", "Construction"]);
+  expect(setting).toHaveValue("transactions");
+  fireEvent.change(setting, { target: { value: "balance" } });
   expect(window.location.pathname).toBe("/settings");
   entry.unmount();
 
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
   entry = await openEntry("/settings");
-  expect(screen.getByRole("combobox", { name: "Start page" })).toHaveValue("balance");
+  expect(screen.getByRole("combobox", { name: "Start page" })).toHaveValue("transactions");
   fireEvent.change(screen.getByRole("combobox", { name: "Start page" }), { target: { value: "construction" } });
   entry.unmount();
 
@@ -278,8 +285,8 @@ test.each([390, 1280])("start pages persist separately across app entry at %s px
 
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
   entry = await openEntry("/");
-  expect(window.location.pathname).toBe("/transactions");
-  expect(screen.getByRole("img", { name: "Dawit" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/balance");
+  expect(accountMenu().getByRole("button", { name: "Dawit" })).toBeInTheDocument();
   entry.unmount();
 
   entry = await openEntry("/balance?source=link#cards");
@@ -294,8 +301,8 @@ test.each([390, 1280])("a stored preference cannot open a restricted route or by
   localStorage.removeItem("authenticated");
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
   let entry = await openEntry("/");
-  expect(window.location.pathname).toBe("/");
-  expect(accountMenu().getByRole("button", { name: "Enku Atnafu" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/transactions");
+  expect(screen.getByRole("button", { name: "Transactions" })).toHaveAttribute("aria-current", "page");
   entry.unmount();
 
   localStorage.setItem(key, "transactions");
@@ -309,8 +316,8 @@ test.each([390, 1280])("a stored preference cannot open a restricted route or by
   useProfile.mockReturnValue({ profile: { username: "dawit", apollo_access: false }, checking: false });
   localStorage.setItem("bank-tracker:start-page:v1:dawit", "construction");
   entry = await openEntry("/");
-  expect(window.location.pathname).toBe("/");
-  expect(accountMenu().getByRole("button", { name: "Dawit" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/transactions");
+  expect(screen.getByRole("button", { name: "Transactions" })).toHaveAttribute("aria-current", "page");
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   expect(screen.getByText("Sign in to choose a start page on this device.")).toBeInTheDocument();
   expect(screen.queryByRole("combobox", { name: "Start page" })).not.toBeInTheDocument();
@@ -319,7 +326,7 @@ test.each([390, 1280])("a stored preference cannot open a restricted route or by
 test("the mobile Balance header follows the active issuer in both card rails", async () => {
   window.innerWidth = 390;
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
-  const { container } = await openEntry("/");
+  const { container } = await openEntry("/balance");
   const rail = container.querySelector(".balance-card-rail");
   const dashboard = container.querySelector(".balance-dashboard");
   expect(screen.queryByRole("group", { name: "Select a card" })).not.toBeInTheDocument();
@@ -372,7 +379,7 @@ test.each([390, 1280])("the overview counts each configured account once and sep
   ];
   const readEnkuBalances = jest.fn(async () => ({ balances }));
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
-  await openEntry("/");
+  await openEntry("/balance");
   const overview = within(screen.getByRole("region", { name: "Balance overview" }));
   expect(overview.getByText("799.00")).toBeInTheDocument();
   expect(overview.getByText("USD").nextSibling).toHaveTextContent("7.89");
@@ -395,7 +402,7 @@ test.each([390, 1280])("manual balances contribute to the total without counting
     { bank: "dashen", currency: "ETB", amount_minor: 250, observed_at: new Date().toISOString(), manual: true }
   ] }));
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
-  await openEntry("/");
+  await openEntry("/balance");
 
   const card = within(width < 900
     ? document.querySelector(".balance-account-overview")
@@ -416,7 +423,7 @@ test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", as
     { bank: "bank_of_abyssinia", currency: "ETB", amount_minor: 24875, observed_at }
   ] }));
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false, readEnkuBalances });
-  await openEntry("/");
+  await openEntry("/balance");
   expect(readEnkuBalances).not.toHaveBeenCalled();
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
@@ -445,7 +452,7 @@ test.each([390, 1280])("private Fayda details use the original template and clea
     portrait: "YWJj",
   }));
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances, readEnkuFayda });
-  const entry = await openEntry("/");
+  const entry = await openEntry("/balance");
   const overview = within(screen.getByRole("region", { name: "Balance overview" }));
   expect(await overview.findByText("Example Holder")).toBeInTheDocument();
   expect(overview.getByText("2000-01-02")).toBeInTheDocument();
@@ -468,7 +475,7 @@ test("the overview displays a stored zero and clears private values on sign-out"
     { bank: "telebirr", currency: "ETB", amount_minor: 0, observed_at: new Date().toISOString() }
   ] }));
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false, readEnkuBalances });
-  const view = await openEntry("/");
+  const view = await openEntry("/balance");
   expect(within(screen.getByRole("region", { name: "Balance overview" })).getByText("0.00")).toBeInTheDocument();
   useProfile.mockReturnValue({ profile: null, checking: false, readEnkuBalances });
   await act(async () => view.rerender(appEntry()));
@@ -502,7 +509,7 @@ test.each([390, 1280])("signed-in profiles keep independent card orders and visi
   expect(bankSettings().getByRole("button", { name: "Show card Apollo" })).toHaveAttribute("aria-pressed", "false");
   entry.unmount();
 
-  entry = await openEntry("/");
+  entry = await openEntry("/balance");
   expect(screen.getAllByRole("img", { name: /^(Main bank card|Telebirr card|Bank Card Front|Bank Card Back|Apollo bank card)$/i })
     .map(card => card.getAttribute("src"))).toEqual(["/card3.png", "/card.png"]);
   entry.unmount();
@@ -522,7 +529,7 @@ test.each([390, 1280])("signed-in profiles keep independent card orders and visi
   expect(bankSettings().getAllByRole("button", { name: /^Show card / })).toHaveLength(9);
   entry.unmount();
 
-  entry = await openEntry("/");
+  entry = await openEntry("/balance");
   expect(screen.getByText("No bank cards are shown.")).toBeInTheDocument();
   expect(screen.queryByRole("img", { name: "Bank of Abyssinia card" })).not.toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Balance overview" })).getByText("155.00")).toBeInTheDocument();
@@ -534,7 +541,7 @@ test.each([390, 1280])("signed-in profiles keep independent card orders and visi
   fireEvent.click(bankSettings().getByRole("button", { name: "Show card Telebirr" }));
   entry.unmount();
 
-  entry = await openEntry("/");
+  entry = await openEntry("/balance");
   expect(screen.getByRole("img", { name: "Telebirr card" })).toHaveAttribute("src", "/cards/enku/telebirr.webp");
   expect(screen.queryByRole("img", { name: "Bank of Abyssinia card" })).not.toBeInTheDocument();
   entry.unmount();
@@ -577,19 +584,19 @@ test.each([390, 1280])("cross-profile Balance previews apply the correct order a
     .filter(src => /^\/cards\/enku\/|^\/card[23]?\.png$/.test(src || ""));
 
   useProfile.mockReturnValue({ profile: enkuProfile, checking: false });
-  let entry = await openEntry("/");
+  let entry = await openEntry("/balance");
   show("Enku Atnafu", "Dawit");
   expect(artwork()).toEqual(["/card.png", "/card3.png", "/card2.png"]);
   entry.unmount();
 
   saveCards("dawit", [["apollo", false], ...dawitOrder.slice(1)]);
-  entry = await openEntry("/");
+  entry = await openEntry("/balance");
   show("Enku Atnafu", "Dawit");
   expect(artwork()).toEqual(["/card.png", "/card3.png"]);
   entry.unmount();
 
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
-  await openEntry("/");
+  await openEntry("/balance");
   expect(artwork()).toEqual(["/card3.png", "/card.png"]);
   show("Dawit", "Enku Atnafu");
   expect(artwork().slice(0, 2)).toEqual(["/cards/enku/telebirr.webp", "/cards/enku/bank-of-abyssinia.webp"]);

@@ -195,6 +195,10 @@
 }
 
 .enku-fayda-card {
+  --fayda-stock:
+    repeating-linear-gradient(146deg, #f8f9e546 0 0.35px, transparent 0.35px 1.6px),
+    repeating-linear-gradient(34deg, #648e801e 0 0.35px, transparent 0.35px 2px),
+    linear-gradient(150deg, #d0d9c8, #dce3d8 54%, #bfd5ca);
   position: relative;
   container-type: inline-size;
   overflow: hidden;
@@ -210,12 +214,22 @@
   border-radius: 10px;
 }
 
-.enku-fayda-portrait {
+.enku-fayda-portrait-field {
   position: absolute;
-  inset: 22.46% auto auto 0;
-  width: 40.56%;
-  height: 67.4%;
+  inset: 22.45% 59.45% 10.1% 0;
+  isolation: isolate;
+  background: var(--fayda-stock);
+}
+
+.enku-fayda-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  object-position: 50% 47%;
+  filter: grayscale(1) brightness(1.12) contrast(.88);
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 52% 56% at 50% 52%, #000 57%, #000d 75%, transparent 100%);
 }
 
 .enku-fayda-value,
@@ -224,15 +238,17 @@
   display: flex;
   align-items: center;
   padding-inline: 0.9cqw;
-  color: #182a2c;
-  font-size: 2.6cqw;
-  font-weight: 750;
+  color: #273a32;
+  font-size: 2.48cqw;
+  font-weight: 670;
   line-height: 1.1;
+  background: var(--fayda-stock);
+  text-shadow: 0 .3px #f1f3db99;
 }
 
 .enku-fayda-name {
   inset: 28.1% 26.5% 62.1% 41.65%;
-  font-size: 2.8cqw;
+  font-size: 2.7cqw;
 }
 
 .enku-fayda-birth { inset: 42.3% 37% 48.4% 41.65%; }
@@ -241,8 +257,8 @@
 
 .enku-fayda-reference {
   inset: 85.7% 21.3% 5.7% 41.5%;
-  background: #cfd7cf;
-  font-size: 2.25cqw;
+  font-size: 2.05cqw;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
