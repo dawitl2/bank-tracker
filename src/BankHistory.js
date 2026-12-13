@@ -5,6 +5,8 @@ import { useProfile } from "./ProfileSession";
 import { useLanguage } from "./Language";
 import "./BankHistory.css";
 
+const ENKU_PREVIEW_SIZE = 3;
+
 function grouped(events) {
   const months = new Map();
   for (const event of events) {
@@ -32,8 +34,8 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
   const [expanded, setExpanded] = useState(false);
   const rows = useMemo(() => events.filter(row =>
     (bank === "apollo" || row.bank === bank) && !removed.has(row.id)), [events, bank, removed]);
-  const canExpand = owner === "enku" && rows.length > 5;
-  const groups = useMemo(() => grouped(canExpand && !expanded ? rows.slice(0, 5) : rows), [rows, canExpand, expanded]);
+  const canExpand = owner === "enku" && rows.length > ENKU_PREVIEW_SIZE;
+  const groups = useMemo(() => grouped(canExpand && !expanded ? rows.slice(0, ENKU_PREVIEW_SIZE) : rows), [rows, canExpand, expanded]);
   const locale = language === "am" ? "am-ET" : "en-GB";
   const dateLabel = (date, options) => date.toLocaleString(locale, options);
   const money = value => value == null ? "—" : Number(value).toLocaleString(locale, {

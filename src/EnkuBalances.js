@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useLanguage } from "./Language";
 import { useProfile } from "./ProfileSession";
@@ -6,6 +6,7 @@ import { enkuCards } from "./bankCards";
 import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
 import BankHistory from "./BankHistory";
+import useEnkuActivity, { useViewedCard } from "./useEnkuActivity";
 import "./EnkuBalances.css";
 
 const ENKU_BALANCE_REFRESH_MS = 5000;
@@ -47,7 +48,7 @@ function summarizeBalances(balances, now, banks) {
 
 const yissBanks = new Set(["bank_of_abyssinia", "cbe"]);
 
-export function useEnkuBalances(selected, owner = "enku") {
+function useEnkuBalances(selected, owner = "enku") {
   const [revision, reload] = useState(0);
   const { profile, readEnkuBalances, readHistory } = useProfile();
   const viewer = profile?.username;
@@ -93,6 +94,30 @@ export function useEnkuBalances(selected, owner = "enku") {
   }, [enabled, viewer, readEnkuBalances, owner, readHistory, revision]);
 
   return { ...(enabled ? result : empty), enabled, owner, refresh: () => reload(value => value + 1) };
+}
+
+const EnkuActivity = createContext(null);
+const noCards = [];
+
+// Dawit's selector and Enku's cards share a single poll, even when switching owners.
+export function EnkuActivityProvider({ cards, children }) {
+  const result = useEnkuBalances(Boolean(cards));
+  const activity = useEnkuActivity(cards || noCards, result.events);
+  return <EnkuActivity.Provider value={cards ? { result, ...activity } : null}>
+    {children}
+  </EnkuActivity.Provider>;
+}
+
+export function useHasEnkuActivity() {
+  return Boolean(useContext(EnkuActivity)?.unread.size);
+}
+
+export function useFamilyBalances(owner, bank) {
+  const shared = useContext(EnkuActivity);
+  const activity = owner === "enku" ? shared : null;
+  const own = useEnkuBalances(!activity && (owner === "enku" || owner === "yiss"), owner);
+  useViewedCard(bank, activity?.unread.get(bank), activity?.markSeen);
+  return { result: activity?.result || own, unread: activity?.unread };
 }
 
 export function EnkuCardArtwork({ card, className }) {
@@ -205,7 +230,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
   );
 }
 
-function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, history }) {
+function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, history, unread }) {
   const { t, language } = useLanguage();
   const [hidden, setHidden] = useState(false);
   const balance = snapshot ? `${snapshot.currency} ${formatEnkuAmount(snapshot, language)}` : t("No balance yet");
@@ -213,7 +238,9 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, hist
     <article className={`desktop-card enku-desktop-card${card.bank === "telebirr" ? " desktop-card-telebirr" : ""}`}
       aria-label={t(card.name)} data-enku-theme={card.bank}>
       <button type="button" className="enku-desktop-artwork" aria-pressed={selected}
-        aria-label={t(`Select ${card.name}`)} onClick={onSelect}>
+        aria-label={t(`Select ${card.name}`)} onClick={onSelect}
+        title={unread ? t("New transactions") : undefined}>
+        {unread && <span className="bank-activity-dot" aria-hidden="true" />}
         <EnkuCardArtwork card={card} className="desktop-card-image-display" />
       </button>
       <div className="desktop-card-balance-lbl desktop-balance-identity">
@@ -237,14 +264,15 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, hist
 }
 
 export function EnkuDesktopCards({ cards = enkuCards, owner = "enku" }) {
-  const result = useEnkuBalances(true, owner);
-  const { balances, unavailable } = result;
   const [selectedBank, setSelectedBank] = useState(cards[0]?.bank);
+  const { result, unread } = useFamilyBalances(owner, selectedBank);
+  const { balances, unavailable } = result;
   const [hidden, setHidden] = useState(false);
   return <>
     {!cards.length && <EmptyBankCards />}
     {cards.map(card => (
       <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable}
+        unread={unread?.has(card.bank)}
         history={owner === "enku" && !unavailable && result.hasLoaded ? result.events : null}
         selected={card.bank === selectedBank} onSelect={() => setSelectedBank(card.bank)} />
     ))}

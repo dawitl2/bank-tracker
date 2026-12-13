@@ -221,6 +221,8 @@ const amharic = {
   "Observation date unknown": "የቀሪ ሂሳቡ ቀን አይታወቅም",
   "Balance update unavailable": "የቀሪ ሂሳብ መረጃ ማደስ አልተቻለም",
   "Balance accounts": "የቀሪ ሂሳብ መለያዎች",
+  "New transactions": "አዳዲስ ግብይቶች",
+  "New transactions for Enku": "ለእንቁ አዳዲስ ግብይቶች",
   "Show Dawit on Balance": "በቀሪ ሂሳብ ገጽ ላይ ዳዊትን አሳይ",
   "Show Enku Atnafu on Balance": "በቀሪ ሂሳብ ገጽ ላይ እንቁ አጥናፉን አሳይ",
   "Turn this off to hide the account selector for your profile on this device.": "በዚህ መሣሪያ ላይ ለመገለጫዎ የመለያ መምረጫውን ለመደበቅ ይህን ያጥፉ።",

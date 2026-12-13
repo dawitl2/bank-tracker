@@ -346,6 +346,14 @@ test.each([390, 1280])("switching from Dawit viewing Yiss to Enku drops the prio
   expect(readHistory).not.toHaveBeenCalled();
 });
 
+function setRailGeometry(element) {
+  Object.defineProperty(element, "clientWidth", { value: 300 });
+  Array.from(element.children).forEach((slide, index) => {
+    Object.defineProperty(slide, "clientWidth", { value: 300 });
+    Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
+  });
+}
+
 test("the mobile Balance header follows the active issuer in both card rails", async () => {
   window.innerWidth = 390;
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
@@ -358,13 +366,6 @@ test("the mobile Balance header follows the active issuer in both card rails", a
   const panel = within(container.querySelector(".balance-account-overview"));
   expect(panel.getByText("Available balance")).toBeInTheDocument();
   expect(panel.getByText("Observed").parentElement).toHaveClass("account-activity-row");
-  const setRailGeometry = element => {
-    Object.defineProperty(element, "clientWidth", { value: 300 });
-    Array.from(element.children).forEach((slide, index) => {
-      Object.defineProperty(slide, "clientWidth", { value: 300 });
-      Object.defineProperty(slide, "offsetLeft", { value: index * 300 });
-    });
-  };
   setRailGeometry(rail);
 
   enkuBanks.forEach((bank, index) => {
@@ -449,7 +450,8 @@ test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", as
   ] }));
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false, readEnkuBalances });
   await openEntry("/balance");
-  expect(readEnkuBalances).not.toHaveBeenCalled();
+  expect(readEnkuBalances).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("248.75")).not.toBeInTheDocument();
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
   const overview = within(screen.getByRole("region", { name: "Balance overview" }));
@@ -464,6 +466,64 @@ test.each([390, 1280])("signed-in Dawit can open Enku’s balances at %s px", as
   fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
   fireEvent.click(accountMenu().getByRole("button", { name: "Dawit" }));
   expect(screen.queryByText("248.75")).not.toBeInTheDocument();
+});
+
+const activityEvent = (bank, id, transaction_type = "deposit") => ({
+  bank, id, transaction_type, amount: 12, balance_after: 25, sms_received_at: "2026-12-11T12:00:00Z"
+});
+
+test.each([390, 1280])("Dawit clears only the Enku card he opens, remembers it, and sees subsequent activity at %i px", async width => {
+  window.innerWidth = width;
+  const events = [activityEvent("cbe", "second", "withdrawal"), activityEvent("dashen", "other"),
+    activityEvent("cbe", "first"), activityEvent("bank_of_abyssinia", "initial", "balance")];
+  const readEnkuBalances = jest.fn(async () => ({ balances: [], events: [...events] }));
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false, readEnkuBalances });
+  const { container, unmount } = await openEntry("/balance");
+  const selector = name => accountMenu().getByRole("button", { name });
+  const title = "New transactions for Enku";
+  expect(selector("Dawit")).toHaveAttribute("title", title);
+  fireEvent.click(selector("Dawit"));
+  expect(selector("Yiss")).not.toHaveAttribute("title");
+  expect(selector("Enku Atnafu")).toHaveAttribute("title", title);
+  fireEvent.click(selector("Enku Atnafu"));
+  const pending = () => width === 390
+    ? within(screen.getByRole("group", { name: "New transactions" })).getAllByRole("button")
+    : screen.getAllByTitle("New transactions");
+  expect(pending()).toHaveLength(2);
+  if (width === 390) {
+    const rail = container.querySelector(".balance-card-rail");
+    setRailGeometry(rail);
+    const jump = jest.fn(() => fireEvent.scroll(rail, { target: { scrollLeft: 600 } }));
+    rail.children[2].scrollIntoView = jump;
+    fireEvent.click(screen.getByRole("button", { name: "Commercial Bank of Ethiopia" }));
+    expect(jump).toHaveBeenCalled();
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: "Select Commercial Bank of Ethiopia" }));
+  }
+  await waitFor(() => expect(pending()).toHaveLength(1));
+  expect(selector("Enku Atnafu")).toHaveAttribute("title", title);
+  if (width === 390) {
+    fireEvent.scroll(container.querySelector(".balance-card-rail"), { target: { scrollLeft: 300 } });
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: "Select Dashen Bank" }));
+  }
+  await waitFor(() => expect(selector("Enku Atnafu")).not.toHaveAttribute("title"));
+  unmount();
+  await openEntry("/balance");
+  expect(selector("Dawit")).not.toHaveAttribute("title");
+  events.unshift(activityEvent("cbe", "third"));
+  await act(async () => fireEvent(window, new Event("online")));
+  expect(selector("Dawit")).toHaveAttribute("title", title);
+});
+
+test.each([enkuProfile, { username: "yiss" }, dawitProfile])("no markers for other logins or hidden Enku cards as %o", async profile => {
+  window.innerWidth = 390;
+  localStorage.setItem("bank-tracker:bank-cards:v1:dawit:enku", JSON.stringify([{ bank: "cbe", visible: false }]));
+  const readEnkuBalances = jest.fn(async () => ({ balances: [], events: [activityEvent("cbe", "hidden")] }));
+  useProfile.mockReturnValue({ profile, checking: false, readEnkuBalances });
+  const { container } = await openEntry("/balance");
+  expect(container.querySelector(".bank-activity-dot")).toBeNull();
+  if (profile.username === "yiss") expect(readEnkuBalances).not.toHaveBeenCalled();
 });
 
 test.each([390, 1280])("private Fayda details use the original template and clear on sign-out at %s px", async (width) => {

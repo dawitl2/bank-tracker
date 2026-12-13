@@ -15,6 +15,7 @@ import useBankCards from "./bankCards";
 import AppPageHeader from "./AppPageHeader";
 import AccountSettings, { AccountSummary } from "./AccountSettings";
 import { BalanceAccountSetting, BalancePageHeader, useBalanceSwitcher } from "./BalanceAccounts";
+import { EnkuActivityProvider } from "./EnkuBalances";
 import useAppPreferences from "./useAppPreferences";
 import { FaCalculator } from "react-icons/fa";
 import "./App.css";
@@ -26,7 +27,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.21.25.11"; // html.css.sys.db
+const VERSION = "1.22.26.11"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -1377,6 +1378,9 @@ function App() {
   const isUserDetailPage = currentPath.startsWith("/balance/people/") && currentPath.split("/").filter(Boolean).length > 2;
   const isConstructionDetailPage = currentPath.startsWith("/balance/construction/") && currentPath.split("/").filter(Boolean).length > 2;
   const isBalanceDetailPage = !familyOnly && (isUserDetailPage || isConstructionDetailPage);
+  const trackEnku = startPageOwner === "dawit" && switcher.enabled && view === "balance" &&
+    !isBalanceDetailPage && !(isDesktop && /^\/balance\/(people|interest)/.test(currentPath));
+  const activityCards = trackEnku ? cardsByOwner.enku : null;
 
   const renderBalance = () => (
     <Balance
@@ -1452,7 +1456,7 @@ function App() {
 
   if (appAccessible && isDesktop) {
     return (
-      <>
+      <EnkuActivityProvider cards={activityCards}>
         <DesktopLayout
           pageHeader={pageHeader}
           settingsContent={currentPath === "/settings" && (
@@ -1538,11 +1542,12 @@ function App() {
           openParkingModal={openParkingModal}
         />
         {!familyOnly && t(renderReceiptModal())}
-      </>
+      </EnkuActivityProvider>
     );
   }
 
   return (
+    <EnkuActivityProvider cards={activityCards}>
     <div className={`app mobile-app${preferences.compactRows ? " has-compact-rows" : ""}${preferences.reduceMotion ? " has-reduced-motion" : ""}`}>
 
       {loadingMessage && (
@@ -1689,6 +1694,7 @@ function App() {
       )}
 
     </div>
+    </EnkuActivityProvider>
   );
 }
 

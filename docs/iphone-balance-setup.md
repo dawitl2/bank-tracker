@@ -6,7 +6,9 @@ Under **Settings → Balance accounts**, each profile can hide the other profile
 
 ## CBE on iPhone
 
-**Balance → Enku → Commercial Bank of Ethiopia** shows recent records under the card. The first synced balance starts a timeline. Subsequent balances show net increases or decreases, which may include fees, holds or multiple transfers. Verified entries can show the actual transfer and fees separately. No old messages are imported. Enku and Dawit can read Enku's history. Hide the card's balance to hide its history. More than five records brings up **Show all transactions**.
+**Balance → Enku → Commercial Bank of Ethiopia** shows recent records under the card. The first synced balance starts a timeline. Subsequent balances show net increases or decreases, which may include fees, holds or multiple transfers. Verified entries can show the actual transfer and fees separately. No old messages are imported. Enku and Dawit can read Enku's history. Hide the card's balance to hide its history. Each card previews the latest three records. Choose **Show all transactions** to see the rest, then **Show fewer** to collapse the list.
+
+When Dawit is signed in, a red dot on the Balance account selector indicates unseen transactions on Enku's visible cards. Open the selector to see the dot beside Enku. On mobile, tap a bank name above the cards or swipe to that card. On desktop, select its artwork. Each card clears independently. This browser remembers just the latest viewed transaction ID per bank. A starting balance alone never triggers a dot.
 
 ### Repair BankBalance Auto 3
 

@@ -37,7 +37,7 @@ import Users from "./Users";
 import { MonthlySummary, InterestSummary } from "./BalanceInsights";
 import { FiBarChart2, FiUsers, FiPercent } from "react-icons/fi";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
-import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useEnkuBalances } from "./EnkuBalances";
+import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useFamilyBalances } from "./EnkuBalances";
 import { readPhoto } from "./AccountSettings";
 import BankHistory from "./BankHistory";
 import { dawitCards, enkuCards } from "./bankCards";
@@ -1136,8 +1136,6 @@ function Balance({
   cards = isEnku ? enkuCards : dawitCards
 }) {
   const { t, language } = useLanguage();
-  const enkuResult = useEnkuBalances(isEnku, owner);
-  const { balances: enkuBalances, unavailable: enkuUnavailable } = enkuResult;
   const [activePanel, setActivePanel] = useState("summary");
   const [smsCheckRequest, setSmsCheckRequest] = useState(0);
 
@@ -1156,6 +1154,8 @@ function Balance({
   }, [currentPath]);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const currentCard = cards[activeCardIndex] || cards[0];
+  const { result: enkuResult, unread } = useFamilyBalances(owner, currentCard?.bank);
+  const { balances: enkuBalances, unavailable: enkuUnavailable } = enkuResult;
   const isDashen = !isEnku && currentCard?.id === "dashen";
   const dashen = boaSmsState?.dashen;
   const latestDashen = dashen?.events?.[0];
@@ -1464,6 +1464,16 @@ function Balance({
       />
 
       {currentCard ? <section className="balance-hero">
+        {unread?.size > 0 && <div className="bank-activity-links" role="group" aria-label={t("New transactions")}>
+          {cards.map((card, index) => unread.has(card.bank) && (
+            <button key={card.bank} type="button" onClick={() =>
+              cardRailRef.current.children[index].scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" })}>
+              <span className="bank-activity-dot" aria-hidden="true" />
+              <BankIdentityMark bank={card.bank} />
+              {t(card.name)}
+            </button>
+          ))}
+        </div>}
         <div
           className="balance-card-rail"
           ref={cardRailRef}

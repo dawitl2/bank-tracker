@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FiChevronDown, FiEye, FiEyeOff, FiUsers } from "react-icons/fi";
 import { ProfilePhoto } from "./AccountSettings";
 import { useLanguage } from "./Language";
+import { useHasEnkuActivity } from "./EnkuBalances";
 
 const names = { dawit: "Dawit", enku: "Enku Atnafu", yiss: "Yiss" };
 
@@ -79,6 +80,15 @@ function BalanceAccountSwitcher({ owners, owner, onChange }) {
   const triggerRef = useRef(null);
   const optionsId = useId();
   const others = owners.filter(name => name !== owner);
+  const hasActivity = useHasEnkuActivity();
+  const markTrigger = hasActivity && (!open || owner === "enku");
+  const activityLabel = t("New transactions for Enku");
+  const photo = (person, marked) => (
+    <span className="balance-owner-photo" aria-hidden="true">
+      <ProfilePhoto personId={person} name={names[person]} />
+      {marked && <span className="bank-activity-dot" />}
+    </span>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -99,14 +109,17 @@ function BalanceAccountSwitcher({ owners, owner, onChange }) {
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
       onKeyDown={event => { if (open && event.key === "Escape") close(); }}>
       <button ref={triggerRef} type="button" className="balance-owner-trigger" aria-expanded={open}
+        title={markTrigger ? activityLabel : undefined}
         aria-controls={optionsId} onClick={() => setOpen(value => !value)}>
-        <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={owner} name={names[owner]} /></span>
+        {photo(owner, markTrigger)}
         <span>{t(names[owner])}</span>
         <FiChevronDown className="balance-owner-chevron" aria-hidden="true" />
       </button>
       <div id={optionsId} className="balance-owner-options" aria-hidden={!open} inert={!open}>
-        {others.map(otherOwner => <button key={otherOwner} type="button" className="balance-owner-option" onClick={() => { onChange(otherOwner); close(); }}>
-          <span className="balance-owner-photo" aria-hidden="true"><ProfilePhoto personId={otherOwner} name={names[otherOwner]} /></span>
+        {others.map(otherOwner => <button key={otherOwner} type="button" className="balance-owner-option"
+          title={otherOwner === "enku" && hasActivity ? activityLabel : undefined}
+          onClick={() => { onChange(otherOwner); close(); }}>
+          {photo(otherOwner, otherOwner === "enku" && hasActivity)}
           <span>{t(names[otherOwner])}</span>
         </button>)}
       </div>

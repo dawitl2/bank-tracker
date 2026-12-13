@@ -97,6 +97,60 @@
   border-top: 3px solid var(--enku-accent);
 }
 
+.balance-owner-photo,
+.enku-desktop-artwork {
+  position: relative;
+}
+
+.bank-activity-dot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ed4057;
+  box-shadow: 0 0 0 2px var(--enku-overview-base, var(--app-surface, white));
+  pointer-events: none;
+}
+
+.balance-owner-photo .bank-activity-dot,
+.enku-desktop-artwork .bank-activity-dot {
+  position: absolute;
+  top: 1px;
+  right: 0;
+}
+
+.bank-activity-links {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+}
+
+.bank-activity-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  min-height: 40px;
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 20px;
+  border: 1px solid var(--app-header-border);
+  background: var(--enku-overview-base);
+  color: var(--enku-ink);
+  cursor: pointer;
+}
+
+.bank-activity-links .account-identity-mark {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+  padding: 1px;
+  border: none;
+}
+
 .enku-desktop-artwork {
   width: 100%;
   max-width: 320px;

@@ -135,11 +135,18 @@ test.each([390,1280])("Enku's card history separates reported amounts from net c
   expect(primary.queryByText("ETB 25.00")).toBeNull();
 });
 
-test("Enku can expand beyond five observations, with no cap on another profile's history", () => {
+test("Enku's cards preview three transactions and can expand and collapse independently of other profiles", () => {
   useProfile.mockReturnValue({profile:{username:"dawit"}});
   const rows = Array.from({length:7},(_,i)=>({...events[0],id:String(i),amount:i+1}));
-  render(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows} />);
-  expect(screen.queryByText("ETB 7.00")).toBeNull();
+  const { rerender } = render(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows} />);
+  expect(screen.getByText("ETB 3.00")).toBeInTheDocument();
+  expect(screen.queryByText("ETB 4.00")).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Show all transactions"}));
+  expect(screen.getByText("ETB 7.00")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"Show fewer"}));
+  expect(screen.queryByText("ETB 4.00")).toBeNull();
+  rerender(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows.slice(0,3)} />);
+  expect(screen.queryByText("Show all transactions")).toBeNull();
+  rerender(<BankHistory owner="yiss" bank="bank_of_abyssinia" events={rows} />);
   expect(screen.getByText("ETB 7.00")).toBeInTheDocument();
 });
