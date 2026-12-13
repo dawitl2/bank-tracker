@@ -1,14 +1,30 @@
-# Bank Track 1.13.17.7 · iPhone balance delivery to the web
+# Bank Track · iPhone balance delivery to the web
 
-An iPhone Shortcut can send available-balance snapshots to Bank Track. In the web app, sign in as Enku and open **Balance**. Dawit can also sign in with his own profile, open **Balance**, and choose **Enku Atnafu** from the account selector. His cards default to this order: Bank of Abyssinia, Dashen Bank, Commercial Bank of Ethiopia, Amhara Bank, Abay Bank, Hibret Bank, Tsehay Bank, Berhan Bank, and Telebirr. Each shows a stored ETB balance and observation date when known, or **No balance yet**. The page checks on open, about five seconds after each request finishes while visible, and when it becomes visible again or the connection returns. The timestamp is shown in the browser's local time. **Settings → Bank cards** changes the order and visibility for the signed-in profile on this device. When Enku opens Dawit’s Balance view, he sees the default order of Bank of Abyssinia, Telebirr, then Apollo, with any hidden cards omitted. When Dawit opens Enku’s Balance view, he sees Enku’s chosen order and visibility from that device. Hidden cards still receive snapshots and contribute to the overview.
+An iPhone Shortcut can send available-balance snapshots to Bank Track. In the web app, sign in as Enku and open **Balance**. Dawit can also sign in with his own profile, open **Balance**, and choose **Enku Atnafu** from the account selector. His cards default to this order: Bank of Abyssinia, Dashen Bank, Commercial Bank of Ethiopia, Amhara Bank, Abay Bank, Hibret Bank, Tsehay Bank, Berhan Bank, and Telebirr. Each shows a stored ETB balance and observation date when known, or **No balance yet**. The page checks on open, about five seconds after each request finishes while visible, and when it becomes visible again or the connection returns. The timestamp is shown in the browser's local time. **Settings → Bank cards** lets you choose a profile and change how its cards appear for your login on this device. Hidden cards still receive snapshots and contribute to the overview.
 
 Under **Settings → Balance accounts**, each profile can hide the other profile on this device. Turning the option off returns Balance to the signed-in profile and removes the selector. Turning it back on restores the selector. This preference only changes the display.
 
-## Next step for the iPhone
+## CBE on iPhone
 
-Duplicate **BankBalance Auto** and run the Bank of Abyssinia sample below manually while the iPhone is unlocked. Use an isolated HTTPS test receiver, a disposable write token, and a separate local pending file in the copy. The receiver needs to be reachable from the iPhone. A server listening only on the development machine's loopback cannot receive the request. Leave the installed shortcut and production settings in place.
+**Balance → Enku → Commercial Bank of Ethiopia** shows recent records under the card. The first synced balance starts a timeline. Subsequent balances show net increases or decreases, which may include fees, holds or multiple transfers. Verified entries can show the actual transfer and fees separately. No old messages are imported. Enku and Dawit can read Enku's history. Hide the card's balance to hide its history. More than five records brings up **Show all transactions**.
 
-Enku's production owner link and dedicated write credential are provisioned. Confirm the current receiver and database deployment before enabling the new issuers on the iPhone. Use an isolated receiver for synthetic tests.
+### Repair BankBalance Auto 3
+
+1. In **Shortcuts → Automation**, open the CBE automation. Keep **Sender** set to **CBE**, **Message Contains** set to `balance is`, and **Run Immediately** enabled. Pass the incoming **Message → Content** as Shortcut Input to **BankBalance Auto 3**. Leave BOA's automation alone. If starting from the BOA shortcut, duplicate it first. Use only one CBE automation.
+2. Open the shortcut in **Edit**. Replace the BOA **Match Text** expression with the line below. Its input must be the message text. Keep regular expression matching enabled. If there is no match, show a temporary **No CBE match** notification before stopping. Do not send a guessed value.
+
+```text
+(?i)\byour\s+current\s+balance\s+is\s+ETB\s+((?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})\.[0-9]{2})(?![0-9]|[.,][0-9])[\s\S]*?https://[a-z0-9-]+\.cbe\.com\.et/([a-z0-9_-]{6,})
+```
+
+3. Get **Group 1** from the match. In **Replace Text**, turn on Regular Expression and replace `[,.]` with nothing. Use **Get Numbers from Input → First Item** as **MinorAmount**. Get **Group 2** from the original match and hash the text `cbe:` followed by that group using **SHA-256**. Keep the result as **SubmissionId**. Only the hash leaves the phone.
+4. Keep the original date-formatting step. In **both** the Dictionary and **Get Contents of URL → Request Body → JSON**, set bank to lowercase `cbe`. Check the five fields and types in the snapshot contract below. Use the existing private write authorization only on the phone. Save any pending copy as `pending-cbe.json` instead of the BOA filename. Temporarily bypass the Save File step if it asks for a folder or blocks unattended runs.
+5. After **Get Dictionary Value → status**, add **Show Result** while testing unlocked. Use the status from the server response. Switch to **Show Notification** or remove the prompt for unattended use. Authorize the network and file actions while the phone is unlocked.
+6. To check parsing with no network request, use a duplicate with **Show Result → MinorAmount** followed immediately by **Stop This Shortcut** before the POST step. Run this synthetic message through Match Text. Expect **123456**.
+
+> You have received ETB 500.00. Your current balance is ETB 1,234.56. Thanks for Banking with CBE. https://mbreciept.cbe.com.et/v2-SAMPLE123
+
+Do not post the synthetic example or reprocess old alerts against the live account. For the next new message, look for **accepted** and check the card. **duplicate** means the identical submission already exists. A running notification only confirms the trigger started. If no value is extracted, check the incoming text and receipt format. This expression expects a CBE receipt URL. It does not open the link. If there is a pending file but the card stays unchanged, inspect the POST response. A 400 means to check the five fields, number type and timestamp. A 401 or 403 calls for checking the local authorization and the bank identifier. A 409 indicates a reused ID with different data.
 
 ## Issuer checklist
 
@@ -18,7 +34,7 @@ Record the exact Messages sender displayed on the device, the account alias it m
 |---|---|---|
 | Bank of Abyssinia | `bank_of_abyssinia` | Keep the original trigger in place. Use the existing synthetic debit fixture first. Confirm sender and supported formats for Enku. |
 | Dashen Bank | `dashen` | On this iPhone, select the **DashenBank** contact in the Messages automation. Confirm the actual incoming sender matches that contact and verify the available-balance field in a redacted sample before turning the trigger on. |
-| Commercial Bank of Ethiopia | `cbe` | Verify sender and available-balance field from redacted samples. |
+| Commercial Bank of Ethiopia | `cbe` | Use the CBE steps above for current-balance alerts containing a CBE receipt link. |
 | Amhara Bank | `amhara` | Verify sender and available-balance field from redacted samples. |
 | Abay Bank | `abay` | Verify sender and available-balance field from redacted samples. |
 | Hibret Bank | `hibret` | Confirm the Messages sender and available-balance field from a redacted sample. |

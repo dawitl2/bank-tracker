@@ -105,3 +105,41 @@ test("a background refresh keeps selected Dashen entries and excludes new delive
     expect(screen.getByRole("checkbox",{name:"February 2026"})).toBePartiallyChecked();
   } finally { jest.useRealTimers(); }
 });
+
+test.each([390,1280])("Enku's card history separates reported amounts from net changes at %i px", async width => {
+  window.innerWidth = width;
+  window.scrollTo = jest.fn();
+  global.fetch = jest.fn(async () => ({ok:true,json:async()=>[]}));
+  window.history.replaceState({}, "", "/balance");
+  const history = [
+    {...events[0], id:"1", amount:25, fee:1.25, manual:true, transaction_type:"withdrawal"},
+    {...events[1], id:"2", net_change:true, amount:28},
+    {...events[2], id:"3", bank:"cbe", amount:42, net_change:true,transaction_type:"withdrawal"}
+  ];
+  const readEnkuBalances = jest.fn(async () => ({events:history, balances:[
+    {bank:"bank_of_abyssinia", currency:"ETB", amount_minor:20000, observed_at:events[0].sms_received_at}
+  ]}));
+  useProfile.mockReturnValue({profile:{username:"enku"}, checking:false, readEnkuBalances, removeHistory:jest.fn()});
+  await act(async () => render(<App />));
+  const primary = width === 390 ? screen : within(screen.getByRole("article",{name:"Bank of Abyssinia"}));
+  expect(primary.getByText("Fees · 1.25")).toBeInTheDocument();
+  expect(primary.getByText(/Recorded manually/)).toBeInTheDocument();
+  expect(primary.getByText("Net increase")).toBeInTheDocument();
+  expect(primary.queryByText("ETB 42.00")).toBeNull();
+  expect(primary.queryByText("Select")).toBeNull();
+  if (width === 1280) {
+    const cbe = within(screen.getByRole("article",{name:"Commercial Bank of Ethiopia"}));
+    expect(cbe.getByText("Net decrease")).toBeInTheDocument();
+  }
+  fireEvent.click(primary.getByRole("button",{name:"Hide account values"}));
+  expect(primary.queryByText("ETB 25.00")).toBeNull();
+});
+
+test("Enku can expand beyond five observations, with no cap on another profile's history", () => {
+  useProfile.mockReturnValue({profile:{username:"dawit"}});
+  const rows = Array.from({length:7},(_,i)=>({...events[0],id:String(i),amount:i+1}));
+  render(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows} />);
+  expect(screen.queryByText("ETB 7.00")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Show all transactions"}));
+  expect(screen.getByText("ETB 7.00")).toBeInTheDocument();
+});

@@ -225,6 +225,8 @@ const amharic = {
   "Show Enku Atnafu on Balance": "በቀሪ ሂሳብ ገጽ ላይ እንቁ አጥናፉን አሳይ",
   "Turn this off to hide the account selector for your profile on this device.": "በዚህ መሣሪያ ላይ ለመገለጫዎ የመለያ መምረጫውን ለመደበቅ ይህን ያጥፉ።",
   "Could not save your account visibility on this device.": "የመለያ እይታ ምርጫዎን በዚህ መሣሪያ ላይ ማስቀመጥ አልተቻለም።",
+  "Net increase": "የተጣራ ጭማሪ", "Net decrease": "የተጣራ ቅናሽ", "Fees": "ክፍያዎች",
+  "Recorded manually": "በእጅ የተመዘገበ", "Show fewer": "ጥቂቱን አሳይ", "Show all transactions": "ሁሉንም ግብይቶች አሳይ",
   "Bank cards": "የባንክ ካርዶች",
   "Sign in to manage your bank cards.": "የባንክ ካርዶችዎን ለማስተዳደር ይግቡ።",
   "Cards by account": "ካርዶች በመለያ",

@@ -205,7 +205,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
   );
 }
 
-function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
+function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, history }) {
   const { t, language } = useLanguage();
   const [hidden, setHidden] = useState(false);
   const balance = snapshot ? `${snapshot.currency} ${formatEnkuAmount(snapshot, language)}` : t("No balance yet");
@@ -231,6 +231,7 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect }) {
         </div>
         <EnkuObservation snapshot={snapshot} unavailable={unavailable} />
       </div>
+      {history && !hidden && <BankHistory owner="enku" bank={card.bank} events={history} />}
     </article>
   );
 }
@@ -244,6 +245,7 @@ export function EnkuDesktopCards({ cards = enkuCards, owner = "enku" }) {
     {!cards.length && <EmptyBankCards />}
     {cards.map(card => (
       <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable}
+        history={owner === "enku" && !unavailable && result.hasLoaded ? result.events : null}
         selected={card.bank === selectedBank} onSelect={() => setSelectedBank(card.bank)} />
     ))}
     {owner === "yiss" && selectedBank && result.hasLoaded &&

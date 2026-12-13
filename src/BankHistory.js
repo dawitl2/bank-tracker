@@ -5,10 +5,9 @@ import { useProfile } from "./ProfileSession";
 import { useLanguage } from "./Language";
 import "./BankHistory.css";
 
-function grouped(events, bank) {
+function grouped(events) {
   const months = new Map();
   for (const event of events) {
-    if (bank !== "apollo" && event.bank !== bank) continue;
     const date = new Date(event.sms_received_at);
     if (!Number.isFinite(date.getTime())) continue;
     const key = date.getFullYear() + "-" + date.getMonth();
@@ -29,8 +28,12 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const [removed, setRemoved] = useState(new Set());
-  const canEdit = owner === profile?.username && Boolean(removeHistory);
-  const groups = useMemo(() => grouped(events.filter(row => !removed.has(row.id)), bank), [events, bank, removed]);
+  const canEdit = owner !== "enku" && owner === profile?.username && Boolean(removeHistory);
+  const [expanded, setExpanded] = useState(false);
+  const rows = useMemo(() => events.filter(row =>
+    (bank === "apollo" || row.bank === bank) && !removed.has(row.id)), [events, bank, removed]);
+  const canExpand = owner === "enku" && rows.length > 5;
+  const groups = useMemo(() => grouped(canExpand && !expanded ? rows.slice(0, 5) : rows), [rows, canExpand, expanded]);
   const locale = language === "am" ? "am-ET" : "en-GB";
   const dateLabel = (date, options) => date.toLocaleString(locale, options);
   const money = value => value == null ? "—" : Number(value).toLocaleString(locale, {
@@ -84,13 +87,15 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
           return <div key={date}>
             <label className="bank-day">{check(day.rows.map(row => row.id), date + " " + day.date.getFullYear())}{date}</label>
             {day.rows.map(row => {
-              const type = t(row.transaction_type === "deposit" ? "Deposit" : row.transaction_type === "withdrawal" ? "Withdrawal" : "Balance");
+              const type = t(row.net_change ? (row.transaction_type === "deposit" ? "Net increase" : "Net decrease")
+                : row.transaction_type === "deposit" ? "Deposit" : row.transaction_type === "withdrawal" ? "Withdrawal" : "Balance");
               const time = dateLabel(new Date(row.sms_received_at), { hour: "2-digit", minute: "2-digit" });
               return <label className="bank-entry" key={row.id}>
                 {check([row.id], [type, date, time, money(row.amount)].join(" "))}
                 {row.transaction_type !== "balance" && <FlowIcon incoming={row.transaction_type === "deposit"} />}
-                <span className="bank-entry-type">{type}<small>{time}</small></span>
+                <span className="bank-entry-type">{type}<small>{row.manual && t("Recorded manually") + " · "}{time}</small></span>
                 <span>{row.amount != null && <strong className={row.transaction_type}>ETB {money(row.amount)}</strong>}
+                  {row.fee != null && <small>{t("Fees")} · {money(row.fee)}</small>}
                   <small>{t("Balance")} · {money(row.balance_after)}</small>
                 </span>
               </label>;
@@ -99,6 +104,9 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
         })}
       </div>;
     })}
+    {canExpand && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {t(expanded ? "Show fewer" : "Show all transactions")}
+    </button>}
     </>}
   </section>;
 }

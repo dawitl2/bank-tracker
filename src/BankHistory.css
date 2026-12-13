@@ -39,3 +39,18 @@
   .bank-entry small { overflow-wrap: anywhere; }
   .bank-history-head { flex-wrap: wrap; }
 }
+
+.enku-desktop-card .bank-history.insight-sheet {
+  border: 0;
+  border-top: 1px solid var(--sheet-border);
+  border-radius: 0;
+  box-shadow: none;
+  margin: 8px 0 0;
+  padding: 14px 0 0;
+  max-height: 410px;
+  overflow-y: auto;
+  background: transparent;
+}
+.enku-desktop-card .bank-history h3 { font-size: 16px; }
+.enku-desktop-card .bank-history .insight-empty { margin: 0; padding: 4px 0; }
+.bank-entry .withdrawal { color: var(--expense); }

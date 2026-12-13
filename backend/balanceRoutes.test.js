@@ -355,10 +355,34 @@ test("Enku and Dawit can read the linked snapshots while the legacy read stays A
     await assert.rejects(db.query("select * from vault.decrypted_secrets"), { code: "42501" });
   });
 
+  await db.exec(sql("20261213111045_enku_bank_history.sql"));
+  const transfer = { ...abyssinia, bank: "cbe", amount_minor: 123400, observed_at: "2026-12-07T15:01:10Z", submission_id: "start-cbe" };
+  assert.equal((await send(write, transfer)).status, 201);
+  await db.query("insert into bank_profiles.enku_transaction_details values ($1,'start-cbe',-10000,250,true)",[owner]);
+  assert.equal((await send(write, transfer)).body.status, "duplicate");
+  const later = { ...transfer, submission_id: "cbe-3", amount_minor: 122300, observed_at: "2026-12-07T15:02:10Z" };
+  assert.equal((await send(write, later)).status, 201);
+  const between = { ...transfer, submission_id: "cbe-2", amount_minor: 124000, observed_at: "2026-12-07T15:01:40Z" };
+  assert.equal((await send(write, between)).status, 201);
+  assert.equal((await send(write, { ...later, submission_id: "repeat", observed_at: "2026-12-07T15:03:10Z" })).status, 201);
+  const history = await webRead(enkuSession);
+  const recent = history.events.filter(row => row.bank === "cbe" && Date.parse(row.sms_received_at) >= Date.parse(transfer.observed_at));
+  assert.deepEqual(recent.map(row => [row.transaction_type,row.amount,row.balance_after,row.net_change]), [
+    ["withdrawal",17,1223,true], ["deposit",6,1240,true], ["withdrawal",100,1234,false]
+  ]);
+  assert.equal(recent[2].fee,2.5);
+  assert.equal(recent[2].manual,true);
+  assert.equal((await latestFor("cbe")).amount_minor,122300);
+  assert.deepEqual((await webRead(dawitSession)).events,history.events);
+  assert.equal(await webRead(expired),null);
+  assert.equal(await webRead(null),null);
+  assert.equal(history.events.some(row => row.bank === "bank_of_abyssinia" && row.balance_after === 0.01),false);
+  await useRole("anon", () => assert.rejects(db.query("select * from bank_profiles.enku_transaction_details"), { code: "42501" }));
+
   // Web read access does not grant the ability to post a snapshot.
   assert.equal((await send(dawitSession, { ...abyssinia, submission_id: "dawit-web-session" })).status, 401);
   await db.exec("update bank_profiles.accounts set enabled = false where username = 'enku'");
-  assert.deepEqual(await webRead(dawitSession), { balances: [] });
+  assert.deepEqual(await webRead(dawitSession), { balances: [], events: [] });
   assert.equal(await readFayda(dawitSession), null);
   await db.exec("update bank_profiles.accounts set enabled = true where username = 'enku'");
   await db.exec("update bank_profiles.accounts set enabled = false where username = 'dawit'");
@@ -390,4 +414,19 @@ test("the guide and public fixture agree on the Bank of Abyssinia debit SMS patt
   assert.doesNotMatch(fixture.message.replace("Feedback:", "Available Balance: ETB 1.00. Feedback:"), pattern);
   assert.doesNotMatch(fixture.message + " ETB 1.00", pattern);
   assert.doesNotMatch(fixture.message + "\n" + fixture.message, pattern);
+});
+
+test("CBE shortcut extracts the closing balance and receipt ID for credits and transfers", () => {
+  const guide = readFileSync(path.join(__dirname, "../docs/iphone-balance-setup.md"), "utf8");
+  const source = guide.split("\n").find(line => line.startsWith("(?i)"));
+  const pattern = new RegExp(source.slice(4), "i");
+  const suffix = "Your current balance is ETB 1,234.56. Thanks for Banking with CBE. https://mbreciept.cbe.com.et/v2-SAMPLE123";
+  for (const prefix of ["You have received ETB 500.00.", "You have successfully transferred ETB 20.00 with total of ETB 23.60."]) {
+    const match = pattern.exec(prefix + "\n" + suffix);
+    assert.equal(Number(match[1].replace(/[,.]/g, "")), 123456);
+    assert.equal(match[2], "v2-SAMPLE123");
+  }
+  assert.doesNotMatch(suffix.replace("1,234.56", "1,234.567"),pattern);
+  assert.doesNotMatch(suffix.replace("current balance", "total"),pattern);
+  assert.doesNotMatch(suffix.replace("mbreciept.cbe.com.et", "example.org"),pattern);
 });

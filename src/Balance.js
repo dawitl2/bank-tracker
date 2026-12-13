@@ -1549,7 +1549,7 @@ function Balance({
         </div>
       </section> : <EmptyBankCards />}
 
-      {owner === "yiss" && currentCard && enkuResult.hasLoaded &&
+      {isEnku && currentCard && enkuResult.hasLoaded && !enkuResult.unavailable &&
         <BankHistory key={currentCard.bank} owner={owner} bank={currentCard.bank} hidden={!showBalance}
           events={enkuResult.events} refresh={enkuResult.refresh} />}
       {isEnku && <EnkuOverview result={enkuResult} bank={currentCard?.bank || enkuCards[0].bank} hidden={!showBalance} onToggle={requestVisibility} />}
