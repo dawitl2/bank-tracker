@@ -4,21 +4,30 @@ An iPhone Shortcut can send available-balance snapshots to Bank Track. In the we
 
 Under **Settings → Balance accounts**, each profile can hide the other profile on this device. Turning the option off returns Balance to the signed-in profile and removes the selector. Turning it back on restores the selector. This preference only changes the display.
 
-## CBE on iPhone
+## Repair the three existing iPhone automations
+
+Open the [iPhone setup page](https://bank-tracker-three.vercel.app/iphone-setup.html) in Safari. It contains copyable expressions, settings and offline test messages. The page never asks for the write token or any bank message. Use the matching tab for each automation.
+
+| Automation | Sender | Message contains | Bank in both JSON fields | Text prefix before Group 2 |
+| --- | --- | --- | --- | --- |
+| BankBalance Auto 2 | BOA | Available Balance: | `bank_of_abyssinia` | `bank_of_abyssinia:` |
+| BankBalance Auto 3 | CBE | balance is | `cbe` | `cbe:` |
+| BankBalance Auto 4 | 127 | balance is | `telebirr` | `telebirr:` |
+
+The trigger controls when a shortcut starts. The Match Text action and the outgoing JSON separately control which balance it can read and which card it updates. Check all three, even if the running banner appears. Enable each automation and use Run Immediately. Pass Message Content to the parser. Remove the device-specific pending file steps if they block the request. Doing so disables the saved retry copy. With the file steps retained, reselect a writable folder and give each bank its own filename.
+
+The [bank patterns](../public/iphone-banks.json) extract the balance and receipt reference locally. Test using `node --test backend/balanceRoutes.test.js`. Keep the authorization value on the phone. Stop sharing any iCloud copies containing it and replace exposed credentials. Use the response status and the next new alert to confirm delivery. Do not replay messages already recorded manually.
+
+## CBE history
 
 **Balance → Enku → Commercial Bank of Ethiopia** shows recent records under the card. The first synced balance starts a timeline. Subsequent balances show net increases or decreases, which may include fees, holds or multiple transfers. Verified entries can show the actual transfer and fees separately. No old messages are imported. Enku and Dawit can read Enku's history. Hide the card's balance to hide its history. Each card previews the latest three records. Choose **Show all transactions** to see the rest, then **Show fewer** to collapse the list.
 
 When Dawit is signed in, a red dot on the Balance account selector indicates unseen transactions on Enku's visible cards. Open the selector to see the dot beside Enku. On mobile, tap a bank name above the cards or swipe to that card. On desktop, select its artwork. Each card clears independently. This browser remembers just the latest viewed transaction ID per bank. A starting balance alone never triggers a dot.
 
-### Repair BankBalance Auto 3
+### CBE setup notes
 
-1. In **Shortcuts → Automation**, open the CBE automation. Keep **Sender** set to **CBE**, **Message Contains** set to `balance is`, and **Run Immediately** enabled. Pass the incoming **Message → Content** as Shortcut Input to **BankBalance Auto 3**. Leave BOA's automation alone. If starting from the BOA shortcut, duplicate it first. Use only one CBE automation.
-2. Open the shortcut in **Edit**. Replace the BOA **Match Text** expression with the line below. Its input must be the message text. Keep regular expression matching enabled. If there is no match, show a temporary **No CBE match** notification before stopping. Do not send a guessed value.
-
-```text
-(?i)\byour\s+current\s+balance\s+is\s+ETB\s+((?:[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9})\.[0-9]{2})(?![0-9]|[.,][0-9])[\s\S]*?https://[a-z0-9-]+\.cbe\.com\.et/([a-z0-9_-]{6,})
-```
-
+1. In **Shortcuts → Automation**, open the CBE automation. Keep **Sender** set to **CBE**, **Message Contains** set to `balance is`, and **Run Immediately** enabled. Pass the incoming **Message → Content** as Shortcut Input to **BankBalance Auto 3**. Use only one CBE automation.
+2. Open the shortcut in **Edit**. Replace the BOA **Match Text** expression with the [CBE pattern](https://bank-tracker-three.vercel.app/iphone-setup.html#cbe). Its input must be the message text. Keep regular expression matching enabled. If there is no match, show a temporary **No CBE match** notification before stopping. Do not send a guessed value.
 3. Get **Group 1** from the match. In **Replace Text**, turn on Regular Expression and replace `[,.]` with nothing. Use **Get Numbers from Input → First Item** as **MinorAmount**. Get **Group 2** from the original match and hash the text `cbe:` followed by that group using **SHA-256**. Keep the result as **SubmissionId**. Only the hash leaves the phone.
 4. Keep the original date-formatting step. In **both** the Dictionary and **Get Contents of URL → Request Body → JSON**, set bank to lowercase `cbe`. Check the five fields and types in the snapshot contract below. Use the existing private write authorization only on the phone. Save any pending copy as `pending-cbe.json` instead of the BOA filename. Temporarily bypass the Save File step if it asks for a folder or blocks unattended runs.
 5. After **Get Dictionary Value → status**, add **Show Result** while testing unlocked. Use the status from the server response. Switch to **Show Notification** or remove the prompt for unattended use. Authorize the network and file actions while the phone is unlocked.
@@ -42,7 +51,7 @@ Record the exact Messages sender displayed on the device, the account alias it m
 | Hibret Bank | `hibret` | Confirm the Messages sender and available-balance field from a redacted sample. |
 | Tsehay Bank | `tsehay` | Confirm the Messages sender and available-balance field from a redacted sample. |
 | Berhan Bank | `berhan` | Confirm the Messages sender and available-balance field from a redacted sample. |
-| Telebirr | `telebirr` | Verify sender and available-balance field from redacted samples. |
+| Telebirr | `telebirr` | Use sender 127 and the E-Money Account balance followed by a Telebirr receipt link. Enable Auto 4. |
 
 The web cards use [src/enkuBanks.json](../src/enkuBanks.json). The receiver currently uses one bank identifier per configured account under Enku's owner ID. An additional bank requires a client card definition and matching server and database allowlists. Supporting multiple accounts from one bank needs distinct stable account aliases. The web reader checks a valid Dawit or Enku profile session and returns the latest balances linked to Enku. Guests can preview the layout.
 
@@ -76,7 +85,7 @@ For help, call 8397 (24/7 Toll-Free). Bank of Abyssinia.
 
 Expected result **ETB 19,876.54**. The API integer is <code>1987654</code>. Format and parse the available balance even when the amount debited is different.
 
-## Build Bank Track – Send Abyssinia Balance
+## Optional manual BOA debit and retry workflow
 
 In **Shortcuts → Shortcuts**, tap **+**, tap the name, and select **Rename**. Add actions using **Search Actions**. Where these instructions say to use a variable, pick the blue variable chip with **Select Variable**.
 

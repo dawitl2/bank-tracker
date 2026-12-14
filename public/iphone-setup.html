@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#142e29">
+  <title>iPhone Shortcuts · Bank Tracker</title>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#f4f5f0;color:#18302b;font:16px/1.55 system-ui,sans-serif}
+    header {background:#142e29;color:#fff;padding:28px 0 38px}
+    main,.intro {width:min(100% - 34px,640px);margin:auto}
+    .brand {display:flex;gap:10px;align-items:center;color:#efd596;font-size:13px;font-weight:650}
+    .brand img {border-radius:9px}
+    h1 {font-size:clamp(29px,6vw,39px);line-height:1.12;letter-spacing:-1.2px;margin:20px 0 10px}
+    p {margin:8px 0 12px}
+    header p {color:#d4e1dc;max-width:48ch;margin-bottom:0}
+    nav {display:flex;gap:5px;background:#fff;border:1px solid #e1e5df;box-shadow:0 4px 16px #142e290d;border-radius:18px;padding:6px;position:sticky;top:6px;margin:-20px 0 24px}
+    nav a {flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:14px;color:inherit;text-decoration:none;font-weight:650;border-radius:12px}
+    nav img {object-fit:contain;padding:2px;background:#fff;border-radius:6px}
+    nav a[aria-current] {background:#dbece3;color:#144d3d}
+    h2 {font-size:22px;letter-spacing:-.5px;line-height:1.25;margin:5px 0}
+    small {color:#446a60;font-weight:700;letter-spacing:.04em}
+    ol {list-style:none;padding:0;counter-reset:step}
+    li {margin:12px 0;background:white;border:1px solid #e2e6df;padding:18px;border-radius:18px;counter-increment:step}
+    h3 {display:flex;gap:10px;align-items:center;font-size:17px;margin:0 0 12px}
+    h3:before {content:counter(step);border-radius:50%;padding:3px;background:#e6f0eb;color:#16634c;font-size:13px;min-width:22px;text-align:center}
+    li p, details p {font-size:15px;color:#435950}
+    code {font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;color:#143f35;user-select:all;-webkit-user-select:all}
+    .copy {display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f2f6f3;border-radius:12px;padding:8px 9px 8px 12px;margin:10px 0}
+    .copy code {max-height:92px;overflow-y:auto}
+    button {background:#155345;color:white;border:0;border-radius:9px;min-height:42px;font:600 14px system-ui;padding:8px 14px;cursor:pointer;flex:none}
+    details {padding:16px 4px;border-top:1px solid #cdd9d3}
+    summary {font-weight:650;cursor:pointer}
+    footer {padding:25px 0 42px;font-size:14px;color:#446a60}
+    a {color:#155345}
+    [hidden] {display:none}
+  </style>
+</head>
+<body>
+  <header><div class="intro">
+    <div class="brand"><img alt="" src="/logoTop.png" width="32" height="32">Bank Tracker &nbsp; / &nbsp; iPhone</div>
+    <h1>Set up balance alerts</h1>
+    <p>Choose a bank, then edit its existing shortcut on the iPhone. Keep this page open in Safari to copy each value.</p>
+  </div></header>
+  <main>
+    <nav aria-label="Choose a bank"></nav>
+    <p id="loading">Loading bank settings…</p>
+    <article hidden>
+      <small id="shortcut"></small>
+      <h2 id="name"></h2>
+      <ol>
+        <li><h3>Check the message trigger</h3>
+          <p>Open <b>Shortcuts → Automation</b>. Choose the message automation from <b id="sender"></b> containing <b id="contains"></b>. Select <b>Run Immediately</b> and enable it. Use just one automation per sender.</p>
+          <p>Tap <b>Edit</b>. Make sure <b>Match Text</b> receives the incoming message’s <b>Content</b> through Shortcut Input. If you use <b>Run Shortcut</b>, expand it and pass the message content as Input.</p>
+        </li>
+        <li><h3>Replace the Match Text pattern</h3>
+          <div class="copy"><code id="pattern"></code><button type="button">Copy</button></div>
+          <p>Keep the stop action inside <b>If Matches does not have any value</b>. The first group gives the balance. Keep <b>Replace Text</b> in regular expression mode with <code>[,.]</code> replaced by nothing. Convert to a number and take the first item for <b>MinorAmount</b>.</p>
+        </li>
+        <li><h3>Update the receipt prefix</h3>
+          <p>Find the <b>Text</b> action just before SHA-256. Replace only the text before the blue Group 2 variable, including the colon. Leave the variable directly after it.</p>
+          <div class="copy"><code id="prefix"></code><button type="button">Copy</button></div>
+        </li>
+        <li><h3>Change bank in both places</h3>
+          <p>Paste this exact value in the <b>bank</b> field of the <b>Dictionary</b> and again in <b>Get Contents of URL → Request Body → JSON</b>.</p>
+          <div class="copy"><code id="bank"></code><button type="button">Copy</button></div>
+          <p>Keep <b>Set Variable Submission</b>. Remove the three actions after it that convert the dictionary to text, name a pending file and save it. Keep all five <b>Get Dictionary Value</b> actions. This avoids a folder prompt before sending. There is no saved retry copy.</p>
+        </li>
+        <li><h3>Check delivery</h3>
+          <p>Use <b>POST</b> with a <b>JSON</b> request body to the existing address.</p>
+          <div class="copy"><code>https://bank-backend-anhp.onrender.com/balances</code><button type="button">Copy</button></div>
+          <p>Keep <b>currency</b> as ETB, <b>amount_minor</b> as Number, and <b>observed_at</b> and <b>submission_id</b> as Text. Keep Authorization private on the phone. Never paste a token into a website.</p>
+          <p>After the last <b>Get Dictionary Value</b> for <code>status</code>, temporarily add <b>Show Notification</b> using that value. Tap Done. Allow the network request while unlocked.</p>
+        </li>
+      </ol>
+      <details><summary>Test the pattern without sending data</summary>
+        <p>Create a separate test shortcut with only <b>Text → Match Text → Get Group 1 → Replace Text → Show Result</b>. Copy this sample to Text and the pattern from step 2 into Match Text. Replace <code>[,.]</code> with nothing using regular expression mode.</p>
+        <div class="copy"><code id="example"></code><button type="button">Copy</button></div>
+        <p>Expected result <b id="expected"></b>. Never send samples or old messages to the live app.</p>
+      </details>
+      <details><summary>What should happen next?</summary>
+        <p>After a new bank message, <b>accepted</b> means a new observation was saved. <b>duplicate</b> means the identical request was already recorded. Open the card in Balance and check the amount. A running banner alone only confirms that automation started.</p>
+        <p>No result? Check the input, match and permissions. For a 400 error, check the five JSON fields and number type. For 401 or 403, check the private authorization and bank. For 409, check for a repeated receipt before doing anything else.</p>
+      </details>
+    </article>
+    <footer>Only the balance, currency, bank code, time and hashed reference are sent by the shortcut. This setup page has no access to your messages. <a href="/balance">Open Balance</a></footer>
+  </main>
+  <script>
+    const el = id => document.getElementById(id);
+    async function setup() {
+      const banks = await (await fetch('/iphone-banks.json')).json();
+      const nav = document.querySelector('nav');
+      for (const bank of banks) {
+        const link = document.createElement('a');
+        const logo = new Image(24, 24);
+        logo.src = '/bank-logos/' + bank.logo + '.webp';
+        logo.alt = '';
+        link.href = '#' + bank.bank;
+        link.append(logo, bank.sender === '127' ? bank.name : bank.sender);
+        nav.append(link);
+      }
+      function show() {
+        const selected = banks.find(b => '#' + b.bank === location.hash) || banks[0];
+        for (const link of nav.children) {
+          if (link.hash === '#' + selected.bank) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        }
+        el('shortcut').textContent = 'BankBalance Auto ' + selected.number;
+        el('prefix').textContent = selected.bank + ':';
+        for (const key of ['name','bank','pattern','sender','contains','example','expected']) el(key).textContent = selected[key];
+        for (const box of document.querySelectorAll('details')) box.open = false;
+        window.scrollTo(0, 0);
+      }
+      for (const button of document.querySelectorAll('.copy button')) {
+        button.onclick = async () => {
+          const code = button.previousElementSibling;
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = 'Copied';
+          } catch {
+            window.getSelection().selectAllChildren(code);
+            button.textContent = 'Hold to copy';
+          }
+          setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+        };
+      }
+      window.addEventListener('hashchange', show);
+      show();
+      el('loading').hidden = true;
+      document.querySelector('article').hidden = false;
+    }
+    setup().catch(() => { el('loading').textContent = 'Could not load bank settings. Reconnect and refresh this page.'; });
+  </script>
+</body>
+</html>

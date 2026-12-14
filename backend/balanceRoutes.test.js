@@ -9,6 +9,7 @@ const { createBalanceRouter } = require("./balanceRoutes");
 const { createBalanceStore, createMockBalanceStore } = require("./balanceStore");
 const { createDisposableBalanceStore, openDisposablePostgres } = require("./dev/disposableBalanceStore");
 const fixtures = require("../public/mock-balance-messages.json");
+const iphoneBanks = require("../public/iphone-banks.json");
 
 const now = Date.parse("2026-12-07T15:01:00Z");
 const read = randomBytes(32).toString("hex");
@@ -416,10 +417,45 @@ test("the guide and public fixture agree on the Bank of Abyssinia debit SMS patt
   assert.doesNotMatch(fixture.message + "\n" + fixture.message, pattern);
 });
 
+// Translate ICU's mode and absolute anchors for Node's regular expression engine.
+function iphonePattern(source) {
+  assert.ok(source.startsWith("(?i)\\A"));
+  return new RegExp(source.slice(4).replace(/^\\A/, "^").replace(/\\z/g, "$"), "i");
+}
+
+test("iPhone setup routes each sender separately and captures just the balance and receipt", () => {
+  assert.deepEqual(iphoneBanks.map(({number, sender, bank}) => [number, sender, bank]), [
+    [2, "BOA", "bank_of_abyssinia"], [3, "CBE", "cbe"], [4, "127", "telebirr"]
+  ]);
+  for (const spec of iphoneBanks) {
+    const pattern = iphonePattern(spec.pattern);
+    const { example } = spec;
+    assert.ok(example.includes(spec.contains));
+    for (const other of iphoneBanks) {
+      if (other.bank !== spec.bank) assert.doesNotMatch(other.example, pattern);
+    }
+    for (const separator of [" ", "\n", "\u00a0"]) {
+      const match = pattern.exec(example.replaceAll(" ", separator));
+      assert.equal(match.length, 3);
+      assert.equal(Number(match[1].replace(/[,.]/g, "")), spec.expected);
+      assert.equal(match[2], spec.bank === "cbe" ? "v2-EXAMPLE123456" : "EXAMPLE123456");
+    }
+    const amount = pattern.exec(example)[1];
+    for (const value of ["0.00", "1999999.07", "999,999,999.99"]) {
+      const text = example.replace(amount, value).replace("debited", "credited");
+      assert.equal(pattern.exec(text)[1], value);
+    }
+    for (const value of ["", "-15.00", "0.0", "1.234", "1,00.00", "1000000000.00"]) {
+      assert.doesNotMatch(example.replace(amount, value), pattern);
+    }
+    assert.doesNotMatch(example + "\n" + example, pattern);
+    assert.doesNotMatch(example.split("https:")[0], pattern);
+    assert.doesNotMatch(example.replaceAll("https://", "https://example.invalid/"), pattern);
+  }
+});
+
 test("CBE shortcut extracts the closing balance and receipt ID for credits and transfers", () => {
-  const guide = readFileSync(path.join(__dirname, "../docs/iphone-balance-setup.md"), "utf8");
-  const source = guide.split("\n").find(line => line.startsWith("(?i)"));
-  const pattern = new RegExp(source.slice(4), "i");
+  const pattern = iphonePattern(iphoneBanks.find(b => b.bank === "cbe").pattern);
   const suffix = "Your current balance is ETB 1,234.56. Thanks for Banking with CBE. https://mbreciept.cbe.com.et/v2-SAMPLE123";
   for (const prefix of ["You have received ETB 500.00.", "You have successfully transferred ETB 20.00 with total of ETB 23.60."]) {
     const match = pattern.exec(prefix + "\n" + suffix);
