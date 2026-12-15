@@ -16,6 +16,7 @@
     h1 {font-size:clamp(29px,6vw,39px);line-height:1.12;letter-spacing:-1.2px;margin:20px 0 10px}
     p {margin:8px 0 12px}
     header p {color:#d4e1dc;max-width:48ch;margin-bottom:0}
+    header a {display:inline-block;margin-top:15px;color:#ffdfa2;font-weight:600;text-underline-offset:4px}
     nav {display:flex;gap:5px;background:#fff;border:1px solid #e1e5df;box-shadow:0 4px 16px #142e290d;border-radius:18px;padding:6px;position:sticky;top:6px;margin:-20px 0 24px}
     nav a {flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:14px;color:inherit;text-decoration:none;font-weight:650;border-radius:12px}
     nav img {object-fit:contain;padding:2px;background:#fff;border-radius:6px}
@@ -41,8 +42,9 @@
 <body>
   <header><div class="intro">
     <div class="brand"><img alt="" src="/logoTop.png" width="32" height="32">Bank Tracker &nbsp; / &nbsp; iPhone</div>
-    <h1>Set up balance alerts</h1>
-    <p>Choose a bank, then edit its existing shortcut on the iPhone. Keep this page open in Safari to copy each value.</p>
+    <h1>Quiet balance updates</h1>
+    <p>Use the automation inside each shortcut on iOS 27. Edit Auto 2, 3 and 4 in turn. Keep this page open in Safari to copy the settings.</p>
+    <a href="/Bank-Tracker-iPhone.txt" download>Download the three-bank guide ↓</a>
   </div></header>
   <main>
     <nav aria-label="Choose a bank"></nav>
@@ -51,9 +53,13 @@
       <small id="shortcut"></small>
       <h2 id="name"></h2>
       <ol>
-        <li><h3>Check the message trigger</h3>
-          <p>Open <b>Shortcuts → Automation</b>. Choose the message automation from <b id="sender"></b> containing <b id="contains"></b>. Select <b>Run Immediately</b> and enable it. Use just one automation per sender.</p>
-          <p>Tap <b>Edit</b>. Make sure <b>Match Text</b> receives the incoming message’s <b>Content</b> through Shortcut Input. If you use <b>Run Shortcut</b>, expand it and pass the message content as Input.</p>
+        <li><h3>Open the shortcut’s automation</h3>
+          <p>In <b>Shortcuts</b>, open the shortcut named above. Tap <b>Edit → Automation</b>, then its existing <b>Message</b> trigger. Add one only if missing. Set Sender to <b id="sender"></b> and Message Contains to <b id="contains"></b>.</p>
+          <p>Enable the trigger, including Auto 4 for 127. If shown, choose <b>Run Immediately</b> and switch <b>Notify When Run</b> off. Keep only one enabled trigger for this bank.</p>
+        </li>
+        <li><h3>Allow background runs</h3>
+          <p>Return to <b>Edit → ⓘ → Privacy</b>. Turn on <b>Allow Running When Locked</b>. In the editor, use the incoming message’s <b>Content</b> as the text for <b>Match Text</b> through Shortcut Input.</p>
+          <p>Remove any <b>Show Notification</b>, <b>Show Result</b>, <b>Quick Look</b> or <b>Ask for Input</b> actions. Leave the private authorization header on the phone.</p>
         </li>
         <li><h3>Replace the Match Text pattern</h3>
           <div class="copy"><code id="pattern"></code><button type="button">Copy</button></div>
@@ -71,21 +77,22 @@
         <li><h3>Check delivery</h3>
           <p>Use <b>POST</b> with a <b>JSON</b> request body to the existing address.</p>
           <div class="copy"><code>https://bank-backend-anhp.onrender.com/balances</code><button type="button">Copy</button></div>
-          <p>Keep <b>currency</b> as ETB, <b>amount_minor</b> as Number, and <b>observed_at</b> and <b>submission_id</b> as Text. Keep Authorization private on the phone. Never paste a token into a website.</p>
-          <p>After the last <b>Get Dictionary Value</b> for <code>status</code>, temporarily add <b>Show Notification</b> using that value. Tap Done. Allow the network request while unlocked.</p>
+          <p>Keep <b>currency</b> as ETB, <b>amount_minor</b> as Number (MinorAmount), and <b>observed_at</b> (ObservedAt) and <b>submission_id</b> (SubmissionId) as Text. Keep the existing date format and SHA-256 action. Never paste a token into a website.</p>
+          <p>Keep the last <b>Get Dictionary Value</b> for <code>status</code> without displaying it. Tap <b>Done</b>. Check the Automation list for any disabled shortcuts. Allow the first network request while unlocked if iOS asks.</p>
+          <p>After the next new bank message, check that card under <b>Balance → Enku</b>. iOS can still show permission requests or errors. Never replay old messages to test.</p>
         </li>
       </ol>
       <details><summary>Test the pattern without sending data</summary>
-        <p>Create a separate test shortcut with only <b>Text → Match Text → Get Group 1 → Replace Text → Show Result</b>. Copy this sample to Text and the pattern from step 2 into Match Text. Replace <code>[,.]</code> with nothing using regular expression mode.</p>
+        <p>Create a separate test shortcut with only <b>Text → Match Text → Get Group 1 → Replace Text</b>. Copy this sample to Text and the pattern from step 3 into Match Text. Replace <code>[,.]</code> with nothing using regular expression mode. Run it in the editor and inspect the output.</p>
         <div class="copy"><code id="example"></code><button type="button">Copy</button></div>
-        <p>Expected result <b id="expected"></b>. Never send samples or old messages to the live app.</p>
+        <p>Expected result <b id="expected"></b>. This isolated test has no trigger or network action. Never send samples or old messages to the live app.</p>
       </details>
       <details><summary>What should happen next?</summary>
         <p>After a new bank message, <b>accepted</b> means a new observation was saved. <b>duplicate</b> means the identical request was already recorded. Open the card in Balance and check the amount. A running banner alone only confirms that automation started.</p>
         <p>No result? Check the input, match and permissions. For a 400 error, check the five JSON fields and number type. For 401 or 403, check the private authorization and bank. For 409, check for a repeated receipt before doing anything else.</p>
       </details>
     </article>
-    <footer>Only the balance, currency, bank code, time and hashed reference are sent by the shortcut. This setup page has no access to your messages. <a href="/balance">Open Balance</a></footer>
+    <footer>Only the balance, currency, bank code, time and hashed reference are sent by the shortcut. Stop sharing any links containing a live token and replace the exposed token. <a href="https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios">Apple’s automation guide</a> · <a href="/balance">Open Balance</a></footer>
   </main>
   <script>
     const el = id => document.getElementById(id);

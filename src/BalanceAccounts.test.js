@@ -354,6 +354,25 @@ function setRailGeometry(element) {
   });
 }
 
+test.each([390, 1280])("the open account panel keeps the current owner first and highlights only that row at %i px", async width => {
+  window.innerWidth = width;
+  useProfile.mockReturnValue({ profile: dawitProfile, checking: false });
+  await openEntry("/balance");
+  for (const name of ["Dawit", "Enku Atnafu"]) {
+    const current = accountMenu().getByRole("button", { name });
+    expect(current).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(current);
+    const panel = current.closest(".balance-owner-panel.is-open");
+    const rows = within(panel).getAllByRole("button");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toBe(current);
+    expect(rows.filter(row => row.hasAttribute("aria-current"))).toEqual([current]);
+    if (name === "Dawit") fireEvent.click(accountMenu().getByRole("button", { name: "Enku Atnafu" }));
+    else fireEvent.keyDown(current, { key: "Escape" });
+  }
+  expect(accountMenu().getAllByRole("button")).toHaveLength(1);
+});
+
 test("the mobile Balance header follows the active issuer in both card rails", async () => {
   window.innerWidth = 390;
   useProfile.mockReturnValue({ profile: dawitProfile, checking: false });

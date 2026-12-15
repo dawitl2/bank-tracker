@@ -424,10 +424,12 @@ function iphonePattern(source) {
 }
 
 test("iPhone setup routes each sender separately and captures just the balance and receipt", () => {
+  const guide = readFileSync(path.join(__dirname, "../public/Bank-Tracker-iPhone.txt"), "utf8");
   assert.deepEqual(iphoneBanks.map(({number, sender, bank}) => [number, sender, bank]), [
     [2, "BOA", "bank_of_abyssinia"], [3, "CBE", "cbe"], [4, "127", "telebirr"]
   ]);
   for (const spec of iphoneBanks) {
+    assert.ok(guide.split(/\r?\n/).includes(spec.pattern));
     const pattern = iphonePattern(spec.pattern);
     const { example } = spec;
     assert.ok(example.includes(spec.contains));
@@ -449,9 +451,26 @@ test("iPhone setup routes each sender separately and captures just the balance a
       assert.doesNotMatch(example.replace(amount, value), pattern);
     }
     assert.doesNotMatch(example + "\n" + example, pattern);
-    assert.doesNotMatch(example.split("https:")[0], pattern);
-    assert.doesNotMatch(example.replaceAll("https://", "https://example.invalid/"), pattern);
+    if (spec.bank === "telebirr") {
+      // Sender 127 carries its reference in the text, including on credits with no URL.
+      assert.equal(pattern.exec(example.split("https:")[0])[2], "EXAMPLE123456");
+      assert.doesNotMatch(example.replace("transaction number", "unrelated number"), pattern);
+    } else {
+      assert.doesNotMatch(example.split("https:")[0], pattern);
+      assert.doesNotMatch(example.replaceAll("https://", "https://example.invalid/"), pattern);
+    }
   }
+});
+
+test("127 credits and fee-free payments retain separate references even at the same balance", () => {
+  const pattern = iphonePattern(iphoneBanks.find(b => b.bank === "telebirr").pattern);
+  const credit = "You have received ETB 100.00 by transaction number CREDIT1234 on 2026-01-01 from Bank of Abyssinia to your telebirr Account. Your current balance is ETB 1,234.00.";
+  const payment = "You have paid ETB 25.00 for service fee. VAT is ETB 0.00. Your transaction number is PAYMENT111. Your current balance is ETB 1,234.00.To download your payment information";
+  assert.deepEqual(pattern.exec(credit).slice(1), ["1,234.00", "CREDIT1234"]);
+  assert.deepEqual(pattern.exec(payment).slice(1), ["1,234.00", "PAYMENT111"]);
+  assert.equal(pattern.exec(payment.replace("PAYMENT111", "PAYMENT222"))[2], "PAYMENT222");
+  assert.doesNotMatch(credit + payment, pattern);
+  assert.doesNotMatch(payment.replace("PAYMENT111", "PAYMENT111. Your transaction number is PAYMENT222"), pattern);
 });
 
 test("CBE shortcut extracts the closing balance and receipt ID for credits and transfers", () => {

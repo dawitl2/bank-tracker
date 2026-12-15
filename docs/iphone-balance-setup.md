@@ -6,7 +6,7 @@ Under **Settings → Balance accounts**, each profile can hide the other profile
 
 ## Repair the three existing iPhone automations
 
-Open the [iPhone setup page](https://bank-tracker-three.vercel.app/iphone-setup.html) in Safari. It contains copyable expressions, settings and offline test messages. The page never asks for the write token or any bank message. Use the matching tab for each automation.
+Use the [downloadable guide](../public/Bank-Tracker-iPhone.txt) or open the [iPhone setup page](https://bank-tracker-three.vercel.app/iphone-setup.html) in Safari. It contains copyable expressions, settings and offline test messages. The page never asks for the write token or any bank message. Use the matching tab for each automation.
 
 | Automation | Sender | Message contains | Bank in both JSON fields | Text prefix before Group 2 |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Open the [iPhone setup page](https://bank-tracker-three.vercel.app/iphone-setup.
 | BankBalance Auto 3 | CBE | balance is | `cbe` | `cbe:` |
 | BankBalance Auto 4 | 127 | balance is | `telebirr` | `telebirr:` |
 
-The trigger controls when a shortcut starts. The Match Text action and the outgoing JSON separately control which balance it can read and which card it updates. Check all three, even if the running banner appears. Enable each automation and use Run Immediately. Pass Message Content to the parser. Remove the device-specific pending file steps if they block the request. Doing so disables the saved retry copy. With the file steps retained, reselect a writable folder and give each bank its own filename.
+The trigger controls when a shortcut starts. The Match Text action and the outgoing JSON separately control which balance it can read and which card it updates. Check all three, even if the running banner appears. In iOS 27, open each shortcut and choose Edit → Automation. Enable its existing Message trigger, choose Run Immediately where offered, and disable Notify When Run if available. Under Edit → Info → Privacy, enable Allow Running When Locked. See [Apple’s automation guide](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios). Pass Message Content to the parser. Remove the device-specific pending file steps if they block the request. Doing so disables the saved retry copy. With the file steps retained, reselect a writable folder and give each bank its own filename.
 
 The [bank patterns](../public/iphone-banks.json) extract the balance and receipt reference locally. Test using `node --test backend/balanceRoutes.test.js`. Keep the authorization value on the phone. Stop sharing any iCloud copies containing it and replace exposed credentials. Use the response status and the next new alert to confirm delivery. Do not replay messages already recorded manually.
 
@@ -26,12 +26,12 @@ When Dawit is signed in, a red dot on the Balance account selector indicates uns
 
 ### CBE setup notes
 
-1. In **Shortcuts → Automation**, open the CBE automation. Keep **Sender** set to **CBE**, **Message Contains** set to `balance is`, and **Run Immediately** enabled. Pass the incoming **Message → Content** as Shortcut Input to **BankBalance Auto 3**. Use only one CBE automation.
-2. Open the shortcut in **Edit**. Replace the BOA **Match Text** expression with the [CBE pattern](https://bank-tracker-three.vercel.app/iphone-setup.html#cbe). Its input must be the message text. Keep regular expression matching enabled. If there is no match, show a temporary **No CBE match** notification before stopping. Do not send a guessed value.
+1. Open **BankBalance Auto 3 → Edit → Automation**. Keep **Sender** set to **CBE**, **Message Contains** set to `balance is`, and **Run Immediately** enabled. Pass the incoming **Message → Content** as Shortcut Input to **BankBalance Auto 3**. Use only one CBE automation.
+2. Open the shortcut in **Edit**. Replace the BOA **Match Text** expression with the [CBE pattern](https://bank-tracker-three.vercel.app/iphone-setup.html#cbe). Its input must be the message text. Keep regular expression matching enabled. If there is no match, stop silently. Do not send a guessed value.
 3. Get **Group 1** from the match. In **Replace Text**, turn on Regular Expression and replace `[,.]` with nothing. Use **Get Numbers from Input → First Item** as **MinorAmount**. Get **Group 2** from the original match and hash the text `cbe:` followed by that group using **SHA-256**. Keep the result as **SubmissionId**. Only the hash leaves the phone.
 4. Keep the original date-formatting step. In **both** the Dictionary and **Get Contents of URL → Request Body → JSON**, set bank to lowercase `cbe`. Check the five fields and types in the snapshot contract below. Use the existing private write authorization only on the phone. Save any pending copy as `pending-cbe.json` instead of the BOA filename. Temporarily bypass the Save File step if it asks for a folder or blocks unattended runs.
-5. After **Get Dictionary Value → status**, add **Show Result** while testing unlocked. Use the status from the server response. Switch to **Show Notification** or remove the prompt for unattended use. Authorize the network and file actions while the phone is unlocked.
-6. To check parsing with no network request, use a duplicate with **Show Result → MinorAmount** followed immediately by **Stop This Shortcut** before the POST step. Run this synthetic message through Match Text. Expect **123456**.
+5. Keep the final status lookup without displaying the result. Allow the network request on the unlocked phone when prompted. Verify the next new balance on the card. iOS may still show permissions or errors.
+6. To test parsing offline, use a separate shortcut without a trigger or network request and inspect MinorAmount in the editor. Expect **123456**.
 
 > You have received ETB 500.00. Your current balance is ETB 1,234.56. Thanks for Banking with CBE. https://mbreciept.cbe.com.et/v2-SAMPLE123
 
@@ -51,7 +51,7 @@ Record the exact Messages sender displayed on the device, the account alias it m
 | Hibret Bank | `hibret` | Confirm the Messages sender and available-balance field from a redacted sample. |
 | Tsehay Bank | `tsehay` | Confirm the Messages sender and available-balance field from a redacted sample. |
 | Berhan Bank | `berhan` | Confirm the Messages sender and available-balance field from a redacted sample. |
-| Telebirr | `telebirr` | Use sender 127 and the E-Money Account balance followed by a Telebirr receipt link. Enable Auto 4. |
+| Telebirr | `telebirr` | Use sender 127 and the transaction number in the message body. Both current balance and E-Money Account balance formats work without a link. Enable Auto 4. |
 
 The web cards use [src/enkuBanks.json](../src/enkuBanks.json). The receiver currently uses one bank identifier per configured account under Enku's owner ID. An additional bank requires a client card definition and matching server and database allowlists. Supporting multiple accounts from one bank needs distinct stable account aliases. The web reader checks a valid Dawit or Enku profile session and returns the latest balances linked to Enku. Guests can preview the layout.
 

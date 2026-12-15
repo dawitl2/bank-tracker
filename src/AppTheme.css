@@ -69,6 +69,7 @@
 
 .balance-account-switcher {
   position: relative;
+  height: 46px;
   width: fit-content;
   max-width: 100%;
   min-width: 0;
@@ -110,35 +111,52 @@
   color: var(--app-header-accent);
 }
 
-.balance-owner-trigger[aria-expanded="true"] .balance-owner-chevron {
-  transform: rotate(180deg);
-}
-
-.balance-owner-options {
+.balance-owner-panel.is-open {
   position: absolute;
-  inset-block-start: calc(100% + 6px);
+  inset-block-start: -5px;
   inset-inline-end: 0;
   box-sizing: border-box;
   z-index: 30;
-  width: min(200px, calc(100vw - 32px));
+  width: min(210px, calc(100vw - 40px));
   padding: 4px;
   border: 1px solid var(--app-header-border);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--app-control, #fffdf8);
-  box-shadow: 0 12px 26px #10150f26;
+  box-shadow: 0 10px 28px #10150f20, 0 2px 6px #10150f08;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.app:not(.has-reduced-motion), .desktop-app-container) .balance-owner-panel.is-open {
+    animation: reveal-accounts 140ms ease-out;
+  }
+}
+
+@keyframes reveal-accounts {
+  from { opacity: .65; clip-path: inset(0 0 calc(100% - 56px) 0 round 16px); }
+  to { opacity: 1; clip-path: inset(0 round 16px); }
 }
 
 .balance-owner-options[aria-hidden="true"] { display: none; }
-.balance-owner-option + .balance-owner-option { border-top: 1px solid var(--app-header-border); }
 
-.balance-account-switcher .balance-owner-option {
-  grid-template-columns: 32px minmax(0, 1fr);
-  border-radius: 0;
-  padding: 8px 10px;
+.balance-owner-panel.is-open button {
+  grid-template-columns: 32px minmax(0, 1fr) 16px;
+  border-radius: 11px;
+  padding: 7px 10px;
+  font-size: 14px;
+}
+
+.balance-owner-panel.is-open .balance-owner-trigger {
+  background: var(--app-header-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-header-accent) 16%, transparent);
+}
+
+.balance-owner-panel.is-open .balance-owner-chevron {
+  stroke-width: 3;
+  font-size: 16px;
 }
 
 .balance-account-switcher .balance-owner-option:hover {
-  background: var(--app-header-tint);
+  background: color-mix(in srgb, var(--app-header-ink) 5%, transparent);
 }
 
 .balance-owner-photo .profile-photo {

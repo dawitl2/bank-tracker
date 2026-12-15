@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { FiChevronDown, FiEye, FiEyeOff, FiUsers } from "react-icons/fi";
+import { FiCheck, FiChevronDown, FiEye, FiEyeOff, FiUsers } from "react-icons/fi";
 import { ProfilePhoto } from "./AccountSettings";
 import { useLanguage } from "./Language";
 import { useHasEnkuActivity } from "./EnkuBalances";
@@ -108,20 +108,24 @@ function BalanceAccountSwitcher({ owners, owner, onChange }) {
     <div ref={rootRef} className="balance-account-switcher" role="group" aria-label={t("Balance accounts")}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
       onKeyDown={event => { if (open && event.key === "Escape") close(); }}>
-      <button ref={triggerRef} type="button" className="balance-owner-trigger" aria-expanded={open}
-        title={markTrigger ? activityLabel : undefined}
-        aria-controls={optionsId} onClick={() => setOpen(value => !value)}>
-        {photo(owner, markTrigger)}
-        <span>{t(names[owner])}</span>
-        <FiChevronDown className="balance-owner-chevron" aria-hidden="true" />
-      </button>
-      <div id={optionsId} className="balance-owner-options" aria-hidden={!open} inert={!open}>
-        {others.map(otherOwner => <button key={otherOwner} type="button" className="balance-owner-option"
-          title={otherOwner === "enku" && hasActivity ? activityLabel : undefined}
-          onClick={() => { onChange(otherOwner); close(); }}>
-          {photo(otherOwner, otherOwner === "enku" && hasActivity)}
-          <span>{t(names[otherOwner])}</span>
-        </button>)}
+      <div className={`balance-owner-panel${open ? " is-open" : ""}`}>
+        <button ref={triggerRef} type="button" className="balance-owner-trigger" aria-expanded={open}
+          aria-current={open ? "true" : undefined}
+          title={markTrigger ? activityLabel : undefined}
+          aria-controls={optionsId} onClick={() => setOpen(value => !value)}>
+          {photo(owner, markTrigger)}
+          <span>{t(names[owner])}</span>
+          {open ? <FiCheck className="balance-owner-chevron" aria-hidden="true" /> :
+            <FiChevronDown className="balance-owner-chevron" aria-hidden="true" />}
+        </button>
+        <div id={optionsId} className="balance-owner-options" aria-hidden={!open} inert={!open}>
+          {others.map(otherOwner => <button key={otherOwner} type="button" className="balance-owner-option"
+            title={otherOwner === "enku" && hasActivity ? activityLabel : undefined}
+            onClick={() => { onChange(otherOwner); close(); }}>
+            {photo(otherOwner, otherOwner === "enku" && hasActivity)}
+            <span>{t(names[otherOwner])}</span>
+          </button>)}
+        </div>
       </div>
     </div>
   );
