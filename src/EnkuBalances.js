@@ -7,6 +7,7 @@ import { enkuCards } from "./bankCards";
 import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
 import BankHistory from "./BankHistory";
+import EnkuEntry from "./EnkuEntry";
 import useEnkuActivity, { useViewedCard } from "./useEnkuActivity";
 import "./EnkuBalances.css";
 
@@ -252,7 +253,7 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
   );
 }
 
-function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, history, unread }) {
+function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, history, refresh, unread }) {
   const { t, language } = useLanguage();
   const [hidden, setHidden] = useState(false);
   const balance = snapshot ? `${snapshot.currency} ${formatEnkuAmount(snapshot, language)}` : t("No balance yet");
@@ -280,7 +281,10 @@ function EnkuDesktopCard({ card, snapshot, unavailable, selected, onSelect, hist
         </div>
         <EnkuObservation snapshot={snapshot} unavailable={unavailable} />
       </div>
-      {history && !hidden && <BankHistory owner="enku" bank={card.bank} events={history} />}
+      {history && !hidden && <>
+        <EnkuEntry card={card} snapshot={snapshot} refresh={refresh} />
+        <BankHistory owner="enku" bank={card.bank} events={history} />
+      </>}
     </article>
   );
 }
@@ -295,7 +299,8 @@ export function EnkuDesktopCards({ cards = enkuCards, owner = "enku" }) {
     {cards.map(card => (
       <EnkuDesktopCard key={card.bank} card={card} snapshot={balances[card.bank]} unavailable={unavailable}
         unread={unread?.has(card.bank)}
-        history={owner === "enku" && !unavailable && result.hasLoaded ? result.events : null}
+        history={owner === "enku" && !unavailable && result.hasLoaded ? result.events ?? [] : null}
+        refresh={result.refresh}
         selected={card.bank === selectedBank} onSelect={() => setSelectedBank(card.bank)} />
     ))}
     {owner === "yiss" && selectedBank && result.hasLoaded &&

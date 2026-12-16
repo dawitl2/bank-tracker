@@ -1,5 +1,12 @@
 // Display translations only. English IDs and persisted names remain canonical.
 const amharic = {
+  "Time": "ሰዓት", "Balance after": "ከግብይቱ በኋላ ያለው ቀሪ ሂሳብ", "Save transaction": "ግብይቱን አስቀምጥ",
+  "Check the date and time.": "ቀኑንና ሰዓቱን ያረጋግጡ።",
+  "Check the amount and fees.": "መጠኑንና የአገልግሎት ክፍያውን ያረጋግጡ።",
+  "Choose a time after the last balance.": "ከመጨረሻው ቀሪ ሂሳብ በኋላ ያለ ሰዓት ይምረጡ።",
+  "Could not save. Check the date and balance.": "ማስቀመጥ አልተቻለም። ቀኑንና ቀሪ ሂሳቡን ያረጋግጡ።",
+  "Balance changed. Check the card before saving again.": "ቀሪ ሂሳቡ ተቀይሯል። እንደገና ከማስቀመጥዎ በፊት ካርዱን ያረጋግጡ።",
+  "Save unconfirmed. Check the card before trying again.": "ግብይቱ መቀመጡ አልተረጋገጠም። ድጋሚ ከመሞከርዎ በፊት ካርዱን ያረጋግጡ።",
   "Credits": "ክሬዲት", "Monthly balances": "ወርሃዊ ቀሪ ሂሳብ",
   "Highest": "ከፍተኛ", "Lowest": "ዝቅተኛ", "Enku and Yiss combined": "የእንቁና የይስ ድምር",
   "iPhone Shortcut guide": "የiPhone አቋራጭ መመሪያ", "Download full guide": "ሙሉ መመሪያውን ያውርዱ",

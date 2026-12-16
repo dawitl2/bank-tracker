@@ -38,6 +38,7 @@ import { MonthlySummary, InterestSummary } from "./BalanceInsights";
 import { FiBarChart2, FiUsers, FiPercent } from "react-icons/fi";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
 import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useFamilyBalances } from "./EnkuBalances";
+import EnkuEntry from "./EnkuEntry";
 import { readPhoto } from "./AccountSettings";
 import BankHistory from "./BankHistory";
 import { dawitCards, enkuCards } from "./bankCards";
@@ -1559,6 +1560,8 @@ function Balance({
         </div>
       </section> : <EmptyBankCards />}
 
+      {owner === "enku" && currentCard && showBalance && enkuResult.hasLoaded && !enkuUnavailable &&
+        <EnkuEntry key={"entry-" + currentCard.bank} card={currentCard} snapshot={enkuSnapshot} refresh={enkuResult.refresh} />}
       {isEnku && currentCard && enkuResult.hasLoaded && !enkuResult.unavailable &&
         <BankHistory key={currentCard.bank} owner={owner} bank={currentCard.bank} hidden={!showBalance}
           events={enkuResult.events} refresh={enkuResult.refresh} />}

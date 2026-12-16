@@ -155,6 +155,12 @@ export function ProfileProvider({ children }) {
     const data = await rpc("app_enku_balances", { p_token: previousToken });
     return previousToken === token.current ? data : null;
   }, []);
+  const addEnkuTransaction = useCallback(async entry => {
+    const current = token.current;
+    if (!current) return "denied";
+    const status = await rpc("app_add_enku_transaction", { ...entry, p_token: current });
+    return current === token.current ? status : "denied";
+  }, []);
   const readEnkuFayda = useCallback(async () => {
     const previousToken = token.current;
     if (!previousToken) return null;
@@ -171,5 +177,5 @@ export function ProfileProvider({ children }) {
     if (!install(data)) throw new Error("Sign in again to edit your profile.");
     setChecking(false);
   };
-  return <ProfileContext.Provider value={{ profile, checking, remembered, signIn, signOut, updateProfile, readHistory, removeHistory, readEnkuBalances, readEnkuFayda }}>{children}</ProfileContext.Provider>;
+  return <ProfileContext.Provider value={{ profile, checking, remembered, signIn, signOut, updateProfile, readHistory, removeHistory, readEnkuBalances, addEnkuTransaction, readEnkuFayda }}>{children}</ProfileContext.Provider>;
 }

@@ -148,11 +148,12 @@ function DatePicker({ value, onApply, onClose }) {
   </div>, document.body);
 }
 
-export default function TransactionDateField({ value, onChange, disabled = false }) {
+export default function TransactionDateField({ value, onChange, disabled = false, pickerOnly = false }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   return <div className="transaction-date-field">
-    <input type="text" aria-label={t("date")} value={value ?? ""} disabled={disabled} onChange={event => onChange(event.target.value)} />
+    <input type="text" aria-label={t("date")} value={value ?? ""} disabled={disabled} readOnly={pickerOnly}
+      onClick={pickerOnly ? () => setOpen(true) : undefined} onChange={event => onChange(event.target.value)} />
     <button type="button" className="transaction-date-trigger" aria-label={t("Choose transaction date")} aria-haspopup="dialog" aria-expanded={open}
       disabled={disabled} onClick={event => { event.preventDefault(); event.currentTarget.focus(); setOpen(true); }}><FaCalendarAlt /></button>
     {open && <DatePicker value={value} onClose={() => setOpen(false)} onApply={next => { onChange(next); setOpen(false); }} />}

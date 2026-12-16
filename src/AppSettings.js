@@ -19,14 +19,21 @@ import {
 
 export function IPhoneGuide() {
   const { t } = useLanguage();
-  return <details className="settings-card iphone-guide">
+  const guide = useRef(null);
+  useEffect(() => {
+    if (window.location.hash === "#iphone-guide") {
+      guide.current.open = true;
+      guide.current.scrollIntoView?.({ block: "start" });
+    }
+  }, []);
+  return <details className="settings-card iphone-guide" id="iphone-guide" ref={guide}>
     <summary><FiBookOpen aria-hidden="true" />{t("iPhone Shortcut guide")}<FiChevronDown aria-hidden="true" /></summary>
     <ol>
       <li>{t("Choose a bank below to open its setup instructions and copy the matching pattern.")}
         <div className="iphone-banks">
-          <a href="/iphone-setup.html#bank_of_abyssinia" target="_blank" rel="noreferrer">Auto 2 · BOA</a>
-          <a href="/iphone-setup.html#cbe" target="_blank" rel="noreferrer">Auto 3 · CBE</a>
-          <a href="/iphone-setup.html#telebirr" target="_blank" rel="noreferrer">Auto 4 · Telebirr (127)</a>
+          <a href="/iphone-setup.html#bank_of_abyssinia">Auto 2 · BOA</a>
+          <a href="/iphone-setup.html#cbe">Auto 3 · CBE</a>
+          <a href="/iphone-setup.html#telebirr">Auto 4 · Telebirr (127)</a>
         </div>
       </li>
       <li>{t("In Shortcuts, open the matching BankBalance Auto shortcut. Go to Edit → Automation and check the Message sender and text filter.")}</li>

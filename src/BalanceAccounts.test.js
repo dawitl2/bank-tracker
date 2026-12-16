@@ -203,6 +203,31 @@ test.each([390,1280])("only Dawit sees the combined ETB on both family overviews
   }
 });
 
+test.each([390,1280])("Enku manual entry previews fees and refreshes the selected card at %i px", async width => {
+  window.innerWidth = width;
+  const snapshot = { bank:"bank_of_abyssinia", amount_minor:200000, currency:"ETB", observed_at:"2020-01-01T00:00:00Z" };
+  const readEnkuBalances = jest.fn(async () => ({ balances:[{...snapshot}], events:[] }));
+  const addEnkuTransaction = jest.fn(async () => { snapshot.amount_minor = 76325; return "saved"; });
+  useProfile.mockReturnValue({profile:enkuProfile, checking:false, readEnkuBalances, addEnkuTransaction});
+  await openEntry("/balance");
+  const card = width === 390 ? screen : within(screen.getByRole("article",{name:"Bank of Abyssinia"}));
+  fireEvent.click(card.getByRole("button",{name:"Add transaction · Bank of Abyssinia"}));
+  const amount = card.getByLabelText("Amount (ETB)");
+  fireEvent.change(amount,{target:{value:"1234.50"}});
+  expect(amount).toHaveValue("1,234.50");
+  fireEvent.change(card.getByLabelText("Fees"),{target:{value:"2.25"}});
+  expect(card.getByText("ETB 763.25")).toBeInTheDocument();
+  fireEvent.click(card.getByRole("button",{name:"Choose transaction date"}));
+  expect(screen.getAllByRole("spinbutton")).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button",{name:"Set date"}));
+  await act(async () => fireEvent.click(card.getByRole("button",{name:"Save transaction"})));
+  expect(addEnkuTransaction).toHaveBeenCalledWith(expect.objectContaining({
+    p_bank:snapshot.bank, p_expected_minor:200000, p_signed_minor:-123450, p_fee_minor:225
+  }));
+  expect(card.queryByLabelText("Amount (ETB)")).toBeNull();
+  expect(readEnkuBalances).toHaveBeenCalledTimes(2);
+});
+
 test.each([390,1280])("iPhone guide in Settings is available to Enku and Dawit at %i px", async width => {
   window.innerWidth = width;
   for (const profile of [dawitProfile, enkuProfile, {username:"yiss"}, null]) {

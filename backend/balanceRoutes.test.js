@@ -380,7 +380,25 @@ test("Enku and Dawit can read the linked snapshots while the legacy read stays A
   assert.equal(history.events.some(row => row.bank === "bank_of_abyssinia" && row.balance_after === 0.01),false);
   await useRole("anon", () => assert.rejects(db.query("select * from bank_profiles.enku_transaction_details"), { code: "42501" }));
 
-  // Web read access does not grant the ability to post a snapshot.
+  await db.exec(sql("20261216210423_enku_manual_transaction.sql"));
+  const base = await latestFor("cbe");
+  const record = (token, signed, at, snapshot = base) => useRole("anon", async () =>
+    (await db.query("select public.app_add_enku_transaction($1,'cbe',$2,125,$3,$4,$5) as status",
+      [token,signed,at,snapshot.amount_minor,snapshot.observed_at])).rows[0].status);
+  const date = "2026-12-07T15:04:10Z";
+  assert.equal(await record(expired,-500,date), "denied");
+  assert.equal(await record(enkuSession,-500,base.observed_at), "older");
+  assert.equal(await record(enkuSession,-500000,date), "invalid");
+  assert.equal(await record(dawitSession,-500,date), "saved");
+  assert.equal(await record(dawitSession,-500,date), "changed");
+  const after = await latestFor("cbe");
+  assert.equal(after.amount_minor,121675);
+  assert.equal(await record(enkuSession,1000,"2026-12-07T15:05:10Z",after), "saved");
+  assert.equal((await latestFor("cbe")).amount_minor,122550);
+  assert.deepEqual((await webRead(dawitSession)).events.filter(e => e.bank==="cbe").slice(0,2)
+    .map(e => [e.transaction_type,e.amount,e.fee,e.manual]), [["deposit",10,1.25,true],["withdrawal",5,1.25,true]]);
+
+  // The phone endpoint still rejects web sessions.
   assert.equal((await send(dawitSession, { ...abyssinia, submission_id: "dawit-web-session" })).status, 401);
   await db.exec("update bank_profiles.accounts set enabled = false where username = 'enku'");
   assert.deepEqual(await webRead(dawitSession), { balances: [], events: [] });
