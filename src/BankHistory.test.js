@@ -19,6 +19,7 @@ test("Enku credits show the full monthly balance range for just this card, inclu
     })),
     {...events[3], id:"earlier", balance_after:42},
     {...events[0], id:"last-year", sms_received_at:"2025-02-10T10:00:00Z", balance_after:1},
+    {...events[0], id:"oldest", sms_received_at:"2025-01-10T10:00:00Z", balance_after:9},
     {...events[0], id:"different", bank:"cbe", balance_after:5000}
   ];
   const {rerender} = render(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows} />);
@@ -27,6 +28,8 @@ test("Enku credits show the full monthly balance range for just this card, inclu
   expect(screen.getAllByRole("definition").map(d => d.textContent)).toEqual(["1,200.60","0.00","42.00","42.00","1.00","1.00"]);
   expect(screen.queryByText("Show all transactions")).toBeNull();
   expect(screen.queryByText("Withdrawal")).toBeNull();
+  fireEvent.click(screen.getByText("Show all months"));
+  expect(screen.getByText("January 2025")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"Recent transactions"}));
   expect(screen.getAllByText("Withdrawal")).toHaveLength(3);
   rerender(<BankHistory owner="yiss" bank="bank_of_abyssinia" events={rows} />);

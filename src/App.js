@@ -27,7 +27,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.25.29.12"; // html.css.sys.db
+const VERSION = "1.26.30.12"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -236,6 +236,7 @@ function App() {
   }, []);
 
   const [showModal, setShowModal] = useState(false);
+  const enkuEntryTrigger = useRef(null);
   const [receiptMode, setReceiptMode] = useState(null);
   const [url, setUrl] = useState("");
   const [scrapeLoading, setScrapeLoading] = useState(false);
@@ -1386,6 +1387,7 @@ function App() {
   const renderBalance = () => (
     <Balance
       key={balanceLayoutKey}
+      entryTrigger={startPageOwner === "dawit" && balanceOwner === "enku" ? enkuEntryTrigger : null}
       isEnku={balanceOwner !== "dawit"}
       owner={balanceOwner}
       balance={currentBalance}
@@ -1664,7 +1666,8 @@ function App() {
         </>
       )}
 
-      <MobileNavigation familyOnly={familyOnly} view={view} navigate={navigate} onAdd={openReceiptModal} />
+      <MobileNavigation familyOnly={familyOnly} view={view} navigate={navigate}
+        onAdd={() => enkuEntryTrigger.current ? enkuEntryTrigger.current() : openReceiptModal()} />
 
       {!familyOnly && t(renderReceiptModal())}
 

@@ -83,6 +83,38 @@
   min-height: 44px;
   margin-top: 14px;
 }
+.entry-dialog fieldset {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.entry-bank {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--enku-accent) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--enku-accent) 22%, transparent);
+  border-radius: 14px;
+}
+.entry-bank select {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  color: var(--enku-ink);
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+.entry-bank option { background: var(--enku-overview-base); }
 @container (max-width: 345px) {
   .entry-fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+@container (min-width: 306px) {
+  .entry-dialog .entry-fields { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 }

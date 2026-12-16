@@ -1,6 +1,6 @@
 import { useLanguage } from "./Language";
 import { useProfile, profileAccess, PROFILE_SIGNED_OUT } from "./ProfileSession";
-import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef, useImperativeHandle } from "react";
 import useApolloViewport from "./useApolloViewport";
 import ApolloTransactionPrompt from "./ApolloTransactionPrompt";
 import BoaLiveBalance, { formatBankMoney } from "./BoaLiveBalance";
@@ -38,7 +38,7 @@ import { MonthlySummary, InterestSummary } from "./BalanceInsights";
 import { FiBarChart2, FiUsers, FiPercent } from "react-icons/fi";
 import { FiCopy, FiCheck, FiCamera, FiTrash2, FiPlus as FiPlusIcon } from "react-icons/fi";
 import { EnkuCardArtwork, EnkuOverview, formatEnkuAmount, useFamilyBalances } from "./EnkuBalances";
-import EnkuEntry from "./EnkuEntry";
+import EnkuEntry, { EnkuEntryDialog } from "./EnkuEntry";
 import { readPhoto } from "./AccountSettings";
 import BankHistory from "./BankHistory";
 import { dawitCards, enkuCards } from "./bankCards";
@@ -1133,6 +1133,7 @@ function Balance({
   personOptions = [],
   onSmsTransactionAdded,
   owner = "dawit",
+  entryTrigger = null,
   isEnku = false,
   cards = isEnku ? enkuCards : dawitCards
 }) {
@@ -1154,6 +1155,9 @@ function Balance({
     }
   }, [currentPath]);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
+  const [entryOpen, setEntryOpen] = useState(false);
+  // The bottom + belongs to this carousel only while Dawit is viewing Enku.
+  useImperativeHandle(entryTrigger, () => () => setEntryOpen(true), []);
   const currentCard = cards[activeCardIndex] || cards[0];
   const { result: enkuResult, unread } = useFamilyBalances(owner, currentCard?.bank);
   const { balances: enkuBalances, unavailable: enkuUnavailable } = enkuResult;
@@ -1560,7 +1564,9 @@ function Balance({
         </div>
       </section> : <EmptyBankCards />}
 
-      {owner === "enku" && currentCard && showBalance && enkuResult.hasLoaded && !enkuUnavailable &&
+      {entryTrigger && entryOpen && <EnkuEntryDialog initialCard={currentCard} cards={cards}
+        result={enkuResult} hidden={!showBalance} close={() => setEntryOpen(false)} />}
+      {!entryTrigger && owner === "enku" && currentCard && showBalance && enkuResult.hasLoaded && !enkuUnavailable &&
         <EnkuEntry key={"entry-" + currentCard.bank} card={currentCard} snapshot={enkuSnapshot} refresh={enkuResult.refresh} />}
       {isEnku && currentCard && enkuResult.hasLoaded && !enkuResult.unavailable &&
         <BankHistory key={currentCard.bank} owner={owner} bank={currentCard.bank} hidden={!showBalance}

@@ -90,7 +90,7 @@ function DateWheel({ label, values, value, onChange, format = String }) {
   </div>;
 }
 
-function DatePicker({ value, onApply, onClose }) {
+function DatePicker({ value, onApply, onClose, portalTarget }) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState(() => parseTransactionDate(value));
   const dialogRef = useRef(null);
@@ -145,17 +145,19 @@ function DatePicker({ value, onApply, onClose }) {
         <button type="button" className="transaction-date-apply" onClick={() => onApply(replaceTransactionDate(value, draft))}>{t("Set date")}</button>
       </div>
     </div>
-  </div>, document.body);
+  </div>, portalTarget || document.body);
 }
 
 export default function TransactionDateField({ value, onChange, disabled = false, pickerOnly = false }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  return <div className="transaction-date-field">
+  const field = useRef(null);
+  return <div className="transaction-date-field" ref={field}>
     <input type="text" aria-label={t("date")} value={value ?? ""} disabled={disabled} readOnly={pickerOnly}
       onClick={pickerOnly ? () => setOpen(true) : undefined} onChange={event => onChange(event.target.value)} />
     <button type="button" className="transaction-date-trigger" aria-label={t("Choose transaction date")} aria-haspopup="dialog" aria-expanded={open}
       disabled={disabled} onClick={event => { event.preventDefault(); event.currentTarget.focus(); setOpen(true); }}><FaCalendarAlt /></button>
-    {open && <DatePicker value={value} onClose={() => setOpen(false)} onApply={next => { onChange(next); setOpen(false); }} />}
+    {open && <DatePicker value={value} portalTarget={field.current?.closest("dialog")}
+      onClose={() => setOpen(false)} onApply={next => { onChange(next); setOpen(false); }} />}
   </div>;
 }

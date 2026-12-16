@@ -203,6 +203,57 @@ test.each([390,1280])("only Dawit sees the combined ETB on both family overviews
   }
 });
 
+test("Dawit's bottom plus follows Enku's active card and returns to receipts outside that view", async () => {
+  window.innerWidth = 390;
+  const proto = HTMLDialogElement.prototype;
+  const {showModal,close} = proto;
+  proto.showModal = function () { this.setAttribute("open",""); };
+  proto.close = function () { this.removeAttribute("open"); };
+  try {
+    const addEnkuTransaction = jest.fn(async () => "saved");
+    const readEnkuBalances = jest.fn(async () => ({events:[],balances:["cbe","telebirr"].map((bank,i) =>
+      ({bank, currency:"ETB", amount_minor:10000*(i+1), observed_at:"2020-01-01T00:00:00Z"}))}));
+    useProfile.mockReturnValue({profile:dawitProfile,checking:false,readEnkuBalances,addEnkuTransaction});
+    const app = await openEntry("/balance");
+    const nav = within(screen.getByRole("navigation",{name:"Main navigation"}));
+    const plus = () => fireEvent.click(nav.getByRole("button",{name:"Add transaction"}));
+    const switchTo = async (from,to) => {
+      fireEvent.click(accountMenu().getByRole("button",{name:from}));
+      await act(async () => fireEvent.click(accountMenu().getByRole("button",{name:to})));
+    };
+    await switchTo("Dawit","Enku Atnafu");
+    const rail = app.container.querySelector(".balance-card-rail");
+    setRailGeometry(rail);
+    fireEvent.scroll(rail,{target:{scrollLeft:600}});
+    plus();
+    const entry = within(screen.getByRole("dialog",{name:/Add transaction.*Enku/}));
+    expect(entry.getByRole("combobox")).toHaveValue("cbe");
+    fireEvent.change(entry.getByLabelText("Amount (ETB)"),{target:{value:"25"}});
+    expect(entry.getByText("ETB 75.00")).toBeInTheDocument();
+    fireEvent.change(entry.getByRole("combobox"),{target:{value:"telebirr"}});
+    fireEvent.click(entry.getByText("Deposit"));
+    expect(entry.getByText("ETB 225.00")).toBeInTheDocument();
+    fireEvent.click(entry.getByLabelText("Choose transaction date"));
+    fireEvent.click(entry.getByText("Set date"));
+    await act(async () => fireEvent.click(entry.getByText("Save transaction")));
+    expect(addEnkuTransaction).toHaveBeenCalledWith(expect.objectContaining({
+      p_bank:"telebirr",p_expected_minor:20000,p_signed_minor:2500
+    }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await switchTo("Enku Atnafu","Yiss");
+    plus();
+    expect(screen.getByText("Add receipt")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Close"));
+    await switchTo("Yiss","Enku Atnafu");
+    await act(async () => fireEvent.click(nav.getByText("Transactions")));
+    plus();
+    expect(screen.getByText("Add receipt")).toBeInTheDocument();
+  } finally {
+    proto.showModal = showModal;
+    proto.close = close;
+  }
+});
+
 test.each([390,1280])("Enku manual entry previews fees and refreshes the selected card at %i px", async width => {
   window.innerWidth = width;
   const snapshot = { bank:"bank_of_abyssinia", amount_minor:200000, currency:"ETB", observed_at:"2020-01-01T00:00:00Z" };

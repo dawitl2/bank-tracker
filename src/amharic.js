@@ -1,5 +1,6 @@
 // Display translations only. English IDs and persisted names remain canonical.
 const amharic = {
+  "Show all months": "ሁሉንም ወራት አሳይ",
   "Time": "ሰዓት", "Balance after": "ከግብይቱ በኋላ ያለው ቀሪ ሂሳብ", "Save transaction": "ግብይቱን አስቀምጥ",
   "Check the date and time.": "ቀኑንና ሰዓቱን ያረጋግጡ።",
   "Check the amount and fees.": "መጠኑንና የአገልግሎት ክፍያውን ያረጋግጡ።",

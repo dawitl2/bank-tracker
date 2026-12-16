@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FlowIcon } from "./BalanceInsights";
-import { FiArrowDownRight, FiArrowUpRight, FiTrash2, FiCheckSquare } from "react-icons/fi";
+import { FiArrowDownRight, FiArrowUpRight, FiChevronDown, FiTrash2, FiCheckSquare } from "react-icons/fi";
 import { useProfile } from "./ProfileSession";
 import { useLanguage } from "./Language";
 import "./BankHistory.css";
@@ -43,13 +43,18 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
   const [removed, setRemoved] = useState(new Set());
   const canEdit = owner !== "enku" && owner === profile?.username && Boolean(removeHistory);
   const [expanded, setExpanded] = useState(false);
+  const [allMonths, setAllMonths] = useState(false);
   const [credits, setCredits] = useState(false);
   const monthly = owner === "enku" && credits;
   const rows = useMemo(() => events.filter(row =>
     (bank === "apollo" || row.bank === bank) && !removed.has(row.id)), [events, bank, removed]);
-  const canExpand = owner === "enku" && !monthly && rows.length > ENKU_PREVIEW_SIZE;
-  const groups = useMemo(() => grouped(canExpand && !expanded ? rows.slice(0, ENKU_PREVIEW_SIZE) : rows, monthly),
-    [rows, canExpand, expanded, monthly]);
+  const previewRows = owner === "enku" && !monthly && !expanded;
+  const groups = useMemo(() => grouped(previewRows ? rows.slice(0, ENKU_PREVIEW_SIZE) : rows, monthly),
+    [rows, previewRows, monthly]);
+  // Calculate each range from the entire month before limiting the preview.
+  const visibleGroups = monthly && !allMonths ? groups.slice(0, ENKU_PREVIEW_SIZE) : groups;
+  const canExpand = owner === "enku" && (monthly ? groups : rows).length > ENKU_PREVIEW_SIZE;
+  const showingAll = monthly ? allMonths : expanded;
   const locale = language === "am" ? "am-ET" : "en-GB";
   const dateLabel = (date, options) => date.toLocaleString(locale, options);
   const money = value => value == null ? "—" : Number(value).toLocaleString(locale, {
@@ -98,7 +103,7 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
       <FiTrash2 aria-hidden="true" />{t(pending ? "Deleting..." : "Delete selected")} ({selected.size})
     </button>}
     {error && <p role="alert">{t("Could not delete history. Try again.")}</p>}
-    {!groups.length ? <p className="insight-empty">{t("No SMS history yet")}</p> : groups.map(month => {
+    {!groups.length ? <p className="insight-empty">{t("No SMS history yet")}</p> : visibleGroups.map(month => {
       const name = dateLabel(month.date, { month: "long", year: "numeric" });
       if (monthly) return <div className="bank-month-range" key={name}>
         <h3>{name}</h3>
@@ -131,8 +136,10 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
         })}
       </div>;
     })}
-    {canExpand && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-      {t(expanded ? "Show fewer" : "Show all transactions")}
+    {canExpand && <button className="history-more" type="button" aria-expanded={showingAll}
+      onClick={() => monthly ? setAllMonths(!allMonths) : setExpanded(!expanded)}>
+      {t(showingAll ? "Show fewer" : monthly ? "Show all months" : "Show all transactions")}
+      <FiChevronDown aria-hidden="true" />
     </button>}
     </>}
   </section>;
