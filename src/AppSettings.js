@@ -3,6 +3,8 @@ import { useProfile } from "./ProfileSession";
 import { AccountSummary, ProfilePhoto, readPhoto, getPersonCustomizations, savePersonCustomization } from "./AccountSettings";
 import { useEffect, useRef, useState } from "react";
 import {
+  FiBookOpen,
+  FiDownload,
   FiSliders,
   FiUsers,
   FiRefreshCw,
@@ -14,6 +16,27 @@ import {
   FiCamera,
   FiCheck
 } from "react-icons/fi";
+
+export function IPhoneGuide() {
+  const { t } = useLanguage();
+  return <details className="settings-card iphone-guide">
+    <summary><FiBookOpen aria-hidden="true" />{t("iPhone Shortcut guide")}<FiChevronDown aria-hidden="true" /></summary>
+    <ol>
+      <li>{t("Choose a bank below to open its setup instructions and copy the matching pattern.")}
+        <div className="iphone-banks">
+          <a href="/iphone-setup.html#bank_of_abyssinia" target="_blank" rel="noreferrer">Auto 2 · BOA</a>
+          <a href="/iphone-setup.html#cbe" target="_blank" rel="noreferrer">Auto 3 · CBE</a>
+          <a href="/iphone-setup.html#telebirr" target="_blank" rel="noreferrer">Auto 4 · Telebirr (127)</a>
+        </div>
+      </li>
+      <li>{t("In Shortcuts, open the matching BankBalance Auto shortcut. Go to Edit → Automation and check the Message sender and text filter.")}</li>
+      <li>{t("Enable one trigger per bank. Choose Run Immediately, turn off Notify When Run where available and allow running when locked.")}</li>
+      <li>{t("Update Match Text and the bank fields using the instructions. Keep the private token on the phone.")}</li>
+      <li>{t("Allow network access if prompted. Compare the next SMS balance with the matching card under Balance → Enku.")}</li>
+    </ol>
+    <a href="/Bank-Tracker-iPhone.txt" download><FiDownload aria-hidden="true" />{t("Download full guide")}</a>
+  </details>;
+}
 
 const PRESET_COLORS = [
   "#c73939",

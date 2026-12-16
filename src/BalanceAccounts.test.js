@@ -172,6 +172,55 @@ async function openEntry(path) {
   return act(async () => render(appEntry()));
 }
 
+test.each([390,1280])("only Dawit sees the combined ETB on both family overviews at %i px", async width => {
+  window.innerWidth = width;
+  const row = (bank, amount_minor, currency="ETB") => ({bank, amount_minor, currency, observed_at:"2026-12-10T10:00:00Z"});
+  const readEnkuBalances = jest.fn(async () => ({balances:[row("cbe",9901),row("dashen",100),row("abay",500,"USD")], events:[]}));
+  const readHistory = jest.fn(async owner => ({balances:owner === "yiss" ? [row("cbe",999),row("dashen",5000)] : [], events:[]}));
+  const context = {checking:false, readEnkuBalances, readHistory};
+  const label = "Enku and Yiss combined";
+  for (const profile of [enkuProfile, {username:"yiss"}]) {
+    useProfile.mockReturnValue({...context, profile});
+    const entry = await openEntry("/balance");
+    expect(screen.queryByLabelText(label)).toBeNull();
+    if (profile === enkuProfile) expect(readHistory).not.toHaveBeenCalledWith("yiss");
+    else expect(readEnkuBalances).not.toHaveBeenCalled();
+    entry.unmount();
+    readEnkuBalances.mockClear();
+  }
+  useProfile.mockReturnValue({...context, profile:dawitProfile});
+  await openEntry("/balance");
+  expect(screen.queryByLabelText(label)).toBeNull();
+  for (const [from, to, own] of [["Dawit","Enku Atnafu","100.01"],["Enku Atnafu","Yiss","9.99"]]) {
+    fireEvent.click(accountMenu().getByRole("button",{name:from}));
+    await act(async () => fireEvent.click(accountMenu().getByRole("button",{name:to})));
+    const overview = within(screen.getByRole("region",{name:"Balance overview"}));
+    expect(overview.getByText(own)).toBeInTheDocument();
+    expect(overview.getByLabelText(label)).toHaveTextContent("ETB 110.00");
+    fireEvent.click(overview.getByRole("button",{name:"Hide overview totals"}));
+    expect(overview.getByLabelText(label)).not.toHaveTextContent("110.00");
+    fireEvent.click(overview.getByRole("button",{name:"Show overview totals"}));
+  }
+});
+
+test.each([390,1280])("iPhone guide in Settings is available to Enku and Dawit at %i px", async width => {
+  window.innerWidth = width;
+  for (const profile of [dawitProfile, enkuProfile, {username:"yiss"}, null]) {
+    useProfile.mockReturnValue({checking:false, profile});
+    const entry = await openEntry("/settings");
+    const summary = screen.queryByText("iPhone Shortcut guide");
+    if (profile === dawitProfile || profile === enkuProfile) {
+      fireEvent.click(summary);
+      const guide = within(summary.closest("details"));
+      expect(guide.getAllByRole("listitem")).toHaveLength(5);
+      expect(guide.getAllByRole("link").map(a => a.getAttribute("href"))).toEqual([
+        "/iphone-setup.html#bank_of_abyssinia", "/iphone-setup.html#cbe", "/iphone-setup.html#telebirr", "/Bank-Tracker-iPhone.txt"
+      ]);
+    } else expect(summary).toBeNull();
+    entry.unmount();
+  }
+});
+
 test.each([
   [390, enkuProfile, "Enku Atnafu", dawitProfile, "Dawit"],
   [1280, enkuProfile, "Enku Atnafu", dawitProfile, "Dawit"],

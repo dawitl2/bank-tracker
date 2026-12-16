@@ -1,5 +1,13 @@
 // Display translations only. English IDs and persisted names remain canonical.
 const amharic = {
+  "Credits": "ክሬዲት", "Monthly balances": "ወርሃዊ ቀሪ ሂሳብ",
+  "Highest": "ከፍተኛ", "Lowest": "ዝቅተኛ", "Enku and Yiss combined": "የእንቁና የይስ ድምር",
+  "iPhone Shortcut guide": "የiPhone አቋራጭ መመሪያ", "Download full guide": "ሙሉ መመሪያውን ያውርዱ",
+  "Choose a bank below to open its setup instructions and copy the matching pattern.": "የቅንብር መመሪያውን ለማየትና ተዛማጁን ንድፍ ለመቅዳት ከታች ባንክ ይምረጡ።",
+  "In Shortcuts, open the matching BankBalance Auto shortcut. Go to Edit → Automation and check the Message sender and text filter.": "በShortcuts ውስጥ ተዛማጁን BankBalance Auto ይክፈቱ። ወደ Edit → Automation ይሂዱና የመልእክቱን ላኪ እና የጽሑፍ ማጣሪያ ያረጋግጡ።",
+  "Enable one trigger per bank. Choose Run Immediately, turn off Notify When Run where available and allow running when locked.": "ለእያንዳንዱ ባንክ አንድ ቀስቃሽ ያብሩ። Run Immediately ይምረጡ፣ Notify When Run ካለ ያጥፉና ስልኩ ሲቆለፍም እንዲሠራ ይፍቀዱ።",
+  "Update Match Text and the bank fields using the instructions. Keep the private token on the phone.": "መመሪያውን በመከተል Match Text እና የባንኩን መረጃ ያዘምኑ። የግል ቶከኑን በስልኩ ላይ ብቻ ያስቀምጡ።",
+  "Allow network access if prompted. Compare the next SMS balance with the matching card under Balance → Enku.": "ከተጠየቁ የኔትወርክ ፈቃድ ይስጡ። በሚቀጥለው መልእክት የሚመጣውን ቀሪ ሂሳብ ከቀሪ ሂሳብ → እንቁ ስር ካለው ካርድ ጋር ያነፃፅሩ።",
   "days incl. today": "ቀናት ዛሬን ጨምሮ",
   "Monthly cash flow": "ወርሃዊ ገቢና ወጪ", "Net": "የተጣራ", "Ledger": "መዝገብ", "transaction": "ግብይት",
   "Deposits": "ገቢዎች", "Withdrawals": "ወጪዎች", "All months": "ሁሉም ወራት", "Show less": "አሳንስ",

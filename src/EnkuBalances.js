@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useLanguage } from "./Language";
 import { useProfile } from "./ProfileSession";
+import { ProfilePhoto } from "./AccountSettings";
 import { enkuCards } from "./bankCards";
 import BankIdentityMark from "./BankIdentityMark";
 import { EmptyBankCards } from "./BankCardSettings";
@@ -190,9 +191,28 @@ function FaydaCard({ readDetails }) {
   );
 }
 
+function CombinedEtb({ result, etb, enku, display }) {
+  const { t } = useLanguage();
+  // Enku is already refreshed by the account selector. Only fetch Yiss if her cards aren't open.
+  const yiss = useEnkuBalances(result.owner === "enku", "yiss");
+  const other = result.owner === "enku" ? yiss : enku;
+  if (!result.enabled || !other.enabled) return null;
+
+  const banks = other.owner === "yiss" ? yissBanks : validBanks;
+  const otherEtb = summarizeBalances(other.balances, Date.now(), banks).totals.get("ETB");
+  const ready = !result.unavailable && !other.unavailable && etb !== undefined && otherEtb !== undefined;
+  return <div className="enku-combined" role="group" aria-label={t("Enku and Yiss combined")}>
+    <span aria-hidden="true">
+      <ProfilePhoto personId="enku" name="Enku Atnafu" /> + <ProfilePhoto personId="yiss" name="Yiss" /> =
+    </span>
+    <strong>{ready ? "ETB " + display("ETB", etb + otherEtb) : "—"}</strong>
+  </div>;
+}
+
 export function EnkuOverview({ result, bank, hidden, onToggle }) {
   const { t, language } = useLanguage();
   const { profile, readEnkuFayda } = useProfile();
+  const shared = useContext(EnkuActivity);
   const { balances, enabled, hasLoaded, unavailable } = result;
   const { totals, live, notLive } = summarizeBalances(balances, Date.now(), result.owner === "yiss" ? yissBanks : validBanks);
   const etb = totals.get("ETB");
@@ -226,6 +246,8 @@ export function EnkuOverview({ result, bank, hidden, onToggle }) {
           {unavailable && <p>{t(hasLoaded ? "Balance refresh unavailable. Showing the last successful check." : "Balance update unavailable")}</p>}
         </div>
       </div>
+      {profile?.username === "dawit" && shared &&
+        <CombinedEtb enku={shared.result} result={result} etb={etb} display={display} />}
     </section>
   );
 }

@@ -11,6 +11,27 @@ const events = ["2026-02-10","2026-02-10","2026-02-09","2026-01-10"].map((day, i
 const mixed = [...events, { ...events[0], id: "5", bank: "cbe", amount: 99 }];
 const originalWidth = window.innerWidth;
 const originalFetch = global.fetch;
+test("Enku credits show the full monthly balance range for just this card, including zero", () => {
+  useProfile.mockReturnValue({profile:{username:"enku"}});
+  const rows = [
+    ...[50, 40, "1200.60", 0, null].map((balance_after, i) => ({
+      ...events[0], id:String(i), balance_after, amount:9999, transaction_type:"withdrawal"
+    })),
+    {...events[3], id:"earlier", balance_after:42},
+    {...events[0], id:"last-year", sms_received_at:"2025-02-10T10:00:00Z", balance_after:1},
+    {...events[0], id:"different", bank:"cbe", balance_after:5000}
+  ];
+  const {rerender} = render(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows} />);
+  fireEvent.click(screen.getByRole("button", {name:"Credits"}));
+  expect(screen.getAllByRole("heading").map(h => h.textContent)).toEqual(["February 2026","January 2026","February 2025"]);
+  expect(screen.getAllByRole("definition").map(d => d.textContent)).toEqual(["1,200.60","0.00","42.00","42.00","1.00","1.00"]);
+  expect(screen.queryByText("Show all transactions")).toBeNull();
+  expect(screen.queryByText("Withdrawal")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Recent transactions"}));
+  expect(screen.getAllByText("Withdrawal")).toHaveLength(3);
+  rerender(<BankHistory owner="yiss" bank="bank_of_abyssinia" events={rows} />);
+  expect(screen.queryByText("Credits")).toBeNull();
+});
 afterEach(() => {
   jest.restoreAllMocks();
   localStorage.clear();

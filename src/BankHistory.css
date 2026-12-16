@@ -54,3 +54,44 @@
 .enku-desktop-card .bank-history h3 { font-size: 16px; }
 .enku-desktop-card .bank-history .insight-empty { margin: 0; padding: 4px 0; }
 .bank-entry .withdrawal { color: var(--expense); }
+
+.bank-history-switch {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 10px;
+  background: var(--app-control, #f4f4ef);
+  border-radius: 13px;
+}
+.bank-history-switch button {
+  padding-inline: 4px;
+  background: transparent;
+  color: var(--sheet-muted);
+}
+.bank-history-switch button[aria-pressed="true"] {
+  background: var(--app-surface, white);
+  color: var(--sheet-ink);
+  box-shadow: 0 1px 4px #1516121a;
+}
+.bank-month-range {
+  border-top: 1px solid var(--sheet-border);
+  margin-top: 12px;
+  padding: 14px 0 4px;
+}
+.bank-month-range dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 10px;
+  padding-top: 10px;
+}
+.bank-month-range dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sheet-muted);
+}
+.bank-month-range svg { color: var(--income); font-size: 16px; }
+.bank-month-range dl > :last-child svg { color: var(--expense); }
+.bank-month-range dd { font-size: clamp(14px, 5cqi, 18px); font-weight: 650; }

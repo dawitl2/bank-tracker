@@ -8,7 +8,7 @@ import Users from "./Users";
 import ReceiptModal from "./ReceiptModal";
 import DesktopLayout from "./desktop/DesktopLayout";
 import MobileNavigation from "./MobileNavigation";
-import AppSettings from "./AppSettings";
+import AppSettings, { IPhoneGuide } from "./AppSettings";
 import StartPageSetting, { readStartPage } from "./StartPageSetting";
 import BankCardSettings from "./BankCardSettings";
 import useBankCards from "./bankCards";
@@ -27,7 +27,7 @@ const SUPABASE_URL = "https://ywplzexakisliebyjtyf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nmA6IJsDGUVki5i0smS1Tg_MLXy5_wX";
 
 const BASE_BALANCE = 1209518;
-const VERSION = "1.23.27.11"; // html.css.sys.db
+const VERSION = "1.24.28.11"; // html.css.sys.db
 const PASSWORD = "dawit123";
 const API_URL =
   process.env.REACT_APP_API_URL || "https://bank-backend-anhp.onrender.com";
@@ -275,6 +275,7 @@ function App() {
     <BalanceAccountSetting viewer={startPageOwner} {...switcher} />
     <BankCardSettings key={startPageOwner || "guest"} viewer={startPageOwner} owners={balanceOwners} cardsByOwner={cardsByOwner}
       save={saveCardChoices} storageFailed={cardStorageFailed} />
+    {(startPageOwner === "dawit" || startPageOwner === "enku") && <IPhoneGuide />}
   </>;
 
   useLayoutEffect(() => {

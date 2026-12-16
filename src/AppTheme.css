@@ -397,3 +397,23 @@
 [data-app-theme="dark"] .balance-dashboard .trend-increase { color: #f5a1a0; }
 [data-app-theme="dark"] .balance-dashboard .trend-neutral { color: var(--app-header-muted); }
 [data-app-theme="dark"] .balance-dashboard .trend-badge :is(.trend-arrow, .trend-val) { color: inherit; }
+
+.iphone-guide { color: var(--app-header-ink); font-size: 14px; line-height: 1.55; }
+.iphone-guide summary, .iphone-guide a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.iphone-guide summary { font-size: 15px; font-weight: 750; list-style: none; }
+.iphone-guide summary::-webkit-details-marker { display: none; }
+.iphone-guide svg { color: var(--app-header-accent); font-size: 18px; }
+.iphone-guide summary svg:last-child { margin-left: auto; }
+.iphone-guide[open] summary svg:last-child { transform: rotate(180deg); }
+.iphone-guide ol { padding-inline-start: 22px; }
+.iphone-guide li { padding: 4px; }
+.iphone-guide li::marker { font-weight: 700; }
+.iphone-guide a { width: fit-content; color: inherit; font-weight: 650; text-underline-offset: 3px; }
+.iphone-banks { display: flex; gap: 6px; flex-wrap: wrap; margin-block: 10px 4px; }
+.iphone-banks a { padding: 0 10px; border-radius: 10px; background: var(--app-header-tint); font-size: 13px; }

@@ -1,18 +1,29 @@
 import { useMemo, useState } from "react";
 import { FlowIcon } from "./BalanceInsights";
-import { FiTrash2, FiCheckSquare } from "react-icons/fi";
+import { FiArrowDownRight, FiArrowUpRight, FiTrash2, FiCheckSquare } from "react-icons/fi";
 import { useProfile } from "./ProfileSession";
 import { useLanguage } from "./Language";
 import "./BankHistory.css";
 
 const ENKU_PREVIEW_SIZE = 3;
 
-function grouped(events) {
+function grouped(events, monthly) {
   const months = new Map();
   for (const event of events) {
     const date = new Date(event.sms_received_at);
-    if (!Number.isFinite(date.getTime())) continue;
+    if (event.sms_received_at == null || !Number.isFinite(date.getTime())) continue;
     const key = date.getFullYear() + "-" + date.getMonth();
+    if (monthly) {
+      const value = event.balance_after;
+      if (value == null || String(value).trim() === "" || !Number.isFinite(Number(value))) continue;
+      const previous = months.get(key);
+      months.set(key, {
+        date,
+        high: Math.max(previous?.high ?? -Infinity, Number(value)),
+        low: Math.min(previous?.low ?? Infinity, Number(value))
+      });
+      continue;
+    }
     if (!months.has(key)) months.set(key, { date, days: new Map(), ids: [] });
     const month = months.get(key);
     month.ids.push(event.id);
@@ -32,10 +43,13 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
   const [removed, setRemoved] = useState(new Set());
   const canEdit = owner !== "enku" && owner === profile?.username && Boolean(removeHistory);
   const [expanded, setExpanded] = useState(false);
+  const [credits, setCredits] = useState(false);
+  const monthly = owner === "enku" && credits;
   const rows = useMemo(() => events.filter(row =>
     (bank === "apollo" || row.bank === bank) && !removed.has(row.id)), [events, bank, removed]);
-  const canExpand = owner === "enku" && rows.length > ENKU_PREVIEW_SIZE;
-  const groups = useMemo(() => grouped(canExpand && !expanded ? rows.slice(0, ENKU_PREVIEW_SIZE) : rows), [rows, canExpand, expanded]);
+  const canExpand = owner === "enku" && !monthly && rows.length > ENKU_PREVIEW_SIZE;
+  const groups = useMemo(() => grouped(canExpand && !expanded ? rows.slice(0, ENKU_PREVIEW_SIZE) : rows, monthly),
+    [rows, canExpand, expanded, monthly]);
   const locale = language === "am" ? "am-ET" : "en-GB";
   const dateLabel = (date, options) => date.toLocaleString(locale, options);
   const money = value => value == null ? "—" : Number(value).toLocaleString(locale, {
@@ -68,20 +82,31 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
   };
   if (hidden) return null;
   return <section className="bank-history insight-sheet" aria-label={t("SMS history")}>
-    <div className="bank-history-head">
+    {owner === "enku" ? <div className="bank-history-switch" role="group" aria-label={t("SMS history")}>
+      <button type="button" aria-pressed={!monthly} onClick={() => setCredits(false)}>{t("Recent transactions")}</button>
+      <button type="button" aria-pressed={monthly} onClick={() => setCredits(true)}>{t("Credits")}</button>
+    </div> : <div className="bank-history-head">
       <div><small>{t(bank === "dashen" ? "Dashen Bank" : "SMS history")}{bank === "dashen" && " · " + t("Summary")}</small><h3>{t("Recent transactions")}</h3></div>
       {!masked && canEdit && (selected || groups.length > 0) && <button type="button" disabled={pending}
         onClick={() => { setError(false); setSelected(selected ? null : new Set()); }}>
         {!selected && <FiCheckSquare aria-hidden="true" />}{t(selected ? "Cancel" : "Select")}
       </button>}
-    </div>
+    </div>}
     {masked ? <p className="insight-empty">{t("Show the balance to view transactions.")}</p> : <>
+    {monthly && <small>{t("Monthly balances")} · ETB</small>}
     {selected && <button type="button" className="bank-history-remove" disabled={!selected.size || pending} onClick={erase}>
       <FiTrash2 aria-hidden="true" />{t(pending ? "Deleting..." : "Delete selected")} ({selected.size})
     </button>}
     {error && <p role="alert">{t("Could not delete history. Try again.")}</p>}
     {!groups.length ? <p className="insight-empty">{t("No SMS history yet")}</p> : groups.map(month => {
       const name = dateLabel(month.date, { month: "long", year: "numeric" });
+      if (monthly) return <div className="bank-month-range" key={name}>
+        <h3>{name}</h3>
+        <dl>
+          <div><dt><FiArrowUpRight aria-hidden="true" />{t("Highest")}</dt><dd>{money(month.high)}</dd></div>
+          <div><dt><FiArrowDownRight aria-hidden="true" />{t("Lowest")}</dt><dd>{money(month.low)}</dd></div>
+        </dl>
+      </div>;
       return <div className="bank-month-group" key={name}>
         <label className="bank-month">{check(month.ids, name)}{name}<span aria-hidden="true">{month.ids.length}</span></label>
         {[...month.days.values()].map(day => {
