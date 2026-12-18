@@ -16,7 +16,14 @@ if (process.env.ENABLE_MOCK_BALANCE_ROUTES === "1") {
   const balances = express();
   balances.set("trust proxy", 1);
   try {
-    balances.use(createBalanceRouter(createMockBalanceStore(), { requireHttps: true }));
+    balances.use(createBalanceRouter(createMockBalanceStore(), {
+      requireHttps: true,
+      async isDawit(token) {
+        const { data, error } = await supabase.rpc("app_profile_session", { p_token: token });
+        if (error) throw error;
+        return data?.profile?.username === "dawit";
+      },
+    }));
   } catch {
     balances.use((_req, res) => res.set("Cache-Control", "private, no-store")
       .status(503).json({ error: "balance_service_unavailable" }));

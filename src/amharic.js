@@ -10,6 +10,7 @@ const amharic = {
   "Save unconfirmed. Check the card before trying again.": "ግብይቱ መቀመጡ አልተረጋገጠም። ድጋሚ ከመሞከርዎ በፊት ካርዱን ያረጋግጡ።",
   "Credits": "ክሬዲት", "Monthly balances": "ወርሃዊ ቀሪ ሂሳብ",
   "Highest": "ከፍተኛ", "Lowest": "ዝቅተኛ", "Enku and Yiss combined": "የእንቁና የይስ ድምር",
+  "Money in": "የገባ ገንዘብ", "Money out": "የወጣ ገንዘብ",
   "iPhone Shortcut guide": "የiPhone አቋራጭ መመሪያ", "Download full guide": "ሙሉ መመሪያውን ያውርዱ",
   "Choose a bank below to open its setup instructions and copy the matching pattern.": "የቅንብር መመሪያውን ለማየትና ተዛማጁን ንድፍ ለመቅዳት ከታች ባንክ ይምረጡ።",
   "In Shortcuts, open the matching BankBalance Auto shortcut. Go to Edit → Automation and check the Message sender and text filter.": "በShortcuts ውስጥ ተዛማጁን BankBalance Auto ይክፈቱ። ወደ Edit → Automation ይሂዱና የመልእክቱን ላኪ እና የጽሑፍ ማጣሪያ ያረጋግጡ።",

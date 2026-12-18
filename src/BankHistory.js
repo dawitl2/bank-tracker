@@ -17,8 +17,15 @@ function grouped(events, monthly) {
       const value = event.balance_after;
       if (value == null || String(value).trim() === "" || !Number.isFinite(Number(value))) continue;
       const previous = months.get(key);
+      // Shortcut amounts are net movements. Manual transfers list fees separately.
+      const incoming = event.transaction_type === "deposit";
+      const outgoing = event.transaction_type === "withdrawal";
+      const cents = Math.round(Number(event.amount) * 100) || 0;
+      const fees = !event.net_change && (incoming || outgoing) ? Math.round(Number(event.fee) * 100) || 0 : 0;
       months.set(key, {
         date,
+        received: (previous?.received ?? 0) + (incoming ? cents : 0),
+        spent: (previous?.spent ?? 0) + (outgoing ? cents : 0) + fees,
         high: Math.max(previous?.high ?? -Infinity, Number(value)),
         low: Math.min(previous?.low ?? Infinity, Number(value))
       });
@@ -107,6 +114,10 @@ export default function BankHistory({ owner, bank, events = [], refresh, hidden,
       const name = dateLabel(month.date, { month: "long", year: "numeric" });
       if (monthly) return <div className="bank-month-range" key={name}>
         <h3>{name}</h3>
+        {profile?.username === "dawit" && <dl className="bank-month-flow">
+          <div><dt><FiArrowDownRight aria-hidden="true" />{t("Money in")}</dt><dd>{money(month.received / 100)}</dd></div>
+          <div><dt><FiArrowUpRight aria-hidden="true" />{t("Money out")}</dt><dd>{money(month.spent / 100)}</dd></div>
+        </dl>}
         <dl>
           <div><dt><FiArrowUpRight aria-hidden="true" />{t("Highest")}</dt><dd>{money(month.high)}</dd></div>
           <div><dt><FiArrowDownRight aria-hidden="true" />{t("Lowest")}</dt><dd>{money(month.low)}</dd></div>

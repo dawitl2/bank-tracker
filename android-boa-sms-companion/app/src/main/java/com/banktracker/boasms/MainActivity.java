@@ -207,6 +207,11 @@ public final class MainActivity extends Activity {
         add(widget, pinButton, 13);
         add(root, widget, 14);
 
+        android.content.Intent alerts = new android.content.Intent().setClassName(this, getPackageName() + ".AlertSettings");
+        if (getPackageManager().resolveActivity(alerts, 0) != null) {
+            add(root, button("Enku transaction alerts", false, () -> startActivity(alerts)), 14);
+        }
+
         LinearLayout sms = section("SMS activity");
         permissionStatus = text("", 14, MUTED, "sans-serif");
         add(sms, permissionStatus, 5);

@@ -35,8 +35,9 @@ function normalizeSnapshot(body, now) {
   return { bank, currency, amount_minor, observed_at: new Date(timestamp).toISOString(), submission_id };
 }
 
-function createBalanceRouter(store, { now = Date.now, requireHttps = false, requestsPerMinute = 120 } = {}) {
+function createBalanceRouter(store, { now = Date.now, requireHttps = false, requestsPerMinute = 120, isDawit } = {}) {
   const router = express.Router();
+  const listeners = new Set();
   const requestsByPeer = new Map();
   let minute;
 
@@ -72,6 +73,28 @@ function createBalanceRouter(store, { now = Date.now, requireHttps = false, requ
     next();
   };
 
+  // The stream only wakes the companion. It must independently authenticate
+  // and read Enku's history for the amount, direction and event ID.
+  if (isDawit) router.get("/enku-alerts", async (req, res) => {
+    const token = req.get("x-profile-session") || "";
+    if (!/^[a-f0-9]{64}$/.test(token) || !await isDawit(token)) return res.sendStatus(403);
+    if (res.destroyed) return;
+    if (listeners.size >= 16) return res.sendStatus(503);
+    res.set({ "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" });
+    res.write("data: sync\n\n");
+    listeners.add(res);
+    const heartbeat = setInterval(() => {
+      if (!res.write(": ping\n\n")) res.end();
+    }, 30000);
+    // Bound idle sessions and recheck access on reconnect.
+    const expiry = setTimeout(() => res.end(), 15 * 60 * 1000);
+    res.on("close", () => {
+      listeners.delete(res);
+      clearInterval(heartbeat);
+      clearTimeout(expiry);
+    });
+  });
+
   router.post("/", authorize("write"), (req, res, next) => {
     if (!req.is("application/json")) return res.status(415).json({ error: "json_required" });
     next();
@@ -82,6 +105,11 @@ function createBalanceRouter(store, { now = Date.now, requireHttps = false, requ
     if (result === "unsupported_bank") return res.status(403).json({ error: "unsupported_bank" });
     if (result === "conflict") return res.status(409).json({ error: "submission_conflict" });
     res.status(result === "accepted" ? 201 : 200).json({ status: result });
+    if (result === "accepted" && ["bank_of_abyssinia", "cbe", "telebirr"].includes(snapshot.bank)) {
+      for (const client of listeners) {
+        if (!client.destroyed && !client.writableEnded) client.write("data: sync\n\n");
+      }
+    }
   });
 
   router.get("/latest", authorize("read"), async (req, res) => {

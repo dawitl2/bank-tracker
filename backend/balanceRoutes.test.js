@@ -55,10 +55,31 @@ async function start(t, store, options = {}) {
     return { status: response.status, body: await response.json() };
   };
   return {
+    alerts: token => fetch(base + "/enku-alerts", { headers: { "x-profile-session": token }, signal: AbortSignal.timeout(5000) }),
     get: (token) => request("GET", token),
     post: (token, body, type) => request("POST", token, body, type),
   };
 }
+
+test("only Dawit receives a content-free refresh signal for accepted Shortcut updates", async (t) => {
+  const session = randomBytes(32).toString("hex");
+  const api = await start(t, {
+    findCredential: async () => ({owner_id: owner, scope:"write"}),
+    submit: async (_, snapshot) => snapshot.bank === "cbe" ? "accepted" : "duplicate",
+  }, {isDawit: async token => token === session});
+  assert.equal((await api.alerts(otherRead)).status, 403);
+  const stream = await api.alerts(session);
+  const reader = stream.body.getReader();
+  const next = async () => new TextDecoder().decode((await reader.read()).value);
+  try {
+    assert.equal(await next(), "data: sync\n\n");
+    assert.equal((await api.post(write, abyssinia)).status, 200);
+    assert.equal((await api.post(write, { ...abyssinia, bank: "cbe" })).status, 201);
+    assert.equal(await next(), "data: sync\n\n");
+  } finally {
+    await reader.cancel();
+  }
+});
 
 test("scopes requests, validates normalized input, and returns fixed errors", async (t) => {
   const credentialMap = new Map(credentials.filter((row) => !row[3])

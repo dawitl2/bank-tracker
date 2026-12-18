@@ -11,6 +11,22 @@ const events = ["2026-02-10","2026-02-10","2026-02-09","2026-01-10"].map((day, i
 const mixed = [...events, { ...events[0], id: "5", bank: "cbe", amount: 99 }];
 const originalWidth = window.innerWidth;
 const originalFetch = global.fetch;
+test("Enku credits for Dawit total each card and month before ranges, counting fees once", () => {
+  useProfile.mockReturnValue({ profile: { username: "dawit" } });
+  const rows = [
+    { ...events[0], amount: "10.25" },
+    { ...events[1], transaction_type: "withdrawal", amount: 3, fee: "0.10", manual: true },
+    { ...events[2], transaction_type: "withdrawal", amount: "2.20", net_change: true },
+    { ...events[0], id: "fourth", amount: 0.15 },
+    { ...events[0], id: "opening", transaction_type: "balance", amount: null, balance_after: 0 },
+    events[3], mixed[4]
+  ];
+  render(<BankHistory owner="enku" bank="bank_of_abyssinia" events={rows} />);
+  fireEvent.click(screen.getByRole("button", {name:"Credits"}));
+  expect(screen.getAllByRole("definition").map(d => d.textContent)).toEqual([
+    "10.40", "5.30", "200.00", "0.00", "4.00", "0.00", "200.00", "200.00"
+  ]);
+});
 test("Enku credits show the full monthly balance range for just this card, including zero", () => {
   useProfile.mockReturnValue({profile:{username:"enku"}});
   const rows = [

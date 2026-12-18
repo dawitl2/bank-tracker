@@ -33,8 +33,15 @@ android {
         minSdk 26
         targetSdk 35
         buildConfigField 'String', 'DASHEN_KEY', '""'
-        versionCode 19
-        versionName "1.7.2"
+        versionCode 20
+        versionName "1.8.0"
         testInstrumentationRunner "com.banktracker.boasms.DeliveryInstrumentation"
     }
 }
+
+def alertPortrait = tasks.register("copyAlertPortrait", Copy) {
+    from(rootProject.file("../public/profiles/enku.jpg"))
+    into(layout.buildDirectory.dir("generated/alertPortrait/drawable-nodpi"))
+}
+android.sourceSets.debug.res.srcDir(layout.buildDirectory.dir("generated/alertPortrait"))
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(alertPortrait) }
