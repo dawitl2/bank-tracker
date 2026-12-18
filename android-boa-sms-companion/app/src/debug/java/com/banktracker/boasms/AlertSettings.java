@@ -42,7 +42,7 @@ public final class AlertSettings extends Activity {
         page.addView(heading);
         TextView info = new TextView(this);
         info.setTextSize(16);
-        info.setText("Dawit only   ·   BOA, CBE and Telebirr\n\nGet Enku’s net change and balance when a Shortcut updates a card. A quiet status notification keeps the live connection running. This phone signs in separately from the website.");
+        info.setText("Dawit only   ·   BOA, CBE and Telebirr\n\nGet Enku’s net change and balance after a Shortcut updates a card. Checks run with the phone’s scheduled sync, about every 15 minutes. Android may delay them while idle. This phone signs in separately from the website.");
         page.addView(info);
         status = new TextView(this);
         status.setPadding(0, padding, 0, padding / 2);
@@ -98,7 +98,6 @@ public final class AlertSettings extends Activity {
         if (active && !getSystemService(NotificationManager.class).areNotificationsEnabled()) {
             status.setText("Notifications are off. Use Notification settings to resume alerts.");
         }
-        if (active) EnkuAlerts.start(this);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
@@ -138,6 +137,7 @@ public final class AlertSettings extends Activity {
                 }
                 EnkuAlerts.prefs(this).edit().clear().putString("token", verified)
                         .putLong("since", System.currentTimeMillis()).apply();
+                SmsDelivery.schedule(this);
                 render();
             });
         }, "alert-sign-in").start();

@@ -17,7 +17,7 @@ import java.util.Map;
 final class SmsDelivery {
     private static final Object LOCK = new Object();
     private static final int JOB_ID = 4101;
-    private static final int RECOVERY_JOB_ID = 4102;
+    static final int RECOVERY_JOB_ID = 4102;
     private static final long WINDOW = 31L * 24 * 60 * 60 * 1000;
 
     static String hash(String sender, String body) throws Exception {
